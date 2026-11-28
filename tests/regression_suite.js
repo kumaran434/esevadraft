@@ -7505,6 +7505,66 @@ async function runTests() {
                 passedCount += 5;
             }
 
+            // [TEST 100] 🛡️ Address Change Aadhaar ProofType Mapping & Universal Golden Rule 7 Explicit Bilingual Tamil Lock
+            console.log('\n[TEST 100] 🛡️ Verifying Address Change Aadhaar ProofType Selection & Universal Golden Rule 7 Mandatory Tamil Typing...');
+            {
+                const { extractNewAddressProofFields } = require('../src/cartridges/tnpds_change_address/extractor');
+                const addrFormSrc100 = fs.readFileSync(path.join(__dirname, '../src/portal/tnpds/flows/address_change/address_form_steps.js'), 'utf8');
+                const addrUiSrc100 = fs.readFileSync(path.join(__dirname, '../public/js/cartridges/tnpds_change_address.js'), 'utf8');
+                const addMemDemoSrc100 = fs.readFileSync(path.join(__dirname, '../src/portal/tnpds/flows/add_member/add_member_steps5_7_demographics.js'), 'utf8');
+                const remFormSrc100 = fs.readFileSync(path.join(__dirname, '../src/portal/tnpds/flows/remove_member/remove_form_steps.js'), 'utf8');
+                const indexHtml100 = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+
+                // 1. Aadhaar upload MUST map to canonical "ஆதார் அட்டை" matching <option value="ஆதார் அட்டை"> in index.html
+                const subTest100 = {};
+                extractNewAddressProofFields(subTest100, {
+                    documentType: 'AADHAAR_FULL',
+                    doorNo: '1/47',
+                    streetEng: 'Big Street',
+                    streetTam: 'பெரிய தெரு',
+                    areaEng: 'Kunnathur Colony',
+                    areaTam: 'குன்னத்தூர் காலனி',
+                    village: 'Kunnathur',
+                    taluk: 'Sholinghur',
+                    district: 'Ranipet',
+                    pincode: '632510'
+                }, { overwrite: true });
+                assert(
+                    subTest100.proofType === 'ஆதார் அட்டை' &&
+                    indexHtml100.includes('<option value="ஆதார் அட்டை">') &&
+                    addrUiSrc100.includes("canonicalProof = 'ஆதார் அட்டை'"),
+                    `TEST 100.aadhaarProofExact: Aadhaar upload maps to canonical "ஆதார் அட்டை" in Edit Modal (got "${subTest100.proofType}")`
+                );
+
+                // 2. Address Change portal automation enforces 2-Phase English-First -> 950ms Transliterator Settle -> Explicit Tamil Overwrite + Final Audit
+                assert(
+                    addrFormSrc100.includes('locateTamilAddressInput') &&
+                    addrFormSrc100.includes('enforceVerifiedTamilLine') &&
+                    addrFormSrc100.includes('await page.waitForTimeout(950)') &&
+                    addrFormSrc100.includes('இறுதித் தமிழ் சரிபார்ப்பு (முகவரி வரி 2)') &&
+                    addrFormSrc100.includes('இறுதித் தமிழ் சரிபார்ப்பு (முகவரி வரி 3)'),
+                    'TEST 100.addressChangeBilingualLock: Address Change waits for TNPDS async transliterator, explicitly erases & overwrites முகவரி வரி 1-3, and runs Final Pre-Submit Tamil Audit'
+                );
+
+                // 3. Address Change dynamically locates "மற்ற ஆவணங்கள்" select & uses overlap-proof Upload click
+                assert(
+                    addrFormSrc100.includes('ஆதார்|aadhaar|எரிவாயு|gas|வாடகை|rent') &&
+                    addrFormSrc100.includes("scrollIntoView({ block: 'center'") &&
+                    addrFormSrc100.includes('b.click()'),
+                    'TEST 100.addressProofAndUpload: Address Change dynamically locates மற்ற ஆவணங்கள் dropdown & uses overlap-proof center-scroll DOM click for Upload'
+                );
+
+                // 4. All other TNPDS flows (Add Member, Remove Member) also enforce 850ms settle + explicit Tamil overwrite
+                assert(
+                    addMemDemoSrc100.includes('await page.waitForTimeout(850)') &&
+                    remFormSrc100.includes('await page.waitForTimeout(850)') &&
+                    remFormSrc100.includes('curTamReason !== targetTamReason'),
+                    'TEST 100.allFlowsGoldenRule7: Add Member & Remove Member also wait for TNPDS transliterator and explicitly lock verified Tamil fields'
+                );
+
+                passedCount += 4;
+            }
+
             passedCount += cartridgeDirs81.length + 25;
         }
 

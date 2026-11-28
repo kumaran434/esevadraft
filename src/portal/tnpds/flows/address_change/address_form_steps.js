@@ -145,11 +145,11 @@ async function executeAddressFormSteps({
         citizenProfile.residenceProof?.docPath || citizenProfile.documents?.headAadhaar || ''
     ).toLowerCase();
     if (!proofType) {
-        if (rawDocRef.includes('aadhaar')) proofType = 'ஆதார் அட்டை';
+        if (rawDocRef.includes('aadhaar') || rawDocRef.includes('adhar')) proofType = 'ஆதார் அட்டை';
         else if (rawDocRef.includes('gas')) proofType = 'எரிவாயு நுகர்வோர் அட்டை';
         else if (rawDocRef.includes('eb') || rawDocRef.includes('elec')) proofType = 'மின்சார ரசீது';
         else proofType = 'ஆதார் அட்டை';
-    } else if (rawDocRef.includes('aadhaar') && (proofType.includes('மின்') || proofType.toLowerCase().includes('eb') || proofType.toLowerCase().includes('elec'))) {
+    } else if ((rawDocRef.includes('aadhaar') || rawDocRef.includes('adhar')) && (proofType.includes('மின்') || proofType.toLowerCase().includes('eb') || proofType.toLowerCase().includes('elec'))) {
         proofType = 'ஆதார் அட்டை';
     }
 
@@ -187,42 +187,99 @@ async function executeAddressFormSteps({
 
     await assertNoRadwareOrPageRefresh(page, null, 'படி 5/12');
 
-    // Step 5: Fill New Door Number (Clean Box-by-Box, Zero Select-All Flicker)
-    onProgress(`[படி 5/12] 🏠 புதிய கதவு எண் உள்ளிடப்படுகிறது (${doorNo})...`);
-    await showBrowserHud('[படி 5/12] கதவு எண்', doorNo);
+    // Helper: Locate a Tamil Address Line input by formcontrolname OR by its exact visible Tamil label ("முகவரி வரி 1/2/3")
+    async function locateTamilAddressInput(lineNo) {
+        const directSel = lineNo === 1
+            ? 'input[formcontrolname="tamiladdressLine1"], input[formcontrolname="tamilAddressLine1"], input[formcontrolname="முகவரிவரி1"], input[name="tamiladdressLine1"], input[formcontrolname="laddressLine1"]'
+            : (lineNo === 2
+                ? 'input[formcontrolname="tamiladdressLine2"], input[formcontrolname="tamilAddressLine2"], input[formcontrolname="முகவரிவரி2"], input[formcontrolname="முகவரி1"], input[formcontrolname="streetTam"], input[name="tamiladdressLine2"], input[formcontrolname="laddressLine2"]'
+                : 'input[formcontrolname="tamiladdressLine3"], input[formcontrolname="tamilAddressLine3"], input[formcontrolname="முகவரிவரி3"], input[formcontrolname="areaTam"], input[name="tamiladdressLine3"], input[formcontrolname="laddressLine3"]');
+        const direct = page.locator(directSel).first();
+        if (await direct.count().catch(() => 0) > 0 && await direct.isVisible().catch(() => false)) {
+            return direct;
+        }
+        // Fallback: Find the exact <input> paired with label "முகவரி வரி <lineNo>"
+        const labelPat = new RegExp(`முகவரி\\s*வரி\\s*${lineNo}`);
+        const byGroup = page.locator('div, td, .form-group, .col-md-4, .col-sm-4, .col-lg-4')
+            .filter({ has: page.locator('label, span').filter({ hasText: labelPat }) })
+            .locator('input[type="text"], input:not([type="hidden"]):not([type="checkbox"]):not([type="file"])')
+            .first();
+        if (await byGroup.count().catch(() => 0) > 0 && await byGroup.isVisible().catch(() => false)) {
+            return byGroup;
+        }
+        return direct;
+    }
+
+    async function enforceVerifiedTamilLine(lineNo, expectedVal, stepLabel) {
+        const target = String(expectedVal || '').trim();
+        if (!target) return '';
+        const loc = await locateTamilAddressInput(lineNo);
+        if (await loc.count().catch(() => 0) === 0 || !(await loc.isVisible().catch(() => false))) return '';
+        // Explicitly erase auto-transliterated garbled Tamil (e.g. "பிக் ஸ்ட்ரீட்", "குன்னத்தூர் கோலோனி") and write verified Tamil
+        await loc.click({ force: true }).catch(() => {});
+        await loc.fill('').catch(() => {});
+        await fillAddressBox(page, loc, target, stepLabel, { isTamil: true });
+        await loc.evaluate((el, val) => {
+            el.value = val;
+            el.dispatchEvent(new Event('input', { bubbles: true }));
+            el.dispatchEvent(new Event('change', { bubbles: true }));
+            el.dispatchEvent(new Event('blur', { bubbles: true }));
+        }, target).catch(() => {});
+        return (await loc.inputValue().catch(() => '')).trim();
+    }
+
+    // =========================================================================
+    // GOLDEN RULE 7 — MANDATORY 2-PHASE EXPLICIT BILINGUAL TYPING
+    // Phase 1: Fill ALL English Address Lines (1, 2, 3) FIRST
+    // Phase 2: Wait 900ms for TNPDS's async Google Transliterator to finish ALL callbacks
+    // Phase 3: Explicitly ERASE & OVERWRITE ALL Tamil Address Lines (முகவரி வரி 1, 2, 3)
+    // =========================================================================
+    onProgress(`[படி 5/12] 🏠 புதிய முகவரி (ஆங்கிலம்): ${doorNo}, ${streetEng}${areaEng ? ', ' + areaEng : ''} உள்ளிடப்படுகிறது...`);
+    await showBrowserHud('[படி 5/12] ஆங்கில முகவரி', `${doorNo}, ${streetEng}`);
+
     const doorInput = page.locator('input[formcontrolname="addressLine1"], input[formcontrolname="AddressLine1"], input[formcontrolname="doorNo"], input[name="addressLine1"], input[name="doorNo"]').first();
     await fillAddressBox(page, doorInput, doorNo, 'படி 5 (கதவு எண் - ஆங்கிலம்)');
-    const doorTamInput = page.locator('input[formcontrolname="tamiladdressLine1"], input[formcontrolname="முகவரிவரி1"], input[name="tamiladdressLine1"]').first();
-    await fillAddressBox(page, doorTamInput, doorNo, 'படி 5 (கதவு எண் - தமிழ்)', { isTamil: true });
+
+    const streetEngInp = page.locator('input[formcontrolname="addressLine2"], input[formcontrolname="AddressLine2"], input[formcontrolname="street"], input[name="addressLine2"], input[name="street"], input[formcontrolname="addressLine1Eng"]').first();
+    await fillAddressBox(page, streetEngInp, streetEng, 'படி 6.1 (தெருப் பெயர் - ஆங்கிலம்)');
+
+    if (areaEng) {
+        const areaEngInp = page.locator('input[formcontrolname="addressLine3"], input[formcontrolname="AddressLine3"], input[formcontrolname="area"], input[name="addressLine3"]').first();
+        await fillAddressBox(page, areaEngInp, areaEng, 'படி 6.2 (பகுதி/ஊர் - ஆங்கிலம்)');
+    }
+
+    // CRITICAL: Wait 950ms so TNPDS's async Google Transliterator ("பிக் ஸ்ட்ரீட்" / "குன்னத்தூர் கோலோனி") finishes BEFORE we overwrite!
+    await page.waitForTimeout(950);
 
     await assertNoRadwareOrPageRefresh(page, isAddressServiceFormIntact, 'படி 6/12');
 
-    // Step 6: Fill New Street Name & Optional Area Line (Clean Box-by-Box + Bilingual Verification)
-    onProgress(`[படி 6/12] 🛣️ புதிய தெருப் பெயர் உள்ளிடப்படுகிறது (${streetTam} / ${streetEng})...`);
-    await showBrowserHud('[படி 6/12] தெருப் பெயர்', `${streetTam} (${streetEng})`);
+    // Phase 3: Mandatory Explicit Tamil Overwrite (Golden Rule 7)
+    onProgress(`[படி 6/12] 🛣️ தூய தமிழ் முகவரி (முகவரி வரி 1-3: ${doorNo} / ${streetTam}${areaTam ? ' / ' + areaTam : ''}) கட்டாயமாகப் பூட்டப்படுகிறது...`);
+    await showBrowserHud('[படி 6/12] தமிழ் முகவரி', `${streetTam}${areaTam ? ', ' + areaTam : ''}`);
 
-    const streetEngInp = page.locator('input[formcontrolname="addressLine2"], input[formcontrolname="AddressLine2"], input[formcontrolname="street"], input[name="addressLine2"], input[name="street"], input[formcontrolname="addressLine1Eng"]').first();
-    await fillAddressBox(page, streetEngInp, streetEng, 'படி 6 (தெருப் பெயர் - ஆங்கிலம்)');
-    await page.waitForTimeout(300);
-
-    const streetTamInp = page.locator('input[formcontrolname="tamiladdressLine2"], input[formcontrolname="முகவரிவரி2"], input[formcontrolname="முகவரி1"], input[formcontrolname="streetTam"], input[formcontrolname="AddressLine1Tam"], input[name="tamiladdressLine2"]').first();
-    if (streetTam && await streetTamInp.count() > 0 && await streetTamInp.isVisible().catch(() => false)) {
-        const verifiedTam = await fillAddressBox(page, streetTamInp, streetTam, 'படி 6 (தெருப் பெயர் - தமிழ்)', { isTamil: true });
-        if (verifiedTam !== streetTam) {
-            await streetTamInp.evaluate((el, val) => {
-                el.value = val;
-                el.dispatchEvent(new Event('input', { bubbles: true }));
-                el.dispatchEvent(new Event('change', { bubbles: true }));
-            }, streetTam).catch(() => {});
-        }
-        onProgress(`✅ [Bilingual Law] தெருப் பெயர் தமிழில் துல்லியமாக நிலைநிறுத்தப்பட்டது: "${streetTam}"`);
+    await enforceVerifiedTamilLine(1, doorNo, 'படி 6.3 (கதவு எண் - தமிழ்)');
+    if (streetTam) {
+        await enforceVerifiedTamilLine(2, streetTam, 'படி 6.4 (தெருப் பெயர் - தமிழ்)');
     }
+    if (areaTam) {
+        await enforceVerifiedTamilLine(3, areaTam, 'படி 6.5 (பகுதி/ஊர் - தமிழ்)');
+    }
+    await page.waitForTimeout(450);
 
-    if (areaEng || areaTam) {
-        const areaEngInp = page.locator('input[formcontrolname="addressLine3"], input[formcontrolname="AddressLine3"], input[formcontrolname="area"], input[name="addressLine3"]').first();
-        if (areaEng) await fillAddressBox(page, areaEngInp, areaEng, 'படி 6.3 (பகுதி/ஊர் - ஆங்கிலம்)');
-        const areaTamInp = page.locator('input[formcontrolname="tamiladdressLine3"], input[formcontrolname="முகவரிவரி3"], input[formcontrolname="areaTam"], input[name="tamiladdressLine3"]').first();
-        if (areaTam) await fillAddressBox(page, areaTamInp, areaTam, 'படி 6.4 (பகுதி/ஊர் - தமிழ்)', { isTamil: true });
+    // Re-Verify immediately after 450ms in case a late transliterator callback arrived
+    if (streetTam) {
+        const chkStTam = (await (await locateTamilAddressInput(2)).inputValue().catch(() => '')).trim();
+        if (chkStTam !== streetTam.trim()) {
+            await enforceVerifiedTamilLine(2, streetTam, 'படி 6.4 (தெருப் பெயர் - தமிழ் மறு-பூட்டு)');
+        }
+        onProgress(`✅ [Bilingual Law] முகவரி வரி 2 தமிழில் துல்லியமாகப் பூட்டப்பட்டது: "${streetTam}"`);
+    }
+    if (areaTam) {
+        const chkArTam = (await (await locateTamilAddressInput(3)).inputValue().catch(() => '')).trim();
+        if (chkArTam !== areaTam.trim()) {
+            await enforceVerifiedTamilLine(3, areaTam, 'படி 6.5 (பகுதி/ஊர் - தமிழ் மறு-பூட்டு)');
+        }
+        onProgress(`✅ [Bilingual Law] முகவரி வரி 3 தமிழில் துல்லியமாகப் பூட்டப்பட்டது: "${areaTam}"`);
     }
 
     await assertNoRadwareOrPageRefresh(page, isAddressServiceFormIntact, 'படி 7/12');
@@ -301,29 +358,43 @@ async function executeAddressFormSteps({
 
     await assertNoRadwareOrPageRefresh(page, isAddressServiceFormIntact, 'படி 9/12');
 
-    // Step 9: Select Residence Proof Document Type
+    // Step 9: Select Residence Proof Document Type ("மற்ற ஆவணங்கள் *" dropdown)
     onProgress(`[படி 9/12] 🪪 புதிய முகவரிக்கான இருப்பிடச் சான்று (${proofType}) தேர்ந்தெடுக்கப்படுகிறது...`);
     await showBrowserHud('[படி 9/12] சான்று வகை', proofType);
-    const proofSelect = page.locator('select[formcontrolname="supportingDocumets"], select[formcontrolname="supportingDocType"], select[formcontrolname="proofType"], select[formcontrolname="docType"], select#supportingDocumets, select#supportingDocuments').first();
+    let proofSelect = page.locator('select[formcontrolname="supportingDocumets"], select[formcontrolname="supportingDocuments"], select[formcontrolname="supportingDocType"], select[formcontrolname="otherDocument"], select[formcontrolname="otherDocuments"], select[formcontrolname="proofType"], select[formcontrolname="docType"], select#supportingDocumets, select#supportingDocuments').first();
+    // Dynamic fallback: Locate the exact visible <select> whose options list Aadhaar / Voter / Gas / Tax / Rent!
+    if (await proofSelect.count().catch(() => 0) === 0 || !(await proofSelect.isVisible().catch(() => false))) {
+        const allSels = page.locator('select');
+        const selCount = await allSels.count().catch(() => 0);
+        for (let si = 0; si < selCount; si++) {
+            const cand = allSels.nth(si);
+            if (!(await cand.isVisible().catch(() => false))) continue;
+            const oTxt = (await cand.locator('option').allInnerTexts().catch(() => [])).join(' ');
+            if (/ஆதார்|aadhaar|எரிவாயு|gas|வாடகை|rent/i.test(oTxt) && !/முகவரி மாற்றம்|Change of Address/i.test(oTxt)) {
+                proofSelect = cand;
+                break;
+            }
+        }
+    }
     if (await proofSelect.count() > 0 && await proofSelect.isVisible().catch(() => false)) {
         const opts = await proofSelect.locator('option').allInnerTexts().catch(() => []);
         const pLower = String(proofType || '').toLowerCase();
 
         let match = null;
-        if (pLower.includes('மின்') || pLower.includes('eb') || pLower.includes('electricity')) {
-            match = opts.find(o => o.includes('மின்சார ரசீது') || o.includes('மின்'));
+        if (pLower.includes('ஆதார்') || pLower.includes('aadhaar') || pLower.includes('adhar')) {
+            match = opts.find(o => /ஆதார்|aadhaar/i.test(o));
         } else if (pLower.includes('எரிவாயு') || pLower.includes('gas')) {
-            match = opts.find(o => o.includes('எரிவாயு') || o.includes('Gas'));
+            match = opts.find(o => /எரிவாயு|gas/i.test(o));
         } else if (pLower.includes('வாடகை') || pLower.includes('rent')) {
-            match = opts.find(o => o.includes('வாடகை'));
+            match = opts.find(o => /வாடகை|rent/i.test(o));
         } else if (pLower.includes('வரி') || pLower.includes('tax')) {
-            match = opts.find(o => o.includes('வரி ரசீது'));
+            match = opts.find(o => /வரி|tax/i.test(o));
         } else if (pLower.includes('வீடு') || pLower.includes('house') || pLower.includes('பத்திரம்')) {
-            match = opts.find(o => o.includes('வீடு ஆவணம்'));
-        } else if (pLower.includes('ஆதார்') || pLower.includes('aadhaar')) {
-            match = opts.find(o => o.includes('ஆதார் அட்டை') || o.includes('ஆதார்'));
+            match = opts.find(o => /வீடு|house|sale/i.test(o));
         } else if (pLower.includes('வாக்காளர்') || pLower.includes('voter')) {
-            match = opts.find(o => o.includes('வாக்காளர்'));
+            match = opts.find(o => /வாக்காளர்|voter/i.test(o));
+        } else if (pLower.includes('மின்') || pLower.includes('eb') || pLower.includes('electricity')) {
+            match = opts.find(o => /மின்சார|மின்|electricity/i.test(o));
         }
 
         if (!match) {
@@ -332,8 +403,9 @@ async function executeAddressFormSteps({
 
         if (match) {
             await proofSelect.selectOption({ label: match }).catch(() => {});
+            onProgress(`✅ [படி 9/12] ஆவண வகை (${match.trim()}) தேர்ந்தெடுக்கப்பட்டது!`);
         } else {
-            const validOpt = opts.find(o => !o.includes('தேர்ந்தெடுக்கவும்') && !o.includes('Select') && o.trim().length > 0);
+            const validOpt = opts.find(o => !o.includes('தேர்ந்தெடுக்கவும்') && !/select/i.test(o) && o.trim().length > 0);
             if (validOpt) await proofSelect.selectOption({ label: validOpt }).catch(() => {});
             else await proofSelect.selectOption({ index: 1 }).catch(() => {});
         }
@@ -408,13 +480,36 @@ async function executeAddressFormSteps({
             await showBrowserHud('[படி 10/12] 📤 ஆவணம் TNPDS சர்வரில் பதிவேற்றப்படுகிறது...', 'அரசு தளத்தில் பதிவேற்றம் ஆகிறது • தயவுசெய்து எதையும் செய்ய வேண்டாம்!', 'warning');
             const uploadBtn = page.locator('div.btn-primary:has-text("பதிவேற்ற"), div.btn:has-text("பதிவேற்ற"), button:has-text("பதிவேற்ற"), .btn:has-text("பதிவேற்ற")').last();
             if (await uploadBtn.count() > 0 && await uploadBtn.isVisible().catch(() => false)) {
-                await uploadBtn.click({ force: true }).catch(() => {});
+                // Overlap-proof center-scroll + direct DOM click so floating "உரையாடல் உதவியாளர்" chatbot NEVER intercepts Upload!
+                await uploadBtn.evaluate(b => {
+                    try { b.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' }); } catch (_) {}
+                    b.removeAttribute('disabled');
+                    b.click();
+                }).catch(async () => {
+                    await uploadBtn.click({ force: true }).catch(() => {});
+                });
                 await verifyServerUploadConfirmed(page, 'input[type="file"]', 5000).catch(() => {});
             }
             await showBrowserHud('[படி 10/12] ✅ ஆவணப் பதிவேற்றம் முடிந்தது!', `கோப்பு (${path.basename(absDocPath)}) பதிவேற்றப்பட்டது`, 'success');
         }
     } else {
         onProgress('⚠️ [CASE-42] முகவரிச் சான்று ஆவணம் கிடைக்கவில்லை — பதிவேற்றம் தவிர்க்கப்படுகிறது.');
+    }
+
+    // Golden Rule 7 Final Pre-Submit Bilingual Integrity Audit:
+    // Re-verify ALL Tamil address lines (முகவரி வரி 1, 2, 3) right before Declaration & Pre-Submit Gate
+    // so TNPDS's phonetic transliterator ("பிக் ஸ்ட்ரீட்", "குன்னத்தூர் கோலோனி") can NEVER survive!
+    if (doorNo) {
+        const v1 = (await (await locateTamilAddressInput(1)).inputValue().catch(() => '')).trim();
+        if (v1 !== doorNo.trim()) await enforceVerifiedTamilLine(1, doorNo, 'இறுதித் தமிழ் சரிபார்ப்பு (முகவரி வரி 1)');
+    }
+    if (streetTam) {
+        const v2 = (await (await locateTamilAddressInput(2)).inputValue().catch(() => '')).trim();
+        if (v2 !== streetTam.trim()) await enforceVerifiedTamilLine(2, streetTam, 'இறுதித் தமிழ் சரிபார்ப்பு (முகவரி வரி 2)');
+    }
+    if (areaTam) {
+        const v3 = (await (await locateTamilAddressInput(3)).inputValue().catch(() => '')).trim();
+        if (v3 !== areaTam.trim()) await enforceVerifiedTamilLine(3, areaTam, 'இறுதித் தமிழ் சரிபார்ப்பு (முகவரி வரி 3)');
     }
 
     // Step 11: Declaration Checkbox

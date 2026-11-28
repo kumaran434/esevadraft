@@ -30,11 +30,13 @@ function extractNewAddressProofFields(subServiceData, extracted, { overwrite = f
     setField('newPincode', extracted.pincode);
 
     const dt = String(extracted.documentType || '').toUpperCase();
-    if (dt.includes('GAS')) setField('proofType', 'எரிவாயு நுகர்வோர் அட்டை (Gas Bill)');
-    else if (dt.includes('EB')) setField('proofType', 'மின்சார ரசீது (EB Bill)');
-    else if (dt.includes('TAX')) setField('proofType', 'சொத்து வரி ரசீது (Property Tax)');
-    else if (dt.includes('RENT')) setField('proofType', 'வாடகை ஒப்பந்தம் (Rental Agreement)');
-    else if (dt.includes('AADHAAR')) setField('proofType', 'ஆதார் அட்டை (Aadhaar)');
+    if (dt.includes('AADHAAR')) setField('proofType', 'ஆதார் அட்டை');
+    else if (dt.includes('GAS')) setField('proofType', 'எரிவாயு நுகர்வோர் அட்டை');
+    else if (dt.includes('EB') || dt.includes('ELEC')) setField('proofType', 'மின்சார ரசீது');
+    else if (dt.includes('TAX')) setField('proofType', 'சொத்து வரி ரசீது');
+    else if (dt.includes('RENT')) setField('proofType', 'வாடகை ஒப்பந்தம்');
+    else if (dt.includes('VOTER')) setField('proofType', 'வாக்காளர் அடையாள அட்டை');
+    else if (dt.includes('BANK')) setField('proofType', 'வங்கி கணக்கு புத்தகம்');
 
     if (subServiceData.doorNo && (subServiceData.streetTam || subServiceData.streetEng)) {
         subServiceData.isNewAddressEntered = true;

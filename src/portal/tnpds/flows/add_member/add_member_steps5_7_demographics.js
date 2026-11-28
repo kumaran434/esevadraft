@@ -45,7 +45,8 @@ async function executeSteps5To7Demographics(page, memberContext, onProgress, sha
 
     const nameTamInput = page.locator('input[formcontrolname="lname"], input[formcontrolname="tamilName"]').first();
     if (await nameTamInput.count() > 0 && await nameTamInput.isVisible().catch(() => false)) {
-        await page.waitForTimeout(600);
+        // Golden Rule 7: Wait 850ms for TNPDS async Google Transliterator to finish before erasing & writing verified Tamil
+        await page.waitForTimeout(850);
         await nameTamInput.click({ force: true }).catch(() => {});
         await nameTamInput.fill('');
         await nameTamInput.evaluate((el, val) => {
@@ -56,10 +57,10 @@ async function executeSteps5To7Demographics(page, memberContext, onProgress, sha
             el.dispatchEvent(new Event('change', { bubbles: true }));
             el.dispatchEvent(new Event('blur', { bubbles: true }));
         }, memberNameTam).catch(() => {});
-        await page.waitForTimeout(250);
+        await page.waitForTimeout(400);
 
-        let curTamVal = await nameTamInput.inputValue().catch(() => '');
-        if (curTamVal !== memberNameTam) {
+        let curTamVal = (await nameTamInput.inputValue().catch(() => '')).trim();
+        if (curTamVal !== memberNameTam.trim()) {
             await nameTamInput.evaluate((el, val) => {
                 el.value = val;
                 el.dispatchEvent(new Event('input', { bubbles: true }));

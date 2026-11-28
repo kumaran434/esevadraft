@@ -233,7 +233,7 @@ async function runOperatorJourneySimulator() {
     handleMinorRationSubservices('ADDR_PROOF_EB', addrSess, addrSess.intakeState);
     assert.strictEqual(addrSess.intakeState, 'RATION_CHANGE_ADDRESS_UPLOAD');
     assert.strictEqual(addrSess.subService, 'CHANGE_ADDRESS');
-    assert.strictEqual(addrSess.subServiceData.proofType, 'மின் கட்டண ரசீது (EB Bill)');
+    assert.strictEqual(addrSess.subServiceData.proofType, 'மின்சார ரசீது');
 
     handleMinorRationSubservices('45, காந்தி தெரு, அரக்கோணம்', addrSess, addrSess.intakeState);
     assert.strictEqual(addrSess.intakeState, 'READY_TO_APPLY');

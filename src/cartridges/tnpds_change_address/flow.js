@@ -73,11 +73,13 @@ function applyExtractedAddressToSubData(subData, extractedDoc, { overwrite = fal
     setField('villageTam', extractedDoc.villageTam);
 
     const dt = String(extractedDoc.documentType || '').toUpperCase();
-    if (dt.includes('GAS')) subData.proofType = 'எரிவாயு நுகர்வோர் அட்டை (Gas Bill)';
-    else if (dt.includes('EB')) subData.proofType = 'மின் கட்டண ரசீது (EB Bill)';
-    else if (dt.includes('TAX')) subData.proofType = 'சொத்து வரி ரசீது (Property Tax)';
-    else if (dt.includes('RENT')) subData.proofType = 'வாடகை ஒப்பந்தம் (Rental Agreement)';
-    else if (dt.includes('AADHAAR')) subData.proofType = 'ஆதார் அட்டை (Aadhaar)';
+    if (dt.includes('AADHAAR')) subData.proofType = 'ஆதார் அட்டை';
+    else if (dt.includes('GAS')) subData.proofType = 'எரிவாயு நுகர்வோர் அட்டை';
+    else if (dt.includes('EB') || dt.includes('ELEC')) subData.proofType = 'மின்சார ரசீது';
+    else if (dt.includes('TAX')) subData.proofType = 'சொத்து வரி ரசீது';
+    else if (dt.includes('RENT')) subData.proofType = 'வாடகை ஒப்பந்தம்';
+    else if (dt.includes('VOTER')) subData.proofType = 'வாக்காளர் அடையாள அட்டை';
+    else if (dt.includes('BANK')) subData.proofType = 'வங்கி கணக்கு புத்தகம்';
 }
 
 function formatExtractedAddressPreview(sData = {}) {
@@ -194,11 +196,11 @@ function handleFlow(text, sess, uploadedDoc = null, extractedDoc = null) {
             sess.chatHistory.push(renderSubserviceReadySummary(sess));
             return true;
         }
-        let proof = 'மின் கட்டண ரசீது (EB Bill)';
-        if (text === 'ADDR_PROOF_GAS' || text.includes('எரிவாயு')) proof = 'எரிவாயு நுகர்வோர் அட்டை (Gas Bill)';
-        else if (text === 'ADDR_PROOF_RENT' || text.includes('வாடகை')) proof = 'வாடகை ஒப்பந்தம் (Rental Agreement)';
-        else if (text === 'ADDR_PROOF_TAX' || text.includes('வரி')) proof = 'சொத்து வரி ரசீது (Property Tax)';
-        else if (text === 'ADDR_PROOF_AADHAAR' || text.includes('ஆதார்')) proof = 'ஆதார் அட்டை (Aadhaar)';
+        let proof = 'மின்சார ரசீது';
+        if (text === 'ADDR_PROOF_GAS' || text.includes('எரிவாயு')) proof = 'எரிவாயு நுகர்வோர் அட்டை';
+        else if (text === 'ADDR_PROOF_RENT' || text.includes('வாடகை')) proof = 'வாடகை ஒப்பந்தம்';
+        else if (text === 'ADDR_PROOF_TAX' || text.includes('வரி')) proof = 'சொத்து வரி ரசீது';
+        else if (text === 'ADDR_PROOF_AADHAAR' || text.includes('ஆதார்')) proof = 'ஆதார் அட்டை';
 
         sess.subServiceData = { ...(sess.subServiceData || {}), proofType: proof };
         sess.intakeState = 'RATION_CHANGE_ADDRESS_UPLOAD';

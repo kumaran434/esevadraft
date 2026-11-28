@@ -249,7 +249,11 @@ async function executeAddressLoginSteps({ page, userMobile, onProgress, options,
         }
 
         if (resetToLogin) {
-            onProgress('🔄 [Login Retry] உள்நுழைவு அமர்வு மீளமைக்கப்பட்டது — மீண்டும் முயற்சிக்கப்படுகிறது...');
+            const portalReason = await page.evaluate(() => {
+                const el = document.querySelector('.toast-message, .alert-danger, .alert-warning, .error-msg, .text-danger');
+                return el ? (el.innerText || '').trim().slice(0, 180) : '';
+            }).catch(() => '');
+            onProgress(`🔄 [Login Retry] அரசு TNPDS உள்நுழைவுப் பக்கத்திற்குத் திரும்பியது${portalReason ? ` ("${portalReason}")` : ''} — புதிய OTP மீண்டும் முயற்சிக்கப்படுகிறது...`);
             continue;
         }
 

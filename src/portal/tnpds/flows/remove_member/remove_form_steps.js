@@ -217,13 +217,32 @@ async function executeRemoveMemberFormSteps({
             await page.waitForTimeout(1000);
         }
 
-        // If 'Others' reason selected, fill Reason details
+        // If 'Others' reason selected, fill Reason details (Golden Rule 7: Wait 850ms then explicitly erase & lock verified Tamil!)
         const engReasonInput = modalDialog.locator('input[formcontrolname="Removemember_reason"], input[name*="reasonEng"]').first();
         const tamReasonInput = modalDialog.locator('input[formcontrolname="TamilReason"], input[name*="reasonTam"]').first();
         if (await engReasonInput.count() > 0 && await engReasonInput.isVisible().catch(() => false)) {
             await humanType(page, engReasonInput, reason);
+            await page.waitForTimeout(850);
             if (await tamReasonInput.count() > 0 && await tamReasonInput.isVisible().catch(() => false)) {
-                await humanType(page, tamReasonInput, subData.reasonTam || 'பிற காரணங்கள்');
+                const targetTamReason = String(subData.reasonTam || 'பிற காரணங்கள்').trim();
+                await tamReasonInput.fill('').catch(() => {});
+                await tamReasonInput.evaluate((el, val) => {
+                    el.removeAttribute('readonly');
+                    el.removeAttribute('disabled');
+                    el.value = val;
+                    el.dispatchEvent(new Event('input', { bubbles: true }));
+                    el.dispatchEvent(new Event('change', { bubbles: true }));
+                    el.dispatchEvent(new Event('blur', { bubbles: true }));
+                }, targetTamReason).catch(() => {});
+                await page.waitForTimeout(350);
+                const curTamReason = (await tamReasonInput.inputValue().catch(() => '')).trim();
+                if (curTamReason !== targetTamReason) {
+                    await tamReasonInput.evaluate((el, val) => {
+                        el.value = val;
+                        el.dispatchEvent(new Event('input', { bubbles: true }));
+                        el.dispatchEvent(new Event('change', { bubbles: true }));
+                    }, targetTamReason).catch(() => {});
+                }
             }
         }
 

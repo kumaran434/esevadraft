@@ -32,12 +32,36 @@
 
             const proofTypeEl = document.getElementById('editAddressProofType');
             if (proofTypeEl) {
-                const val = sData.proofType || '';
-                if (val) {
-                    proofTypeEl.value = val;
-                    if (!proofTypeEl.value) {
+                const rawProof = String(sData.proofType || '').trim();
+                const docPathHint = String(sData.addressProofDocPath || sData.docPath || data.documents?.newAddressProof || '').toLowerCase();
+                let canonicalProof = '';
+                const pLow = rawProof.toLowerCase();
+                if (pLow.includes('ஆதார்') || pLow.includes('aadhaar') || pLow.includes('adhar') || (!rawProof && (docPathHint.includes('aadhaar') || docPathHint.includes('adhar')))) {
+                    canonicalProof = 'ஆதார் அட்டை';
+                } else if (pLow.includes('எரிவாயு') || pLow.includes('gas') || (!rawProof && docPathHint.includes('gas'))) {
+                    canonicalProof = 'எரிவாயு நுகர்வோர் அட்டை';
+                } else if (pLow.includes('வாக்காளர்') || pLow.includes('voter')) {
+                    canonicalProof = 'வாக்காளர் அடையாள அட்டை';
+                } else if (pLow.includes('வாடகை') || pLow.includes('rent')) {
+                    canonicalProof = 'வாடகை ஒப்பந்தம்';
+                } else if (pLow.includes('வரி') || pLow.includes('tax')) {
+                    canonicalProof = 'சொத்து வரி ரசீது';
+                } else if (pLow.includes('வங்கி') || pLow.includes('bank')) {
+                    canonicalProof = 'வங்கி கணக்கு புத்தகம்';
+                } else if (pLow.includes('மின்') || pLow.includes('eb') || pLow.includes('elec')) {
+                    canonicalProof = 'மின்சார ரசீது';
+                } else if (rawProof) {
+                    canonicalProof = rawProof;
+                }
+
+                if (canonicalProof) {
+                    proofTypeEl.value = canonicalProof;
+                    if (proofTypeEl.value !== canonicalProof) {
+                        const basePrefix = canonicalProof.split('(')[0].trim().toLowerCase();
                         for (const opt of proofTypeEl.options) {
-                            if (opt.value.includes(val) || opt.text.includes(val)) {
+                            const ov = opt.value.toLowerCase();
+                            const ot = opt.text.toLowerCase();
+                            if (ov === basePrefix || ov.includes(basePrefix) || ot.includes(basePrefix) || basePrefix.includes(ov)) {
                                 proofTypeEl.value = opt.value;
                                 break;
                             }
