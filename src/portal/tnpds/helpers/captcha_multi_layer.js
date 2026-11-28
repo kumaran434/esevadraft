@@ -39,7 +39,9 @@ async function solveCaptchaWithMultiLayerAi(imgInput, apiKey, options = {}) {
         try {
             const { GoogleGenAI } = require('@google/genai');
             const ai = new GoogleGenAI({ apiKey });
-            for (const mName of ['gemini-flash-lite-latest', 'gemini-2.5-flash-lite']) {
+            let fallbackCandidate = null;
+            // Golden Rule 9: Prioritize high-accuracy gemini-flash-latest for 1st-attempt TNPDS Captcha success
+            for (const mName of ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-flash-lite-latest']) {
                 try {
                     const ocrRes = await ai.models.generateContent({
                         model: mName,
@@ -48,25 +50,28 @@ async function solveCaptchaWithMultiLayerAi(imgInput, apiKey, options = {}) {
                                 role: 'user',
                                 parts: [
                                     { inlineData: { mimeType, data: rawB64 } },
-                                    { text: 'Extract the 6 alphanumeric characters from this captcha image. Output ONLY the code, nothing else.' }
+                                    { text: 'Extract the EXACT 6 alphanumeric characters from this TNPDS captcha image. Count carefully — there are strictly 6 characters (do not duplicate any digit or letter). Output ONLY the 6-character code, nothing else.' }
                                 ]
                             }
                         ],
                         config: {
                             temperature: 0,
                             maxOutputTokens: 16,
-                            systemInstruction: 'You are an automated OCR tool for reading CAPTCHAs. Your output must strictly be only the alphanumeric characters in the image. No formatting, no words, no explanations.'
+                            systemInstruction: 'You are a high-precision OCR tool for Tamil Nadu TNPDS CAPTCHAs. Every TNPDS CAPTCHA has strictly 6 alphanumeric characters. Output ONLY those exact 6 characters with no spaces, no markdown, no words, and no duplicated digits.'
                         }
                     });
                     if (ocrRes && ocrRes.text) {
                         const rawText = ocrRes.text.trim();
                         const match = rawText.match(/(\*\*|`|"|')?([a-zA-Z0-9]{4,8})(\*\*|`|"|')?/);
-                        if (match && match[2]) return match[2];
-                        const stripped = rawText.replace(/[^a-zA-Z0-9]/g, '');
-                        if (stripped.length >= 4 && stripped.length <= 8) return stripped;
+                        const candidate = (match && match[2]) ? match[2] : rawText.replace(/[^a-zA-Z0-9]/g, '');
+                        if (candidate.length === 6) return candidate;
+                        if (candidate.length >= 4 && candidate.length <= 8 && !fallbackCandidate) {
+                            fallbackCandidate = candidate;
+                        }
                     }
                 } catch (_) {}
             }
+            if (fallbackCandidate) return fallbackCandidate;
         } catch (_) {}
     }
 
@@ -206,20 +211,23 @@ async function autoSolveCaptcha(page, onProgress = () => {}, options = {}) {
             if (code) {
                 onProgress(`🤖 [AI Captcha OCR] கேப்ட்சா குறியீடு தானாகக் கண்டறியப்பட்டது: "${code}"`);
                 await showBrowserHud('✍️ கேப்ட்சா பதிவு செய்யப்படுகிறது', `குறியீடு: ${code}`, 'info', page);
+                await curCaptchaInput.fill('').catch(() => {});
                 await humanType(page, curCaptchaInput, code);
                 await curCaptchaInput.dispatchEvent('input', { bubbles: true }).catch(() => {});
                 await curCaptchaInput.dispatchEvent('change', { bubbles: true }).catch(() => {});
                 await page.waitForTimeout(400);
 
-                const mobInput = page.locator('input[formcontrolname="mobNumber"]:not([disabled]), input[placeholder*="கைபேசி"]').first();
-                const curMobVal = (await mobInput.inputValue().catch(() => '')).replace(/\D/g, '');
-                const curCapVal = (await curCaptchaInput.inputValue().catch(() => '')).trim();
+                if (!options.skipAutoSubmit) {
+                    const mobInput = page.locator('input[formcontrolname="mobNumber"]:not([disabled]), input[placeholder*="கைபேசி"]').first();
+                    const curMobVal = (await mobInput.inputValue().catch(() => '')).replace(/\D/g, '');
+                    const curCapVal = (await curCaptchaInput.inputValue().catch(() => '')).trim();
 
-                if (curMobVal.length >= 10 && curMobVal !== curCapVal && curCapVal.length >= 4) {
-                    const submitBtn = page.locator('input[type="submit"][value="பதிவு செய்ய"], input.btn-success[value*="பதிவு"], button:has-text("பதிவு செய்ய")').first();
-                    if (await submitBtn.count() > 0 && await submitBtn.isVisible().catch(() => false)) {
-                        const hClicked = await humanClick(page, submitBtn);
-                        if (!hClicked) await submitBtn.click({ force: true, delay: 80 }).catch(() => {});
+                    if (curMobVal.length >= 10 && curMobVal !== curCapVal && curCapVal.length >= 4) {
+                        const submitBtn = page.locator('input[type="submit"][value="பதிவு செய்ய"], input.btn-success[value*="பதிவு"], button:has-text("பதிவு செய்ய")').first();
+                        if (await submitBtn.count() > 0 && await submitBtn.isVisible().catch(() => false)) {
+                            const hClicked = await humanClick(page, submitBtn);
+                            if (!hClicked) await submitBtn.click({ force: true, delay: 80 }).catch(() => {});
+                        }
                     }
                 }
                 return code;

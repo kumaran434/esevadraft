@@ -41,7 +41,7 @@ async function resumeAddMemberWorkflow(page, citizenProfile = {}, helpers = {}, 
         if (await mobInp.count() > 0 && await mobInp.isVisible().catch(() => false)) {
             await mobInp.fill(String(userMobile).replace(/\D/g, '')).catch(() => {});
         }
-        if (typeof helpers.autoSolveCaptcha === 'function') await helpers.autoSolveCaptcha(page, onProgress, options).catch(() => {});
+        if (typeof helpers.autoSolveCaptcha === 'function') await helpers.autoSolveCaptcha(page, onProgress, { ...options, skipAutoSubmit: true }).catch(() => {});
         const sendBtn = page.locator('input[value="பதிவு செய்ய"], button:has-text("பதிவு செய்ய"), button:has-text("OTP")').first();
         if (await sendBtn.count() > 0 && await sendBtn.isVisible().catch(() => false)) {
             await sendBtn.click().catch(() => {});

@@ -7652,6 +7652,49 @@ async function runTests() {
                 passedCount += 5;
             }
 
+            // [TEST 102] 🛡️ TNPDS Captcha 1st-Attempt Precision, Zero Double-Submit Race & OTP-Safe Login Retry Guard
+            console.log('\n[TEST 102] 🛡️ Verifying TNPDS 6-Char Captcha OCR Priority, Single-Submit Lock & OTP-Visibility Retry Guard...');
+            {
+                const capSrc102 = fs.readFileSync(path.join(__dirname, '../src/portal/tnpds/helpers/captcha_multi_layer.js'), 'utf8');
+                const addrLogin102 = fs.readFileSync(path.join(__dirname, '../src/portal/tnpds/flows/address_change/address_login_steps.js'), 'utf8');
+                const headLogin102 = fs.readFileSync(path.join(__dirname, '../src/portal/tnpds/flows/change_head/head_login_steps.js'), 'utf8');
+                const mobLogin102 = fs.readFileSync(path.join(__dirname, '../src/portal/tnpds/flows/mobile_change/mobile_login_steps.js'), 'utf8');
+                const remLogin102 = fs.readFileSync(path.join(__dirname, '../src/portal/tnpds/flows/remove_member/remove_login_steps.js'), 'utf8');
+
+                // 1. Captcha solver prioritizes high-accuracy gemini-flash-latest, enforces exact 6-char preference & supports skipAutoSubmit
+                assert(
+                    capSrc102.indexOf("'gemini-flash-latest'") !== -1 &&
+                    capSrc102.indexOf("'gemini-flash-latest'") < capSrc102.indexOf("'gemini-flash-lite-latest'") &&
+                    capSrc102.includes('candidate.length === 6') &&
+                    capSrc102.includes('!options.skipAutoSubmit'),
+                    'TEST 102.captchaPrecision: Captcha OCR prioritizes gemini-flash-latest, strictly prefers 6-char TNPDS codes & prevents double-submit via skipAutoSubmit'
+                );
+
+                // 2. All 4 TNPDS login flows prevent double-clicking "பதிவு செய்ய" and actually retry Captcha attempts 2 & 3 on failure
+                for (const [label, src] of [
+                    ['address', addrLogin102],
+                    ['head', headLogin102],
+                    ['mobile', mobLogin102],
+                    ['remove', remLogin102]
+                ]) {
+                    assert(
+                        src.includes('skipAutoSubmit: true') &&
+                        src.includes('if (attempt < 3)') &&
+                        src.includes('/^[*:\\s]+$/.test(txt)'),
+                        `TEST 102.${label}CaptchaRetry: ${label}_login_steps uses single-submit lock, auto-retries Captcha attempts 2-3 & ignores * asterisks`
+                    );
+                }
+
+                // 3. Address Change isBackAtLogin NEVER resets while visible OTP box is open and ignores * asterisks in portalReason
+                assert(
+                    addrLogin102.includes('if (hasVisibleOtp) return false;') &&
+                    addrLogin102.includes("bodyText.includes('வெளியேறு')"),
+                    'TEST 102.addressOtpRetryGuard: Address Change login wait loop never falsely retries while OTP input is visible and detects Logout text'
+                );
+
+                passedCount += 6;
+            }
+
             passedCount += cartridgeDirs81.length + 25;
         }
 

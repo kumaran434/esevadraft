@@ -144,8 +144,9 @@ async function executeAddressLoginSteps({ page, userMobile, onProgress, options,
             for (let attempt = 1; attempt <= 3; attempt++) {
                 await handleRadware();
                 await ensureMobile();
-                await showBrowserHud('🤖 [படி 2/12] AI கேப்ட்சா பகுப்பாய்வு செய்கிறது...', 'AI குறியீட்டைக் கண்டறிகிறது • தயவுசெய்து எதையும் தொடாதீர்கள்!', 'warning');
-                const code = await autoSolveCaptcha(page, onProgress, options);
+                await showBrowserHud('🤖 [படி 2/12] AI கேப்ட்சா பகுப்பாய்வு செய்கிறது...', `AI குறியீட்டைக் கண்டறிகிறது (முயற்சி ${attempt}/3) • தயவுசெய்து எதையும் தொடாதீர்கள்!`, 'warning');
+                // Pass skipAutoSubmit: true so we NEVER double-click "பதிவு செய்ய" and corrupt a valid Captcha!
+                const code = await autoSolveCaptcha(page, onProgress, { ...options, skipAutoSubmit: true });
                 if (code && await sendOtpBtn.count() > 0) {
                     autoSolvedCaptcha = true;
                     await showBrowserHud('✍️ [படி 2/12] கேப்ட்சா பதிவு செய்யப்படுகிறது', `குறியீடு: ${code} • சமர்ப்பிக்கப்படுகிறது...`, 'info');
@@ -158,7 +159,8 @@ async function executeAddressLoginSteps({ page, userMobile, onProgress, options,
                     for (let chk = 0; chk < 6; chk++) {
                         await page.waitForTimeout(1000);
                         const otpNow = await page.evaluate(() => {
-                            return Boolean(document.querySelector('input[formcontrolname="otp"], input[placeholder*="OTP"], input[name*="otp"], #otp'));
+                            const el = document.querySelector('input[formcontrolname="otp"], input[placeholder*="OTP"], input[name*="otp"], #otp');
+                            return Boolean(el && (el.offsetWidth > 0 || el.offsetHeight > 0));
                         }).catch(() => false);
                         if (otpNow) {
                             otpDetected = true;
@@ -170,11 +172,14 @@ async function executeAddressLoginSteps({ page, userMobile, onProgress, options,
                     if (otpDetected) break;
 
                     const errAlert = await page.evaluate(() => {
-                        const el = document.querySelector('.alert-danger, .text-danger, .error-msg, .toast-error, snack-bar-container, .alert-warning');
-                        if (!el) return '';
-                        const txt = el.innerText.trim();
-                        if (txt.includes('அனுப்பப்பட்டுள்ளது') || txt.includes('OTP sent') || txt.includes('வெற்றிகர') || txt.includes('கடவுச்சொல்லை உள்ளிடவும்') || txt.includes('வெளியேற விரும்புகிறீர்களா')) return '';
-                        return txt;
+                        const els = Array.from(document.querySelectorAll('.toast-error, .toast-message, .alert-danger, .error-msg, snack-bar-container, .alert-warning, .text-danger'));
+                        for (const el of els) {
+                            const txt = (el.innerText || '').trim();
+                            if (!txt || txt.length <= 3 || /^[*:\s]+$/.test(txt)) continue;
+                            if (txt.includes('அனுப்பப்பட்டுள்ளது') || txt.includes('OTP sent') || txt.includes('வெற்றிகர') || txt.includes('கடவுச்சொல்லை உள்ளிடவும்') || txt.includes('வெளியேற விரும்புகிறீர்களா')) continue;
+                            return txt;
+                        }
+                        return '';
                     }).catch(() => '');
 
                     if (errAlert) {
@@ -189,7 +194,20 @@ async function executeAddressLoginSteps({ page, userMobile, onProgress, options,
                             return { success: false, message: 'அரசு TNPDS OTP வரம்பு தற்காலிகமாக மீறிவிட்டது. தயவுசெய்து 15 நிமிடங்கள் கழித்து முயற்சிக்கவும்.' };
                         }
                     }
-                    break;
+                    if (attempt < 3) {
+                        onProgress(`🔄 [AI Captcha மீட்பு] கேப்ட்சா ஏற்கப்படவில்லை${errAlert ? ` (${errAlert.slice(0, 80)})` : ''} — புதிய கேப்ட்சா தானாக மீண்டும் முயற்சிக்கப்படுகிறது (${attempt + 1}/3)...`);
+                        await page.evaluate(() => {
+                            const cap = document.querySelector('input#captchaCode, input[formcontrolname="captchaCode"], input[formcontrolname="captcha"], #captcha');
+                            if (cap) {
+                                cap.value = '';
+                                cap.dispatchEvent(new Event('input', { bubbles: true }));
+                                cap.dispatchEvent(new Event('change', { bubbles: true }));
+                            }
+                            const ref = document.querySelector('img[src*="refresh"], .fa-refresh, .fa-sync, .captcha-refresh, a.refresh, #refreshCaptcha, button[title*="Refresh" i]');
+                            if (ref) ref.click();
+                        }).catch(() => {});
+                        await page.waitForTimeout(1200);
+                    }
                 }
             }
 
@@ -232,14 +250,27 @@ async function executeAddressLoginSteps({ page, userMobile, onProgress, options,
             await dismissSessionConflictOrAlertModals(page, onProgress);
             isAlreadyAuthenticated = await page.evaluate(() => {
                 const u = window.location.href.toLowerCase();
-                if (!u.includes('tnpds.gov.in') || u.includes('/auth/login') || u.includes('/pages/home') || u.includes('perfdrive')) return false;
-                return Boolean(document.querySelector('#btnLogout, a[href*="logout"], .user-profile, #nameTam, .logout')) || u.includes('/pages/cardmaintenance') || u.includes('/pages/service-request');
+                if (!u.includes('tnpds.gov.in') || u.includes('perfdrive')) return false;
+                const bodyText = (document.body && document.body.innerText) || '';
+                const hasAuthText = bodyText.includes('வெளியேறு') || bodyText.includes('Logout') || bodyText.includes('என் விவரம்');
+                const hasAuthElement = Boolean(document.querySelector('#btnLogout, a[href*="logout"], .user-profile, #nameTam, .logout'));
+                if (hasAuthText || hasAuthElement) return true;
+                if (u.includes('/auth/login') || u.includes('/pages/home')) return false;
+                return u.includes('/pages/cardmaintenance') || u.includes('/pages/service-request');
             }).catch(() => false);
             if (isAlreadyAuthenticated) break;
 
             const isBackAtLogin = await page.evaluate(() => {
+                const bodyText = (document.body && document.body.innerText) || '';
+                if (bodyText.includes('வெளியேறு') || bodyText.includes('Logout') || bodyText.includes('என் விவரம்')) return false;
                 const u = window.location.href.toLowerCase();
-                return u.includes('/auth/login') && Boolean(document.querySelector('input[formcontrolname="mobNumber"]:not([disabled])'));
+                if (!u.includes('/auth/login')) return false;
+                // NEVER treat /auth/login as "reset back to login" while OTP box is still visible!
+                const otpEl = document.querySelector('input[formcontrolname="otp"], input[placeholder*="OTP"], input[name*="otp"], #otp');
+                const hasVisibleOtp = Boolean(otpEl && (otpEl.offsetWidth > 0 || otpEl.offsetHeight > 0));
+                if (hasVisibleOtp) return false;
+                const mobEl = document.querySelector('input[formcontrolname="mobNumber"]:not([disabled])');
+                return Boolean(mobEl && (mobEl.offsetWidth > 0 || mobEl.offsetHeight > 0));
             }).catch(() => false);
             if (isBackAtLogin && waitAuth > 5) {
                 resetToLogin = true;
@@ -250,8 +281,12 @@ async function executeAddressLoginSteps({ page, userMobile, onProgress, options,
 
         if (resetToLogin) {
             const portalReason = await page.evaluate(() => {
-                const el = document.querySelector('.toast-message, .alert-danger, .alert-warning, .error-msg, .text-danger');
-                return el ? (el.innerText || '').trim().slice(0, 180) : '';
+                const els = Array.from(document.querySelectorAll('.toast-message, .toast-error, .alert-danger, .alert-warning, .error-msg, .text-danger'));
+                for (const el of els) {
+                    const txt = (el.innerText || '').trim();
+                    if (txt.length > 3 && !/^[*:\s]+$/.test(txt)) return txt.slice(0, 180);
+                }
+                return '';
             }).catch(() => '');
             onProgress(`🔄 [Login Retry] அரசு TNPDS உள்நுழைவுப் பக்கத்திற்குத் திரும்பியது${portalReason ? ` ("${portalReason}")` : ''} — புதிய OTP மீண்டும் முயற்சிக்கப்படுகிறது...`);
             continue;
