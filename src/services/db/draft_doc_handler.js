@@ -34,10 +34,13 @@ async function processDraftDocuments(cleanMob, prof, docPackage, draftData, opti
             const url = await uploadDocToStorage(effectivePath, storagePath);
             if (url) { storageUrls[docType] = url; }
         }
-        const b64 = fileToBase64(effectivePath);
-        if (b64) {
-            base64Docs[`${docType}Base64`] = b64;
-            base64Docs[`${docType}Name`] = fileName;
+        // Skip redundant multi-MB disk read & base64 re-encoding if identical file is already encoded
+        if (!base64Docs[`${docType}Base64`] || base64Docs[`${docType}Name`] !== fileName) {
+            const b64 = fileToBase64(effectivePath);
+            if (b64) {
+                base64Docs[`${docType}Base64`] = b64;
+                base64Docs[`${docType}Name`] = fileName;
+            }
         }
     }
 

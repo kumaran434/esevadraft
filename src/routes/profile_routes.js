@@ -172,10 +172,11 @@ router.post('/api/profile/update', async (req, res) => {
         }
 
         if (activeCustKey) {
+            const { setActiveDraftIdForMobile } = require('../services/db/firestore_client');
             const profSaveKey = (is10Digit && cleanOldMobile && cleanOldMobile !== cleanNewMobile)
                 ? activeCustKey
                 : (String(req.body.draftId || req.headers['x-draft-id'] || '').trim() || sess.draftId || activeCustKey);
-            saveCitizenProfile(profSaveKey, sess.citizenProfile);
+            let savedViaDraftStore = false;
             try {
                 const existingDraft = sess._isPureFreshSession ? null : await getCitizenDraft(profSaveKey, opUid).catch(() => null);
                 const docsToSave = {
@@ -381,7 +382,11 @@ router.post('/api/profile/update', async (req, res) => {
                 const isPhoneChanged = Boolean(is10Digit && cleanOldMobile && cleanOldMobile !== cleanNewMobile);
                 const saveKey = isPhoneChanged ? activeCustKey : (reqDraftId || sess.draftId || activeCustKey);
                 sess.draftId = saveKey;
-                await saveCitizenDraft(saveKey, {
+                sessions.set(saveKey, sess);
+                if (activeCustKey && saveKey !== activeCustKey && typeof setActiveDraftIdForMobile === 'function') {
+                    setActiveDraftIdForMobile(activeCustKey, saveKey, opUid || sess.operatorUid || null);
+                }
+                const savedDraftRes = await saveCitizenDraft(saveKey, {
                     draftId: saveKey,
                     mobileNumber: activeCustKey,
                     operatorUid: sess.operatorUid || null,
@@ -398,10 +403,15 @@ router.post('/api/profile/update', async (req, res) => {
                     step: sess.step || 'draft',
                     status: sess.applicationNumber ? 'SUBMITTED' : 'DRAFT_SAVED'
                 }, { fromEditModal: Boolean(req.body.fromEditModal) });
+                if (savedDraftRes) savedViaDraftStore = true;
             } catch (e) {
                 console.warn('Draft sync on profile update error:', e.message);
             }
-            persistSessions();
+            // Only fallback to saveCitizenProfile if saveCitizenDraft skipped (e.g. empty draft gate) or errored.
+            // Never call bare persistSessions() here, which could write an unrelated activeMobile session in background!
+            if (!savedViaDraftStore) {
+                saveCitizenProfile(profSaveKey, sess.citizenProfile);
+            }
         }
 
         setSessionState(sess);
@@ -443,7 +453,10 @@ router.post('/api/profile/update', async (req, res) => {
 
         res.json({
             success: true,
+            draftId: sess.draftId || null,
             updatedMobile: is10Digit ? cleanNewMobile : null,
+            subService: sess.subService || sess.citizenProfile?.subService || null,
+            subServiceData: sess.citizenProfile?.subServiceData || sess.subServiceData || null,
             chatHistory: sess.chatHistory,
             citizenProfile: sess.citizenProfile,
             step: sess.intakeState

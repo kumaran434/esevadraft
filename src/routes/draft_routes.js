@@ -117,22 +117,25 @@ router.get('/api/drafts/:mobileNumber', async (req, res) => {
                     ? storageService.resolveSessionForRequest({ draftId: cleanMob, mobile: draft.mobileNumber || cleanMob, operatorUid: opUid })
                     : null) || storageService.sessions?.get(cleanMob) || (storageService.getOrCreateSession ? storageService.getOrCreateSession(cleanMob) : null);
                 if (sess && (!sess.draftId || sess.draftId === cleanMob)) {
-                    if (sess.subService) draft.subService = sess.subService;
+                    const sessEditTs = String(sess.citizenProfile?._editedInModalAt || '');
+                    const draftEditTs = String(draft.citizenProfile?._editedInModalAt || '');
+                    const isSessAuthoritative = Boolean(!draftEditTs || (sessEditTs && sessEditTs >= draftEditTs));
+                    if (sess.subService && isSessAuthoritative) draft.subService = sess.subService;
                     draft.intakeState = sess.intakeState || draft.intakeState;
-                    draft.subServiceData = sess.subServiceData || draft.subServiceData;
+                    if (isSessAuthoritative && sess.subServiceData) {
+                        draft.subServiceData = sess.subServiceData;
+                    }
                     if (sess.citizenProfile) {
-                        const sessEditTs = String(sess.citizenProfile._editedInModalAt || '');
-                        const draftEditTs = String(draft.citizenProfile?._editedInModalAt || '');
                         if (sessEditTs && sessEditTs >= draftEditTs) {
                             draft.citizenProfile = Object.assign({}, draft.citizenProfile || {}, sess.citizenProfile);
                         } else if (draft.citizenProfile) {
-                            if (sess.subService) draft.citizenProfile.subService = sess.subService;
-                            draft.citizenProfile.subServiceData = sess.subServiceData || draft.citizenProfile.subServiceData;
-                            if (sess.citizenProfile.caste) draft.citizenProfile.caste = sess.citizenProfile.caste;
-                            if (sess.citizenProfile.community) draft.citizenProfile.community = sess.citizenProfile.community;
-                            if (sess.citizenProfile.religion) draft.citizenProfile.religion = sess.citizenProfile.religion;
-                            if (sess.citizenProfile.fatherCaste) draft.citizenProfile.fatherCaste = sess.citizenProfile.fatherCaste;
-                            if (sess.citizenProfile.motherCaste) draft.citizenProfile.motherCaste = sess.citizenProfile.motherCaste;
+                            if (isSessAuthoritative && sess.subService) draft.citizenProfile.subService = sess.subService;
+                            if (isSessAuthoritative && sess.subServiceData) draft.citizenProfile.subServiceData = sess.subServiceData;
+                            if (!draft.citizenProfile.caste && sess.citizenProfile.caste) draft.citizenProfile.caste = sess.citizenProfile.caste;
+                            if (!draft.citizenProfile.community && sess.citizenProfile.community) draft.citizenProfile.community = sess.citizenProfile.community;
+                            if (!draft.citizenProfile.religion && sess.citizenProfile.religion) draft.citizenProfile.religion = sess.citizenProfile.religion;
+                            if (!draft.citizenProfile.fatherCaste && sess.citizenProfile.fatherCaste) draft.citizenProfile.fatherCaste = sess.citizenProfile.fatherCaste;
+                            if (!draft.citizenProfile.motherCaste && sess.citizenProfile.motherCaste) draft.citizenProfile.motherCaste = sess.citizenProfile.motherCaste;
                         }
                     }
                 }

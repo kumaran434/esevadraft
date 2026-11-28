@@ -33,6 +33,7 @@ const { processDraftDocuments } = require('./db/draft_doc_handler');
 
 const _latestSaveSeq = new Map();
 const _lastCloudHash = new Map();
+const _lastCloudListSyncAt = new Map();
 const _loggedRestores = new Set();
 
 const SYNTHETIC_TEST_MOBILES = new Set([
@@ -665,33 +666,50 @@ async function listApps(operatorUid = null) {
     const isDesktopLocal = !process.env.K_SERVICE && !process.env.GAE_SERVICE;
     const firestore = getFirestoreInstance();
     if (isFirestoreAvailable() && firestore) {
-        try {
-            const col = firestore.collection(COLLECTION_NAME);
-            const queryRef = normTarget ? col.where('operatorUid', '==', normTarget) : col;
-            const snap = isDesktopLocal
-                ? await Promise.race([queryRef.get(), new Promise((_, rej) => setTimeout(() => rej(new Error('Cloud sync timeout')), 4500))])
-                : await queryRef.get();
-            snap.forEach(doc => {
-                const d = doc.data();
-                if (!isMeaningfulApp(d)) return;
-                const docOp = normalizeOperatorUid(d.operatorUid);
-                if (normTarget && (!docOp || docOp !== normTarget)) return;
-                const draftId = String(d.draftId || doc.id || d.mobileNumber).trim();
-                if (isDraftStaleDueToDelete(draftId, syncStartedAt)) return;
-                const displayMob = extractMobileFromDraftKey(d.mobileNumber || d.citizenProfile?.mobileNumber || draftId);
-                if (!d.isDeleted && d.status !== 'TRASHED') {
-                    const localTarget = path.join(activeDraftsDir, `${draftId}.json`);
-                    if (!fs.existsSync(localTarget) && !isDraftStaleDueToDelete(draftId, syncStartedAt)) {
-                        try { fs.writeFileSync(localTarget, JSON.stringify({ ...d, draftId, mobileNumber: displayMob }, null, 2), 'utf8'); } catch (_) {}
+        const syncCloudList = async () => {
+            try {
+                const col = firestore.collection(COLLECTION_NAME);
+                const queryRef = normTarget ? col.where('operatorUid', '==', normTarget) : col;
+                const snap = isDesktopLocal
+                    ? await Promise.race([queryRef.get(), new Promise((_, rej) => setTimeout(() => rej(new Error('Cloud sync timeout')), 4500))])
+                    : await queryRef.get();
+                _lastCloudListSyncAt.set(normTarget || '__all__', Date.now());
+                snap.forEach(doc => {
+                    const d = doc.data();
+                    if (!isMeaningfulApp(d)) return;
+                    const docOp = normalizeOperatorUid(d.operatorUid);
+                    if (normTarget && (!docOp || docOp !== normTarget)) return;
+                    const draftId = String(d.draftId || doc.id || d.mobileNumber).trim();
+                    if (isDraftStaleDueToDelete(draftId, syncStartedAt)) return;
+                    const displayMob = extractMobileFromDraftKey(d.mobileNumber || d.citizenProfile?.mobileNumber || draftId);
+                    if (!d.isDeleted && d.status !== 'TRASHED') {
+                        const localTarget = path.join(activeDraftsDir, `${draftId}.json`);
+                        if (!fs.existsSync(localTarget) && !isDraftStaleDueToDelete(draftId, syncStartedAt)) {
+                            try { fs.writeFileSync(localTarget, JSON.stringify({ ...d, draftId, mobileNumber: displayMob }, null, 2), 'utf8'); } catch (_) {}
+                        }
                     }
-                }
-                if (!seenIds.has(draftId)) {
-                    seenIds.add(draftId);
-                    drafts.push(toCardSummary(draftId, d));
-                }
-            });
-        } catch (e) {
-            console.warn('AppStore cloud list warning:', e.message);
+                    if (!seenIds.has(draftId)) {
+                        seenIds.add(draftId);
+                        drafts.push(toCardSummary(draftId, d));
+                    }
+                });
+            } catch (e) {
+                console.warn('AppStore cloud list warning:', e.message);
+            }
+        };
+
+        // Desktop Instant-Response Law: when local disk already has drafts, NEVER block UI 1-4.5s on Firestore!
+        // Sync cloud quietly in background at most once per 45s; block only on fresh PC with 0 local drafts or on Cloud Run.
+        const listCacheKey = normTarget || '__all__';
+        const lastSyncTs = _lastCloudListSyncAt.get(listCacheKey) || 0;
+        const isCloudCacheFresh = (Date.now() - lastSyncTs) < 45000;
+        if (isDesktopLocal && drafts.length > 0) {
+            if (!isCloudCacheFresh) {
+                _lastCloudListSyncAt.set(listCacheKey, Date.now());
+                setImmediate(() => { syncCloudList().catch(() => {}); });
+            }
+        } else {
+            await syncCloudList();
         }
     }
 
@@ -750,26 +768,35 @@ async function deleteApp(keyOrMobile, options = {}) {
         }
     } catch (_) {}
 
-    const firestore = getFirestoreInstance();
-    if (isFirestoreAvailable() && firestore) {
-        const col = firestore.collection(COLLECTION_NAME);
-        for (const k of (wipeAllSiblings ? keysToClean : [rawKey])) {
-            try { await col.doc(k).delete(); } catch (_) {}
+    const runCloudDeleteCleanup = async () => {
+        const firestore = getFirestoreInstance();
+        if (isFirestoreAvailable() && firestore) {
+            const col = firestore.collection(COLLECTION_NAME);
+            for (const k of (wipeAllSiblings ? keysToClean : [rawKey])) {
+                try { await col.doc(k).delete(); } catch (_) {}
+            }
+            if (wipeAllSiblings) {
+                try {
+                    const snap = await col.where('mobileNumber', 'in', keysToClean.slice(0, 10)).get();
+                    for (const doc of snap.docs) await doc.ref.delete().catch(() => {});
+                } catch (_) {}
+            }
         }
-        if (wipeAllSiblings) {
-            try {
-                const snap = await col.where('mobileNumber', 'in', keysToClean.slice(0, 10)).get();
-                for (const doc of snap.docs) await doc.ref.delete().catch(() => {});
-            } catch (_) {}
-        }
-    }
 
-    if (isStorageAvailable() && !options?.preserveUploads) {
-        if (isSingle || !wipeAllSiblings) await deleteStoragePrefix(`drafts/${rawKey}/`).catch(() => {});
-        else if (cleanMob) {
-            await deleteStoragePrefix(`drafts/${cleanMob}/`).catch(() => {});
-            await deleteStoragePrefix(`citizens/${cleanMob}/`).catch(() => {});
+        if (isStorageAvailable() && !options?.preserveUploads) {
+            if (isSingle || !wipeAllSiblings) await deleteStoragePrefix(`drafts/${rawKey}/`).catch(() => {});
+            else if (cleanMob) {
+                await deleteStoragePrefix(`drafts/${cleanMob}/`).catch(() => {});
+                await deleteStoragePrefix(`citizens/${cleanMob}/`).catch(() => {});
+            }
         }
+    };
+
+    // Instant Local Delete on Desktop (<15ms): delete local files FIRST and run Firestore/Storage cleanup in background
+    // (already protected against resurrection by markDraftDeleted fence!). On Cloud Run, await cloud cleanup synchronously.
+    const isDesktopLocalDelete = !process.env.K_SERVICE && !process.env.GAE_SERVICE;
+    if (!isDesktopLocalDelete) {
+        await runCloudDeleteCleanup();
     }
 
     const activeDataDir = getActiveDataDir();
@@ -857,6 +884,9 @@ async function deleteApp(keyOrMobile, options = {}) {
                 }
             }
         }
+    }
+    if (isDesktopLocalDelete) {
+        setImmediate(() => { runCloudDeleteCleanup().catch(() => {}); });
     }
     return true;
 }

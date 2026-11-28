@@ -1791,8 +1791,9 @@
                 if (!res.ok || data.success === false) {
                     throw new Error(data.error || 'விவரங்களைச் சேமிப்பதில் பிழை ஏற்பட்டது. மீண்டும் முயற்சிக்கவும்.');
                 }
+                window.__lastEditModalSaveAt = Date.now();
                 if (!silent) {
-                    closeEditModal();
+                    closeEditModal({ skipHistoryRefresh: true });
                 }
                 if (data.updatedMobile) {
                     localStorage.setItem('eseva_active_customer_mobile', data.updatedMobile);
@@ -1806,6 +1807,8 @@
                 if (data.citizenProfile) {
                     currentCitizenData = data.citizenProfile;
                     window.currentCitizenData = data.citizenProfile;
+                    if (data.subService !== undefined) window.lastSubService = data.subService;
+                    if (data.subServiceData !== undefined) window.lastSubServiceData = data.subServiceData;
                     updateSidebar(data);
                 }
                 if (!silent && data.chatHistory && typeof renderMessages === 'function') {

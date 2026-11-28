@@ -338,6 +338,17 @@
             const pdfUrl = data.applicationPdfUrl || (a && a.applicationPdfUrl);
 
             if (a) {
+                const curEditTs = String(currentCitizenData?._editedInModalAt || '');
+                const incEditTs = String(a._editedInModalAt || '');
+                const sameActiveDraft = Boolean(
+                    currentCitizenData &&
+                    (!a.mobileNumber || !currentCitizenData.mobileNumber || String(a.mobileNumber).slice(-10) === String(currentCitizenData.mobileNumber).slice(-10)) &&
+                    (!a.subService || !currentCitizenData.subService || a.subService === currentCitizenData.subService)
+                );
+                if (sameActiveDraft && curEditTs && (!incEditTs || incEditTs < curEditTs)) {
+                    // Never let a stale background poll overwrite a fresher Edit Modal save!
+                    return;
+                }
                 if (data && 'subService' in data) a.subService = data.subService;
                 if (data && 'subServiceData' in data) a.subServiceData = data.subServiceData;
                 if (data && 'pluginId' in data) a.pluginId = data.pluginId;

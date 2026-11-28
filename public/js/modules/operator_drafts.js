@@ -385,6 +385,42 @@
             );
             if (!confirmed) return;
 
+            const prevDraftsSnapshot = Array.isArray(allOperatorDrafts) ? [...allOperatorDrafts] : [];
+            const activeDraftId = localStorage.getItem('eseva_active_draft_id') || '';
+            const activeMob = (localStorage.getItem('eseva_active_customer_mobile') || '').replace(/\D/g, '').slice(-10);
+            const isDeletingActive = (activeDraftId && activeDraftId === targetKey) || (!activeDraftId && activeMob && activeMob === shownMob);
+
+            // Instant Optimistic UI Removal (0ms perceived delay — card vanishes immediately upon confirm!)
+            allOperatorDrafts = prevDraftsSnapshot.filter(d => (d.draftId || d.mobileNumber) !== targetKey);
+            window.allOperatorDrafts = allOperatorDrafts;
+            renderOperatorDrafts();
+
+            if (typeof clearCustomerDocCache === 'function') {
+                clearCustomerDocCache(targetKey);
+                if (isDeletingActive) clearCustomerDocCache(shownMob);
+            }
+            if (isDeletingActive && typeof resetSidebarDocsCache === 'function') resetSidebarDocsCache();
+
+            if (isDeletingActive) {
+                localStorage.removeItem('eseva_active_draft_id');
+                if (typeof clearAutomationScreenSession === 'function') {
+                    clearAutomationScreenSession();
+                } else if (typeof resetIntakeChat === 'function') {
+                    resetIntakeChat();
+                } else {
+                    localStorage.removeItem('eseva_active_customer_mobile');
+                    localStorage.removeItem('eseva_active_customer_name');
+                    currentCitizenData = null;
+                    window.currentCitizenData = null;
+                    lastRenderedChatHistoryJson = '';
+                    lastRenderedChatHistoryLength = 0;
+                    if (typeof resetSidebarToOperatorView === 'function') resetSidebarToOperatorView();
+                    const titleEl = document.getElementById('activeCustomerTitle');
+                    if (titleEl) titleEl.innerHTML = `<i class="fa-solid fa-robot"></i> eSevaDraft ஏஐ உரையாடல் மையம்`;
+                    if (typeof renderDefaultWelcomeMessage === 'function') renderDefaultWelcomeMessage();
+                }
+            }
+
             try {
                 const opUid = localStorage.getItem('eseva_operator_uid') || '';
                 const res = await fetch(`/api/drafts/${encodeURIComponent(targetKey)}?permanent=true`, {
@@ -394,45 +430,16 @@
                 const data = await res.json();
                 if (data.success) {
                     showInAppToast('🗑️ விண்ணப்ப வரைவு முழுமையாக அழிக்கப்பட்டது.');
-                    
-                    const activeDraftId = localStorage.getItem('eseva_active_draft_id') || '';
-                    const activeMob = (localStorage.getItem('eseva_active_customer_mobile') || '').replace(/\D/g, '').slice(-10);
-                    const isDeletingActive = (activeDraftId && activeDraftId === targetKey) || (!activeDraftId && activeMob && activeMob === shownMob);
-
-                    if (typeof clearCustomerDocCache === 'function') {
-                        clearCustomerDocCache(targetKey);
-                        if (isDeletingActive) clearCustomerDocCache(shownMob);
-                    }
-                    if (isDeletingActive && typeof resetSidebarDocsCache === 'function') resetSidebarDocsCache();
-
-                    if (isDeletingActive) {
-                        localStorage.removeItem('eseva_active_draft_id');
-                        if (typeof clearAutomationScreenSession === 'function') {
-                            clearAutomationScreenSession();
-                        } else if (typeof resetIntakeChat === 'function') {
-                            resetIntakeChat();
-                        } else {
-                            localStorage.removeItem('eseva_active_customer_mobile');
-                            localStorage.removeItem('eseva_active_customer_name');
-                            currentCitizenData = null;
-                            window.currentCitizenData = null;
-                            lastRenderedChatHistoryJson = '';
-                            lastRenderedChatHistoryLength = 0;
-                            if (typeof resetSidebarToOperatorView === 'function') resetSidebarToOperatorView();
-                            const titleEl = document.getElementById('activeCustomerTitle');
-                            if (titleEl) titleEl.innerHTML = `<i class="fa-solid fa-robot"></i> eSevaDraft ஏஐ உரையாடல் மையம்`;
-                            if (typeof renderDefaultWelcomeMessage === 'function') renderDefaultWelcomeMessage();
-                        }
-                    }
-
-                    allOperatorDrafts = allOperatorDrafts.filter(d => (d.draftId || d.mobileNumber) !== targetKey);
+                } else {
+                    allOperatorDrafts = prevDraftsSnapshot;
                     window.allOperatorDrafts = allOperatorDrafts;
                     renderOperatorDrafts();
-                    await fetchOperatorDrafts();
-                } else {
                     showInAppToast('பிழை: ' + (data.error || 'நிரந்தரமாக நீக்க முடியவில்லை'), true);
                 }
             } catch (e) {
+                allOperatorDrafts = prevDraftsSnapshot;
+                window.allOperatorDrafts = allOperatorDrafts;
+                renderOperatorDrafts();
                 showInAppToast('பிழை: ' + e.message, true);
             }
         }

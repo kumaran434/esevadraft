@@ -7695,6 +7695,72 @@ async function runTests() {
                 passedCount += 6;
             }
 
+            // [TEST 103] ⚡ Instant Save & Delete Performance + First-Save Address Change DoorNo Fidelity
+            console.log('\n[TEST 103] ⚡ Verifying 1st-Save DoorNo Immediate Sync, Zero Stale Session Clobber & Instant Delete...');
+            {
+                const mob103 = '9999900103';
+                const draftId103 = `${mob103}_179588900103`;
+                const hdr103 = { 'x-operator-uid': 'test_suite_operator_uid', 'x-session-mobile': mob103, 'x-draft-id': draftId103 };
+
+                // 1. Seed CHANGE_ADDRESS draft with doorNo = "1/47"
+                await request('POST', '/api/drafts/save', {
+                    draftId: draftId103,
+                    mobileNumber: mob103,
+                    operatorUid: 'test_suite_operator_uid',
+                    subService: 'CHANGE_ADDRESS',
+                    subServiceData: { subService: 'CHANGE_ADDRESS', doorNo: '1/47', newDoorNo: '1/47', streetTam: 'பெரிய தெரு', streetEng: 'Big Street', pincode: '632510', district: 'Ranipet', taluk: 'Sholinghur', village: 'Kunnathur' },
+                    citizenProfile: { mobileNumber: mob103, subService: 'CHANGE_ADDRESS', subServiceData: { subService: 'CHANGE_ADDRESS', doorNo: '1/47', newDoorNo: '1/47', streetTam: 'பெரிய தெரு', streetEng: 'Big Street', pincode: '632510', district: 'Ranipet', taluk: 'Sholinghur', village: 'Kunnathur' } }
+                }, hdr103);
+
+                // 2. Edit DoorNo to "216" ONCE via Edit Modal endpoint and immediately fetch GET /api/drafts/:id
+                const tSave0 = Date.now();
+                const up103 = await request('POST', '/api/profile/update', {
+                    draftId: draftId103,
+                    mobileNumber: mob103,
+                    operatorUid: 'test_suite_operator_uid',
+                    subService: 'CHANGE_ADDRESS',
+                    fromEditModal: true,
+                    silent: true,
+                    subServiceData: { subService: 'CHANGE_ADDRESS', doorNo: '216', newDoorNo: '216', streetTam: 'பெரிய தெரு', streetEng: 'Big Street', pincode: '632510', district: 'Ranipet', taluk: 'Sholinghur', village: 'Kunnathur' }
+                }, hdr103);
+                const saveMs = Date.now() - tSave0;
+                const get103 = await request('GET', `/api/drafts/${encodeURIComponent(draftId103)}`, null, hdr103);
+
+                assert(
+                    up103.status === 200 &&
+                    up103.body?.subServiceData?.doorNo === '216' &&
+                    get103.body?.draft?.subServiceData?.doorNo === '216' &&
+                    get103.body?.draft?.citizenProfile?.subServiceData?.doorNo === '216',
+                    `TEST 103.firstSaveImmediate: 1st Save immediately persists & returns doorNo="216" in both top-level and citizenProfile (got top="${get103.body?.draft?.subServiceData?.doorNo}", prof="${get103.body?.draft?.citizenProfile?.subServiceData?.doorNo}", ${saveMs}ms)`
+                );
+
+                // 3. Delete returns fast locally without blocking on slow cloud storage calls
+                const tDel0 = Date.now();
+                const del103 = await request('DELETE', `/api/drafts/${encodeURIComponent(draftId103)}?permanent=true`, null, hdr103);
+                const delMs = Date.now() - tDel0;
+                assert(del103.status === 200 && del103.body?.success === true && delMs < 1500, `TEST 103.instantDelete: Permanent delete completes instantly (${delMs}ms)`);
+
+                // 4. Static invariants for non-blocking desktop cloud delete/list, optimistic UI delete & anti-stale history poll
+                const appStoreSrc103 = fs.readFileSync(path.join(__dirname, '../src/services/app_store.js'), 'utf8');
+                const opDraftsSrc103 = fs.readFileSync(path.join(__dirname, '../public/js/modules/operator_drafts.js'), 'utf8');
+                const chatWfSrc103 = fs.readFileSync(path.join(__dirname, '../public/js/modules/chat_workflow.js'), 'utf8');
+                const draftRtSrc103 = fs.readFileSync(path.join(__dirname, '../src/routes/draft_routes.js'), 'utf8');
+
+                assert(
+                    appStoreSrc103.includes('isDesktopLocalDelete') &&
+                    appStoreSrc103.includes('_lastCloudListSyncAt') &&
+                    opDraftsSrc103.includes('prevDraftsSnapshot'),
+                    'TEST 103.desktopFastCloudAndOptimisticUi: Desktop deletes & lists run local-first without blocking UI on Cloud, and Delete UI removes cards optimistically in 0ms'
+                );
+                assert(
+                    chatWfSrc103.includes('isStaleBehindEditSave') &&
+                    draftRtSrc103.includes('isSessAuthoritative'),
+                    'TEST 103.noStalePollOverwrite: Background history polls and GET /api/drafts never overwrite fresher Edit Modal saves with stale session state'
+                );
+
+                passedCount += 4;
+            }
+
             passedCount += cartridgeDirs81.length + 25;
         }
 

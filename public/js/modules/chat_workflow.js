@@ -46,6 +46,7 @@
                 const url = activeCustMob
                     ? `/api/chat/history?mobile=${encodeURIComponent(activeCustMob)}${activeDraftId ? `&draftId=${encodeURIComponent(activeDraftId)}` : ''}`
                     : '/api/chat/history';
+                const historyReqStartedAt = Date.now();
                 const res = await fetch(url, {
                     headers: {
                         'x-session-mobile': activeCustMob,
@@ -57,8 +58,12 @@
                 if (window.isScreenResetting) return;
                 const currentCustMob = localStorage.getItem('eseva_active_customer_mobile') || '';
                 if (isOp && !currentCustMob) return; // Do not render stale history if customer was cleared mid-flight
+                const isEditModalOpenNow = document.getElementById('editModal')?.style.display === 'flex';
+                const isStaleBehindEditSave = Boolean(window.__lastEditModalSaveAt && historyReqStartedAt < window.__lastEditModalSaveAt);
                 if (data.chatHistory) renderMessages(data.chatHistory, forceScroll);
-                updateSidebar(data);
+                if (!isEditModalOpenNow && !isStaleBehindEditSave) {
+                    updateSidebar(data);
+                }
                 const banner = document.getElementById('appNumberBanner');
                 const isSubmittedSession = (data.step === 'submitted') || (data.status === 'SUBMITTED' && !data.subService && (!data.intakeState || !data.intakeState.startsWith('RATION_')));
                 if (data.applicationNumber && isSubmittedSession) {
