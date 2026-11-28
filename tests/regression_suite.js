@@ -7565,6 +7565,93 @@ async function runTests() {
                 passedCount += 4;
             }
 
+            // [TEST 101] ✍️ Sacred Verbatim Edit Modal Fidelity (Zero Silent Overwrite on Save -> Disk -> Automation)
+            console.log('\n[TEST 101] ✍️ Verifying 100% Verbatim Operator Edit Fidelity (Edit Modal -> Save -> Disk Reload -> Portal Payload)...');
+            {
+                const mob101 = '9999900101';
+                const draftFile101 = path.join(__dirname, '..', 'data', 'drafts', `${mob101}.json`);
+                try { if (fs.existsSync(draftFile101)) fs.unlinkSync(draftFile101); } catch (_) {}
+
+                // Simulate operator fixing subtle Tamil/English spelling & initials for Head, Father, Mother, Street, Area, Jurisdiction & Member 2
+                const save101 = await request('POST', '/api/profile/update', {
+                    mobileNumber: mob101,
+                    fromEditModal: true,
+                    silent: true,
+                    fullNameTam: 'குமரன் கி',
+                    fullNameEng: 'Kumaran K',
+                    fatherNameTam: 'கிருபாகரன் வெ',
+                    fatherNameEng: 'Kirubakaran V',
+                    motherNameTam: 'தேவகி கி',
+                    motherNameEng: 'Devaki K',
+                    streetTam: 'மேட்டுத் தெரு',
+                    streetEng: 'Mettu St North',
+                    areaTam: 'குன்னத்தூர் காலனி',
+                    areaEng: 'Kunnathur Colony',
+                    district: 'Vellore',
+                    taluk: 'Katpadi',
+                    village: 'CustomEditedVillage',
+                    pincode: '632510',
+                    members: [
+                        { nameTam: 'குமரன் கி', nameEng: 'Kumaran K', dob: '10/06/1993', gender: 'Male', aadhaarNumber: '575567662931' },
+                        { nameTam: 'பூ சுமன் பாபு', nameEng: 'B Suman Babu', relationshipTam: 'மகன்', relationshipEng: 'Son', dob: '26/05/1993', gender: 'Male', aadhaarNumber: '635406334654' }
+                    ]
+                });
+                assert(save101.status === 200 && save101.body.success, 'TEST 101.saveOk: Edit Modal POST /api/profile/update succeeds with 200 OK');
+
+                const cp101 = save101.body.citizenProfile || {};
+                assert(
+                    cp101.fullNameTam === 'குமரன் கி' &&
+                    cp101.fullNameEng === 'Kumaran K' &&
+                    cp101.fatherNameTam === 'கிருபாகரன் வெ' &&
+                    cp101.motherNameTam === 'தேவகி கி' &&
+                    cp101.motherNameEng === 'Devaki K' &&
+                    cp101.streetTam === 'மேட்டுத் தெரு' &&
+                    cp101.streetEng === 'Mettu St North' &&
+                    cp101.areaTam === 'குன்னத்தூர் காலனி' &&
+                    cp101.areaEng === 'Kunnathur Colony' &&
+                    cp101.district === 'Vellore' &&
+                    cp101.taluk === 'Katpadi' &&
+                    cp101.village === 'CustomEditedVillage',
+                    `TEST 101.verbatimProfile: Every operator-edited Tamil, English & jurisdiction field saved 100% verbatim without silent mutation (street=${cp101.streetTam}/${cp101.streetEng}, dist=${cp101.district}/${cp101.taluk}/${cp101.village})`
+                );
+
+                // Re-read physically from disk to verify saveCitizenProfile (database.js) did NOT silently overwrite edited jurisdiction/fields!
+                const diskDraft101 = JSON.parse(fs.readFileSync(draftFile101, 'utf8'));
+                const diskCp101 = diskDraft101.citizenProfile || {};
+                assert(
+                    diskCp101.district === 'Vellore' &&
+                    diskCp101.taluk === 'Katpadi' &&
+                    diskCp101.village === 'CustomEditedVillage' &&
+                    diskCp101.members?.[1]?.nameTam === 'பூ சுமன் பாபு' &&
+                    diskCp101.members?.[1]?.nameEng === 'B Suman Babu' &&
+                    diskCp101.members?.[1]?._editedInModal === true,
+                    'TEST 101.diskVerbatim: Saved disk draft preserves operator-edited Member 2 spelling & custom jurisdiction 100% intact'
+                );
+
+                // Verify sanitizeNewCardProfile preserves operator-edited Tamil & English 100% verbatim for Chrome automation
+                const { sanitizeNewCardProfile: san101 } = require('../src/portal/tnpds/flows/new_smart_card/card_navigation_preflight');
+                const port101 = san101(diskCp101);
+                assert(
+                    port101.tamName === 'குமரன் கி' &&
+                    port101.engName === 'Kumaran K' &&
+                    port101.tamFather === 'கிருபாகரன் வெ' &&
+                    port101.tamStreet === 'மேட்டுத் தெரு' &&
+                    port101.engStreet === 'Mettu St North' &&
+                    port101.tamArea === 'குன்னத்தூர் காலனி' &&
+                    port101.engArea === 'Kunnathur Colony',
+                    'TEST 101.portalVerbatim: Automation preflight carries every operator-edited character 100% verbatim to TNPDS Chrome form'
+                );
+
+                const idxHtml101 = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+                assert(
+                    idxHtml101.includes('id="editStreetEng"') && idxHtml101.includes('id="editAreaEng"'),
+                    'TEST 101.dualLangEditInputs: Edit Modal exposes explicit English Street & Area inputs alongside Tamil inputs'
+                );
+
+                try { if (fs.existsSync(draftFile101)) fs.unlinkSync(draftFile101); } catch (_) {}
+                passedCount += 5;
+            }
+
             passedCount += cartridgeDirs81.length + 25;
         }
 

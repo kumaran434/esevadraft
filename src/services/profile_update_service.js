@@ -65,12 +65,14 @@ function applyProfileUpdates(sess, updated) {
     if (updated.motherNameEng !== undefined) sess.citizenProfile.motherNameEng = updated.motherNameEng;
     if (updated.motherName !== undefined) sess.citizenProfile.motherName = updated.motherName;
     if (sess.citizenProfile.motherNameEng || sess.citizenProfile.motherNameTam || sess.citizenProfile.motherName) {
+        const opEditedMotherEng = Boolean(updated.fromEditModal && updated.motherNameEng !== undefined && String(updated.motherNameEng).trim());
+        const opEditedMotherTam = Boolean(updated.fromEditModal && updated.motherNameTam !== undefined && String(updated.motherNameTam).trim());
         const mPair = ensureBilingualPair(
             sess.citizenProfile.motherNameEng || sess.citizenProfile.motherName,
             sess.citizenProfile.motherNameTam || sess.citizenProfile.motherName
         );
-        sess.citizenProfile.motherNameEng = mPair.eng;
-        sess.citizenProfile.motherNameTam = mPair.tam;
+        if (!opEditedMotherEng) sess.citizenProfile.motherNameEng = mPair.eng;
+        if (!opEditedMotherTam) sess.citizenProfile.motherNameTam = mPair.tam;
     }
     if (updated.community !== undefined) sess.citizenProfile.community = updated.community;
     if (updated.caste !== undefined) sess.citizenProfile.caste = updated.caste;
@@ -107,12 +109,13 @@ function applyProfileUpdates(sess, updated) {
         }
     }
     if (sess.citizenProfile.streetEng || sess.citizenProfile.streetTam) {
-        const opEditedStreetTam = Boolean(updated.fromEditModal && updated.streetTam && /[\u0B80-\u0BFF]/.test(String(updated.streetTam)));
+        const opEditedStreetTam = Boolean(updated.fromEditModal && updated.streetTam !== undefined && String(updated.streetTam).trim());
+        const opEditedStreetEng = Boolean(updated.fromEditModal && updated.streetEng !== undefined && String(updated.streetEng).trim());
         const sPair = ensureBilingualPair(sess.citizenProfile.streetEng, sess.citizenProfile.streetTam);
-        if (!opEditedStreetTam || !sess.citizenProfile.streetEng || /[\u0B80-\u0BFF]/.test(sess.citizenProfile.streetEng)) {
+        if (!opEditedStreetEng && (!sess.citizenProfile.streetEng || /[\u0B80-\u0BFF]/.test(sess.citizenProfile.streetEng) || !updated.fromEditModal)) {
             sess.citizenProfile.streetEng = sPair.eng;
         }
-        if (!opEditedStreetTam) {
+        if (!opEditedStreetTam && (!sess.citizenProfile.streetTam || !updated.fromEditModal)) {
             sess.citizenProfile.streetTam = sPair.tam;
         }
     }
@@ -131,12 +134,13 @@ function applyProfileUpdates(sess, updated) {
         }
     }
     if (sess.citizenProfile.areaEng || sess.citizenProfile.areaTam) {
-        const opEditedAreaTam = Boolean(updated.fromEditModal && updated.areaTam && /[\u0B80-\u0BFF]/.test(String(updated.areaTam)));
+        const opEditedAreaTam = Boolean(updated.fromEditModal && updated.areaTam !== undefined && String(updated.areaTam).trim());
+        const opEditedAreaEng = Boolean(updated.fromEditModal && updated.areaEng !== undefined && String(updated.areaEng).trim());
         const aPair = ensureBilingualPair(sess.citizenProfile.areaEng, sess.citizenProfile.areaTam);
-        if (!opEditedAreaTam || !sess.citizenProfile.areaEng || /[\u0B80-\u0BFF]/.test(sess.citizenProfile.areaEng)) {
+        if (!opEditedAreaEng && (!sess.citizenProfile.areaEng || /[\u0B80-\u0BFF]/.test(sess.citizenProfile.areaEng) || !updated.fromEditModal)) {
             sess.citizenProfile.areaEng = aPair.eng;
         }
-        if (!opEditedAreaTam) {
+        if (!opEditedAreaTam && (!sess.citizenProfile.areaTam || !updated.fromEditModal)) {
             sess.citizenProfile.areaTam = aPair.tam;
         }
     }
@@ -395,7 +399,7 @@ function applyProfileUpdates(sess, updated) {
             if (merged.docType === 'BIRTH_CERTIFICATE' && !merged.birthCertificatePath && prevMem.birthCertificatePath && editedMem.birthCertificatePath !== null) {
                 merged.birthCertificatePath = prevMem.birthCertificatePath;
             }
-            if (idx > 0) merged._editedInModal = Boolean(updated.fromEditModal);
+            if (updated.fromEditModal) merged._editedInModal = true;
             return merged;
         });
     }

@@ -2586,8 +2586,10 @@
                     </select>
                 </div>
                 <div><label>கதவு எண் (Door No):</label><input type="text" id="editDoorNo" placeholder="216" style="width: 100%; padding: 6px; border: 1px solid #cbd5e1; border-radius: 6px;"></div>
-                <div><label>தெருப் பெயர் (Street Name):</label><input type="text" id="editStreetTam" placeholder="மேட்டு தெரு" style="width: 100%; padding: 6px; border: 1px solid #cbd5e1; border-radius: 6px;"></div>
-                <div><label>பகுதி / சொந்த ஊர் (Area / Hamlet - முகவரி வரி 3):</label><input type="text" id="editAreaTam" placeholder="எ.கா: நரசிங்கபுரம் / குன்னத்தூர் காலனி" style="width: 100%; padding: 6px; border: 1px solid #cbd5e1; border-radius: 6px;"></div>
+                <div><label>தெருப் பெயர் (Street - தமிழ்):</label><input type="text" id="editStreetTam" placeholder="மேட்டு தெரு" style="width: 100%; padding: 6px; border: 1px solid #cbd5e1; border-radius: 6px;"></div>
+                <div><label>Street Name (English):</label><input type="text" id="editStreetEng" placeholder="Mettu Street" style="width: 100%; padding: 6px; border: 1px solid #cbd5e1; border-radius: 6px;"></div>
+                <div><label>பகுதி / சொந்த ஊர் (Area / Hamlet - தமிழ்):</label><input type="text" id="editAreaTam" placeholder="எ.கா: நரசிங்கபுரம் / குன்னத்தூர் காலனி" style="width: 100%; padding: 6px; border: 1px solid #cbd5e1; border-radius: 6px;"></div>
+                <div><label>Area / Hamlet (English):</label><input type="text" id="editAreaEng" placeholder="e.g. Narasingapuram / Kunnathur Colony" style="width: 100%; padding: 6px; border: 1px solid #cbd5e1; border-radius: 6px;"></div>
                 <div><label>பின்கோடு (Pincode):</label><input type="text" id="editPin" placeholder="632510" maxlength="6" style="width: 100%; padding: 6px; border: 1px solid #cbd5e1; border-radius: 6px;"></div>
                 <div><label>மாவட்டம் (District):</label><input type="text" id="editDistrict" placeholder="Ranipet / ராணிப்பேட்டை" style="width: 100%; padding: 6px; border: 1px solid #cbd5e1; border-radius: 6px;"></div>
                 <div><label>வட்டம் / தாலுகா (Taluk):</label><input type="text" id="editTaluk" placeholder="Arakkonam / அரக்கோணம்" style="width: 100%; padding: 6px; border: 1px solid #cbd5e1; border-radius: 6px;"></div>
@@ -2871,7 +2873,10 @@
                 </div>
                 </div>
             </div>
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 18px; flex-wrap: wrap; gap: 8px;">
+            <div style="margin-top: 12px; padding: 7px 10px; background: #fffbeb; border: 1px solid #fcd34d; border-radius: 7px; font-size: 11px; color: #92400e; font-weight: 600; line-height: 1.4;">
+                💡 <b>முக்கிய குறிப்பு:</b> உறுப்பினர் பெயர் & முகவரி எழுத்துப்பிழைகளை இங்கேயே சரிபார்த்து விடுங்கள் — அரசு தளத்தில் ஆதார் OTP முடிந்த பிறகு உறுப்பினர் பெயரை எளிதில் மாற்ற இயலாது.
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 12px; flex-wrap: wrap; gap: 8px;">
                 <div style="display: flex; gap: 8px; align-items: center;">
                     <button type="button" id="btnSwitchToMasterProfile" onclick="openEditModal(null, true)" style="display: none; height: 34px; padding: 0 14px; background: #f0fdf4; border: 1.5px solid #86efac; color: #166534; border-radius: 8px; cursor: pointer; font-size: 11.5px; font-weight: 700; align-items: center; gap: 6px;">
                         <i class="fa-solid fa-id-card-clip"></i> 👤 முழு விவரங்களைக் காட்டு (All Details)

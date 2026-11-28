@@ -223,7 +223,7 @@ function sanitizeNewCardProfile(citizenProfile) {
     if (/[\u0B80-\u0BFF]/.test(engStreet)) {
         if (engStreet.includes('பெரிய')) engStreet = 'BIG STREET';
         else if (engStreet.includes('காந்தி')) engStreet = 'GANDHI STREET';
-        else engStreet = 'MAIN STREET';
+        else engStreet = ensureBilingualPair('', engStreet).eng || 'MAIN STREET';
     }
 
     // TNPDS New Smart Card Separation Rule (Founder Mandate):

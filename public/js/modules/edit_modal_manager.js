@@ -495,7 +495,9 @@
                 }
                 setVal('editDoorNo', prof.doorNo);
                 setVal('editStreetTam', prof.streetTam);
+                setVal('editStreetEng', prof.streetEng);
                 setVal('editAreaTam', prof.areaTam);
+                setVal('editAreaEng', prof.areaEng);
                 setVal('editPin', prof.pincode);
                 setVal('editDistrict', prof.district);
                 setVal('editTaluk', prof.taluk);
@@ -503,7 +505,9 @@
             } else if (docType === 'residenceProof' || docType === 'gasBook') {
                 setVal('editDoorNo', prof.doorNo);
                 setVal('editStreetTam', prof.streetTam);
+                setVal('editStreetEng', prof.streetEng);
                 setVal('editAreaTam', prof.areaTam);
+                setVal('editAreaEng', prof.areaEng);
                 setVal('editPin', prof.pincode);
                 setVal('editDistrict', prof.district);
                 setVal('editTaluk', prof.taluk);
@@ -581,7 +585,9 @@
                 setVal('editRemoveMemberCardNo', cardNo);
                 setVal('editDoorNo', prof.doorNo);
                 setVal('editStreetTam', prof.streetTam);
+                setVal('editStreetEng', prof.streetEng);
                 setVal('editAreaTam', prof.areaTam);
+                setVal('editAreaEng', prof.areaEng);
                 setVal('editPin', prof.pincode);
                 setVal('editDistrict', prof.district);
                 setVal('editTaluk', prof.taluk);
@@ -1296,7 +1302,9 @@
                 safeSetVal('editGender', data.headGender || 'Male');
                 safeSetVal('editDoorNo', data.doorNo);
                 safeSetVal('editStreetTam', data.streetTam || data.streetEng);
+                safeSetVal('editStreetEng', data.streetEng || '');
                 safeSetVal('editAreaTam', data.areaTam || data.hamletTam || data.hamlet);
+                safeSetVal('editAreaEng', data.areaEng || data.hamletEng || '');
                 safeSetVal('editPin', data.pincode);
                 safeSetVal('editDistrict', data.district);
                 safeSetVal('editTaluk', data.taluk);
@@ -1672,7 +1680,7 @@
                 const prevStreetTam = (currentCitizenData?.streetTam || '').trim();
                 const prevStreetEng = (currentCitizenData?.streetEng || '').trim();
                 const resolvedStreetEng = streetEngInputEl
-                    ? (streetEngInputEl.value.trim() || prevStreetEng || '')
+                    ? streetEngInputEl.value.trim()
                     : ((streetTamVal === prevStreetTam && prevStreetEng && !/[\u0B80-\u0BFF]/.test(prevStreetEng))
                         ? prevStreetEng
                         : (/^[a-zA-Z0-9\s,.\-\/]+$/.test(streetTamVal) ? streetTamVal : ''));
@@ -1682,10 +1690,12 @@
                 const prevAreaTam = (currentCitizenData?.areaTam || currentCitizenData?.hamletTam || currentCitizenData?.hamlet || '').trim();
                 const prevAreaEng = (currentCitizenData?.areaEng || '').trim();
                 const resolvedAreaEng = areaEngInputEl
-                    ? (areaEngInputEl.value.trim() || prevAreaEng || '')
+                    ? areaEngInputEl.value.trim()
                     : ((areaTamVal === prevAreaTam && prevAreaEng && !/[\u0B80-\u0BFF]/.test(prevAreaEng))
                         ? prevAreaEng
                         : (/^[a-zA-Z0-9\s,.\-\/]+$/.test(areaTamVal) ? areaTamVal : ''));
+                const motherTamEl = document.getElementById('editMotherTam');
+                const motherEngEl = document.getElementById('editMotherEng');
 
                 updated = {
                     subService: keepSub,
@@ -1701,8 +1711,8 @@
                     spouseNameEng: relSelectVal === 'Husband' ? fEngSave : (currentCitizenData?.spouseNameEng || ''),
                     fatherNameTam: fTamSave,
                     fatherNameEng: fEngSave,
-                    motherNameTam: document.getElementById('editMotherTam')?.value.trim() || currentCitizenData?.motherNameTam || '',
-                    motherNameEng: document.getElementById('editMotherEng')?.value.trim() || currentCitizenData?.motherNameEng || '',
+                    motherNameTam: motherTamEl ? motherTamEl.value.trim() : (currentCitizenData?.motherNameTam || ''),
+                    motherNameEng: motherEngEl ? motherEngEl.value.trim() : (currentCitizenData?.motherNameEng || ''),
                     headDob: normDobSave,
                     dob: normDobSave,
                     headGender: document.getElementById('editGender').value,
@@ -1778,6 +1788,9 @@
                     })
                 });
                 const data = await res.json();
+                if (!res.ok || data.success === false) {
+                    throw new Error(data.error || 'விவரங்களைச் சேமிப்பதில் பிழை ஏற்பட்டது. மீண்டும் முயற்சிக்கவும்.');
+                }
                 if (!silent) {
                     closeEditModal();
                 }

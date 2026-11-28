@@ -99,19 +99,30 @@ function saveCitizenProfile(mobileNumber, profileData) {
     const cleanMob = routedActiveId || rawKey;
     const cleanData = { ...(profileData || {}) };
     if (cleanData.district || cleanData.taluk || cleanData.village || cleanData.pincode) {
-        const fullAddr = [cleanData.streetEng, cleanData.streetTam, cleanData.areaEng, cleanData.areaTam].filter(Boolean).join(' ');
+        const fullAddr = [cleanData.streetEng, cleanData.streetTam, cleanData.areaEng, cleanData.areaTam].filter(Boolean).join(', ');
         const resolved = resolveTnDistrict(cleanData.district, cleanData.taluk, cleanData.village, cleanData.pincode, fullAddr);
-        cleanData.district = resolved.district;
-        cleanData.districtTam = resolved.districtTam;
-        if (resolved.taluk) cleanData.taluk = resolved.taluk;
-        if (resolved.talukTam) cleanData.talukTam = resolved.talukTam;
-        if (resolved.village && (!cleanData.village || resolved.wasAutoCorrected)) {
-            cleanData.village = resolved.village;
-            if (resolved.villageTam) cleanData.villageTam = resolved.villageTam;
-        }
-        if (resolved.wasAutoCorrected) {
-            cleanData.districtAutoCorrected = true;
-            cleanData.districtCorrectionReason = resolved.reason;
+        const isOperatorEdited = Boolean(cleanData._editedInModalAt);
+        if (!isOperatorEdited) {
+            cleanData.district = resolved.district;
+            cleanData.districtTam = resolved.districtTam;
+            if (resolved.taluk) cleanData.taluk = resolved.taluk;
+            if (resolved.talukTam) cleanData.talukTam = resolved.talukTam;
+            if (resolved.village && (!cleanData.village || resolved.wasAutoCorrected)) {
+                cleanData.village = resolved.village;
+                if (resolved.villageTam) cleanData.villageTam = resolved.villageTam;
+            }
+            if (resolved.wasAutoCorrected) {
+                cleanData.districtAutoCorrected = true;
+                cleanData.districtCorrectionReason = resolved.reason;
+            }
+        } else {
+            // Sacred Operator Edit Fidelity: NEVER overwrite non-empty operator-edited district/taluk/village!
+            if (!cleanData.district && resolved.district) cleanData.district = resolved.district;
+            if (!cleanData.districtTam && resolved.districtTam) cleanData.districtTam = resolved.districtTam;
+            if (!cleanData.taluk && resolved.taluk) cleanData.taluk = resolved.taluk;
+            if (!cleanData.talukTam && resolved.talukTam) cleanData.talukTam = resolved.talukTam;
+            if (!cleanData.village && resolved.village) cleanData.village = resolved.village;
+            if (!cleanData.villageTam && resolved.villageTam) cleanData.villageTam = resolved.villageTam;
         }
     }
 

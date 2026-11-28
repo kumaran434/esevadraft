@@ -225,7 +225,9 @@ window.getActiveDraftKey = window.getActiveDraftKey || function() {
                                 : Object.assign({}, rawProf);
                             let fEng = (prof.fatherNameEng || draftData.fatherNameEng || '').trim();
                             let fTam = (prof.fatherNameTam || draftData.fatherNameTam || '').trim();
-                            const mList = (Array.isArray(prof.members) && prof.members.length > 0) ? prof.members : (draftData.members || []);
+                            const mList = (isLocalEditNewer && Array.isArray(draftData.members) && draftData.members.length > 0)
+                                ? draftData.members
+                                : ((Array.isArray(prof.members) && prof.members.length > 0) ? prof.members : (draftData.members || []));
                             if ((!fEng || !fTam) && Array.isArray(mList)) {
                                 const husb = mList.find(m => m && (m.relationship === 'Husband' || m.relationshipTam === 'கணவர்'));
                                 const fath = mList.find(m => m && (m.relationship === 'Father' || m.relationshipTam === 'தந்தை'));
