@@ -20,8 +20,7 @@ function advanceFlow(sess, prefixMessage = '') {
         return {
             text,
             options: [
-                { label: "📸 புகைப்படம் பதிவேற்றுக (Upload Photo)", value: "TRIGGER_FILE_UPLOAD" },
-                { label: "✏️ படிவத்தில் உள்ளிட (Open Form)", value: "TRIGGER_EDIT_MODAL" }
+                { label: "📎 புகைப்படம் பதிவேற்றவும் (Upload Photo)", value: "TRIGGER_FILE_UPLOAD" }
             ],
             step: sess.intakeState
         };
@@ -37,8 +36,7 @@ function advanceFlow(sess, prefixMessage = '') {
         return {
             text,
             options: [
-                { label: "📷 ஆதார் அட்டை பதிவேற்றுக", value: "TRIGGER_FILE_UPLOAD" },
-                { label: "✏️ படிவத்தில் உள்ளிட (Open Form)", value: "TRIGGER_EDIT_MODAL" }
+                { label: "📎 ஆதார் அட்டை பதிவேற்றவும் (Upload Document)", value: "TRIGGER_FILE_UPLOAD" }
             ],
             step: sess.intakeState
         };
@@ -56,13 +54,14 @@ function advanceFlow(sess, prefixMessage = '') {
         sess.intakeState = 'OBC_COMMUNITY_PROOF_WAIT';
         const text = (prefixMessage ? prefixMessage + '\n\n' : '') +
             `📜 **கட்டாய ஆவணம் 3/4: சாதிச் சான்றிதழ் (Community Certificate)**\n\n` +
-            `REV-115 OBC சான்றிதழுக்கு விண்ணப்பதாரரின் (அல்லது தந்தை/உடன்பிறந்தோரின்) **சாதிச் சான்றிதழை** பதிவேற்றவும்.\n` +
-            `*(சாதிப் பெயர் தானாகப் பிரித்தெடுக்கப்படும் ✨)*`;
+            `ஏற்கப்படும் ஆவணங்கள் (ஏதேனும் ஒன்று):\n` +
+            `1. விண்ணப்பதாரரின் சாதிச் சான்றிதழ்\n` +
+            `2. தந்தை / உடன்பிறந்தோரின் சாதிச் சான்றிதழ்\n\n` +
+            `கீழே உள்ள பொத்தானைக் கிளிக் செய்து ஆவணத்தைப் பதிவேற்றவும் *(சாதிப் பெயர் தானாகப் பிரித்தெடுக்கப்படும் ✨)*:`;
         return {
             text,
             options: [
-                { label: "📜 சாதிச் சான்றிதழ் பதிவேற்றுக (Upload Community Cert)", value: "TRIGGER_FILE_UPLOAD" },
-                { label: "✏️ படிவத்தில் உள்ளிட (Open Form)", value: "TRIGGER_EDIT_MODAL" }
+                { label: "📎 ஆவணத்தைப் பதிவேற்றவும் (Upload Document)", value: "TRIGGER_FILE_UPLOAD" }
             ],
             step: sess.intakeState
         };
@@ -76,12 +75,15 @@ function advanceFlow(sess, prefixMessage = '') {
         sess.intakeState = 'OBC_INCOME_PROOF_WAIT';
         const text = (prefixMessage ? prefixMessage + '\n\n' : '') +
             `📜 **கட்டாய ஆவணம் 4/4: வருமான வரி / வருமானச் சான்று (ITR / Income Proof)**\n\n` +
-            `TNeGA OBC போர்ட்டலில் பதிவேற்ற **வருமான வரி படிவம் (ITR) அல்லது வருமானச் சான்றிதழ் / சம்பளச் சான்று** பதிவேற்றவும்:`;
+            `ஏற்கப்படும் ஆவணங்கள் (ஏதேனும் ஒன்று):\n` +
+            `1. வருமான வரி படிவம் (ITR)\n` +
+            `2. வருமானச் சான்றிதழ் (Income Certificate)\n` +
+            `3. சம்பளச் சான்று (Salary Slip)\n\n` +
+            `கீழே உள்ள பொத்தானைக் கிளிக் செய்து ஆவணத்தைப் பதிவேற்றவும்:`;
         return {
             text,
             options: [
-                { label: "💰 வருமான / ITR சான்று பதிவேற்றுக (Upload ITR / Income Proof)", value: "TRIGGER_FILE_UPLOAD" },
-                { label: "✏️ படிவத்தில் உள்ளிட (Open Form)", value: "TRIGGER_EDIT_MODAL" }
+                { label: "📎 ஆவணத்தைப் பதிவேற்றவும் (Upload Document)", value: "TRIGGER_FILE_UPLOAD" }
             ],
             step: sess.intakeState
         };
@@ -218,9 +220,7 @@ function advanceFlow(sess, prefixMessage = '') {
     return {
         text,
         options: [
-            { label: "🚀 இ-சேவை போர்ட்டலில் விண்ணப்பிக்கத் தொடங்கு (REV-115)", value: "START_OBC_APPLY" },
-            { label: "✏️ விவரங்களைச் சரிபார் / திருத்து (Edit Details)", value: "TRIGGER_EDIT_MODAL" },
-            { label: "🔄 புதிய விண்ணப்பம் தொடங்க (Reset)", value: "reset" }
+            { label: "🚀 இ-சேவை போர்ட்டலில் விண்ணப்பி (Submit to Portal)", value: "START_OBC_APPLY" }
         ],
         step: sess.intakeState,
         actionRequired: 'open_edit_modal'

@@ -978,9 +978,9 @@ async function runTests() {
         assert(resBhavanaHist.status === 200, `GET /api/chat/history?mobile=${testCompMob} returns 200 OK`);
         assert(resBhavanaHist.body.step === 'READY_TO_APPLY', 'Complete customer is at READY_TO_APPLY');
         const lastBhavanaMsg = resBhavanaHist.body.chatHistory[resBhavanaHist.body.chatHistory.length - 1];
-        assert(lastBhavanaMsg.options && lastBhavanaMsg.options.some(o => o.value === 'CONFIRM_SUBMIT'), 'Complete customer has Submit to Portal option');
+        assert(lastBhavanaMsg.options && lastBhavanaMsg.options.length === 1 && lastBhavanaMsg.options[0].value === 'CONFIRM_SUBMIT', 'Complete customer has single clean Submit to Portal option (opens Edit Modal first)');
         assert(!lastBhavanaMsg.options.some(o => o.value.startsWith('ADD_MEMBER_')), 'Submit card does NOT have redundant Add Member option');
-        assert(lastBhavanaMsg.options.some(o => o.value === 'TRIGGER_EDIT_MODAL'), 'Complete customer has Review/Edit option');
+        assert(!lastBhavanaMsg.options.some(o => o.value === 'TRIGGER_EDIT_MODAL' || o.value === 'START_NEW_CUSTOMER'), 'Submit card has ZERO redundant Review/New Customer clutter buttons');
         assert(!lastBhavanaMsg.actionRequired, 'Complete customer does NOT have dangling upload prompt');
 
         // 2. Clicking Add Member on an active 2-member draft asks specifically for Member 3 when ADD_MEMBER_3 is triggered
@@ -1091,7 +1091,7 @@ async function runTests() {
         const resAddType = await request('POST', '/api/chat', { message: 'ADD_MEMBER_COUNT_1', mobileNumber: subSvcMob }, subHeaders);
         assert(resAddType.body.step === 'RATION_ADD_MEMBER_TYPE', 'After selecting count 1, transitions to RATION_ADD_MEMBER_TYPE');
         const addTypeMsg = resAddType.body.chatHistory[resAddType.body.chatHistory.length - 1];
-        assert(addTypeMsg.options.some(o => o.value === 'TRIGGER_FILE_UPLOAD'), 'Has direct Aadhaar upload option');
+        assert(addTypeMsg.actionRequired === 'upload' && (!addTypeMsg.options || addTypeMsg.options.length === 0), 'Has single clean Aadhaar upload button without duplicate pills');
 
         // 3. Child flow: Select ADD_MEMBER_CHILD -> transitions to RATION_ADD_MEMBER_CHILD_DOC
         const resChildDoc = await request('POST', '/api/chat', { message: 'ADD_MEMBER_CHILD', mobileNumber: subSvcMob }, subHeaders);
@@ -1999,19 +1999,19 @@ async function runTests() {
         assert(resCase50Add.body.step === 'RATION_ADD_MEMBER_COUNT', 'Always-Fresh Add Member starts at RATION_ADD_MEMBER_COUNT (never surprise-jumps to Submit)');
         const gateMsg50 = resCase50Add.body.chatHistory[resCase50Add.body.chatHistory.length - 1];
         assert(gateMsg50.options.some(o => o.value === 'ADD_MEMBER_RESUME_0') && gateMsg50.options.some(o => o.value === 'ADD_MEMBER_COUNT_1'), 'Offers both fresh Member Count buttons and optional 1-click saved member chip');
-        // Click 1-click saved member chip -> reaches READY_TO_APPLY cleanly with RATION_ADD_MEMBER_RESET option
+        // Click 1-click saved member chip -> reaches READY_TO_APPLY cleanly with single Submit button
         const resCase50Resume = await request('POST', '/api/chat', { message: 'ADD_MEMBER_RESUME_0', mobileNumber: case50Mob }, case50Headers);
         assert(resCase50Resume.body.step === 'READY_TO_APPLY', 'Choosing 1-click saved member chip reaches READY_TO_APPLY');
         const summaryMsg = resCase50Resume.body.chatHistory[resCase50Resume.body.chatHistory.length - 1];
-        assert(summaryMsg.options.some(o => o.value === 'RATION_ADD_MEMBER_RESET'), 'Summary offers RATION_ADD_MEMBER_RESET (Change Member)');
+        assert(summaryMsg.options.length === 1 && summaryMsg.options[0].value === 'CONFIRM_SUBMIT', 'Summary offers ONLY single clean Submit button (zero clutter)');
 
-        // 3. User chooses to add different member -> cleanly resets to RATION_ADD_MEMBER_TYPE
+        // 3. Backend RATION_ADD_MEMBER_RESET command cleanly resets to RATION_ADD_MEMBER_TYPE
         const resResetMember = await request('POST', '/api/chat', { message: 'RATION_ADD_MEMBER_RESET', mobileNumber: case50Mob }, case50Headers);
         assert(resResetMember.status === 200, 'RATION_ADD_MEMBER_RESET returns 200 OK');
         assert(resResetMember.body.step === 'RATION_ADD_MEMBER_TYPE', 'Transitions to RATION_ADD_MEMBER_TYPE');
         const uploadMsg = resResetMember.body.chatHistory[resResetMember.body.chatHistory.length - 1];
         assert(uploadMsg.actionRequired === 'upload', 'Prompts for member Aadhaar upload');
-        assert(uploadMsg.options.some(o => o.value === 'TRIGGER_FILE_UPLOAD'), 'Contains TRIGGER_FILE_UPLOAD');
+        assert(!uploadMsg.options || uploadMsg.options.length === 0, 'Has single clean upload button without duplicate TRIGGER_FILE_UPLOAD pill');
 
         // 4. Test Operator Reset / Clear screen API
         const resetRes = await request('POST', '/api/chat/reset', { isOp: true, forceClean: true, mobileNumber: case50Mob }, case50Headers);
@@ -2453,8 +2453,8 @@ async function runTests() {
         // Assert no confusing multi-category decision trees in options
         assert(!last38Msg.options.some(o => o.value === 'ADD_MEMBER_CHILD'), 'Does NOT present confusing child option tree');
         assert(!last38Msg.options.some(o => o.value === 'ADD_MEMBER_ADULT'), 'Does NOT present confusing adult option tree');
-        assert(last38Msg.options.some(o => o.value === 'TRIGGER_FILE_UPLOAD'), 'Presents direct 1-click Aadhaar upload trigger');
-        assert(last38Msg.uploadPrompt === 'உறுப்பினர் ஆதார் அட்டை', 'Upload prompt is set to member Aadhaar card');
+        assert(last38Msg.actionRequired === 'upload' && (!last38Msg.options || last38Msg.options.length === 0), 'Presents single clean 1-click Aadhaar upload button without duplicate pills');
+        assert(last38Msg.uploadPrompt && last38Msg.uploadPrompt.includes('உறுப்பினர் ஆதார் அட்டை'), 'Upload prompt is set to member Aadhaar card');
 
         // 3. Documents list gate: MUST have 0 member documents before upload (NO ghost member documents!)
         const res38DocsList = await request('GET', `/api/drafts/${test38FreshMob}/documents-list`);
@@ -7759,6 +7759,69 @@ async function runTests() {
                 );
 
                 passedCount += 4;
+            }
+
+            // [TEST 104] 🎯 Zero-Confusion Chat UX Across All 14 Services (Non-Clickable Doc Lists, Single Final Submit Button, Single Top Sidebar Action Bar)
+            console.log('\n[TEST 104] 🎯 Verifying Non-Clickable Doc Lists, Single Final Submit Button Across All 14 Services & Clean Right Sidebar...');
+            {
+                // 1. Right Sidebar: Top #btnSidebarEdit / #btnSidebarSave preserved, duplicate bottom #sidebarStickyFooterBar removed
+                const idxHtml104 = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+                assert(
+                    idxHtml104.includes('id="sidebarTopActionBar"') &&
+                    idxHtml104.includes('id="btnSidebarEdit"') &&
+                    idxHtml104.includes('id="btnSidebarSave"') &&
+                    !idxHtml104.includes('id="sidebarStickyFooterBar"'),
+                    'TEST 104.singleSidebarBar: Right sidebar keeps ONLY top Edit/Save buttons and removes duplicate bottom sticky bar'
+                );
+
+                // 2. Address Change enterService shows plain-text numbered doc list + upload button ONLY (ZERO clickable ADDR_PROOF_* chips!)
+                const addrCart104 = require('../src/cartridges/tnpds_change_address/flow');
+                const sessAddr104 = { chatHistory: [], citizenProfile: { mobileNumber: '9999900104' } };
+                addrCart104.enterService(sessAddr104);
+                const addrPrompt104 = sessAddr104.chatHistory[sessAddr104.chatHistory.length - 1];
+                assert(
+                    addrPrompt104.actionRequired === 'upload' &&
+                    addrPrompt104.text.includes('1. ஆதார் அட்டை') &&
+                    Array.isArray(addrPrompt104.options) &&
+                    addrPrompt104.options.length === 0,
+                    `TEST 104.addrUploadNoDocChips: Address Change shows non-clickable numbered doc list + upload button ONLY (options=${JSON.stringify(addrPrompt104.options)})`
+                );
+
+                // 3. Final Ready-to-Submit across ALL TNPDS subservices has ONLY 1 button (CONFIRM_SUBMIT)
+                const { renderSubserviceReadySummary } = require('../src/core/fsm/fsm_summary_formatter');
+                for (const svcCode of ['NEW_CARD', 'ADD_MEMBER', 'CHANGE_ADDRESS', 'REMOVE_MEMBER', 'CHANGE_HEAD', 'UPDATE_MOBILE']) {
+                    const readyMsg = renderSubserviceReadySummary({ subService: svcCode, subServiceData: {}, citizenProfile: { fullNameTam: 'குமரன்' } });
+                    assert(
+                        readyMsg.options.length === 1 && readyMsg.options[0].value === 'CONFIRM_SUBMIT',
+                        `TEST 104.tnpdsFinalSingleBtn_${svcCode}: ${svcCode} final submit has strictly 1 clean Submit button (got ${readyMsg.options.length})`
+                    );
+                }
+
+                // 4. All 8 TNeGA final-submit definitions have ONLY 1 clean Submit button (zero redundant TRIGGER_EDIT_MODAL / reset clutter)
+                const tnegaFlows104 = [
+                    'tnega_can_register', 'tnega_income', 'tnega_community', 'tnega_residence',
+                    'tnega_first_graduate', 'tnega_obc', 'tnega_legal_heir', 'tnega_widow'
+                ];
+                for (const folder of tnegaFlows104) {
+                    const fSrc = fs.readFileSync(path.join(__dirname, `../src/cartridges/${folder}/flow.js`), 'utf8');
+                    const readyIdx = fSrc.lastIndexOf('READY_TO_');
+                    const readyTail = readyIdx !== -1 ? fSrc.slice(readyIdx, readyIdx + 3000) : '';
+                    assert(
+                        readyTail.includes('START_') &&
+                        !readyTail.includes('TRIGGER_EDIT_MODAL') &&
+                        !readyTail.includes('value: "reset"'),
+                        `TEST 104.tnegaFinalSingleBtn_${folder}: ${folder} final submit has strictly 1 clean Submit button (zero Edit/Reset clutter)`
+                    );
+                }
+
+                // 5. Chat renderer suppresses any duplicate TRIGGER_FILE_UPLOAD pill when actionRequired === 'upload'
+                const chatWf104 = fs.readFileSync(path.join(__dirname, '../public/js/modules/chat_workflow.js'), 'utf8');
+                assert(
+                    chatWf104.includes("val === 'TRIGGER_FILE_UPLOAD' && msg.actionRequired === 'upload'"),
+                    'TEST 104.noDoubleUploadBtn: Chat renderer never shows duplicate upload buttons when actionRequired=upload'
+                );
+
+                passedCount += 17;
             }
 
             passedCount += cartridgeDirs81.length + 25;

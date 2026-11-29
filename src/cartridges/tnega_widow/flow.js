@@ -24,8 +24,7 @@ function advanceFlow(sess, prefixMessage = '') {
         return {
             text,
             options: [
-                { label: "📜 இறப்புச் சான்றிதழ் பதிவேற்றுக (Upload Death Cert)", value: "TRIGGER_FILE_UPLOAD" },
-                { label: "✏️ படிவத்தில் உள்ளிட (Open Form)", value: "TRIGGER_EDIT_MODAL" }
+                { label: "📎 இறப்புச் சான்றிதழ் பதிவேற்றவும் (Upload Document)", value: "TRIGGER_FILE_UPLOAD" }
             ],
             step: sess.intakeState
         };
@@ -43,8 +42,7 @@ function advanceFlow(sess, prefixMessage = '') {
         return {
             text,
             options: [
-                { label: "📷 பாஸ்போர்ட் புகைப்படம் பதிவேற்றுக (Upload Photo)", value: "TRIGGER_FILE_UPLOAD" },
-                { label: "✏️ படிவத்தில் உள்ளிட (Open Form)", value: "TRIGGER_EDIT_MODAL" }
+                { label: "📎 பாஸ்போர்ட் புகைப்படம் பதிவேற்றவும் (Upload Photo)", value: "TRIGGER_FILE_UPLOAD" }
             ],
             step: sess.intakeState
         };
@@ -58,13 +56,15 @@ function advanceFlow(sess, prefixMessage = '') {
     if (!hasAadhaarDoc || !hasBasicDemographics) {
         sess.intakeState = 'WIDOW_AADHAAR_WAIT';
         const text = (prefixMessage ? prefixMessage + '\n\n' : '') +
-            `🪪 **ஆவணம் 3/4: விண்ணப்பதாரர் முகவரிச் சான்று (ஆதார் அட்டை / ஸ்மார்ட் கார்டு)**\n\n` +
-            `விண்ணப்பதாரரின் பெயர் மற்றும் முகவரியை உறுதிப்படுத்த **ஆதார் அட்டை (அல்லது ஸ்மார்ட் கார்டு)** பதிவேற்றவும்:`;
+            `🪪 **ஆவணம் 3/4: விண்ணப்பதாரர் முகவரிச் சான்று**\n\n` +
+            `ஏற்கப்படும் ஆவணங்கள் (ஏதேனும் ஒன்று):\n` +
+            `1. ஆதார் அட்டை (Aadhaar Card)\n` +
+            `2. குடும்ப ஸ்மார்ட் ரேஷன் கார்டு\n\n` +
+            `கீழே உள்ள பொத்தானைக் கிளிக் செய்து ஆவணத்தைப் பதிவேற்றவும்:`;
         return {
             text,
             options: [
-                { label: "🪪 ஆதார் / முகவரிச் சான்று பதிவேற்றுக", value: "TRIGGER_FILE_UPLOAD" },
-                { label: "✏️ படிவத்தில் உள்ளிட (Open Form)", value: "TRIGGER_EDIT_MODAL" }
+                { label: "📎 ஆவணத்தைப் பதிவேற்றவும் (Upload Document)", value: "TRIGGER_FILE_UPLOAD" }
             ],
             step: sess.intakeState
         };
@@ -82,14 +82,17 @@ function advanceFlow(sess, prefixMessage = '') {
         sess.intakeState = 'WIDOW_MARRIAGE_PROOF_WAIT';
         const hasSmartCardForReuse = hasValidSmartCard(p, sess);
         const text = (prefixMessage ? prefixMessage + '\n\n' : '') +
-            `💍 **ஆவணம் 4/4: திருமண ஆதாரம் (Marriage Proof — Code 201)**\n\n` +
-            `திருமணத்தை உறுதிப்படுத்த **திருமணப் பதிவுச் சான்றிதழ் / திருமண அழைப்பிதழ் / குடும்ப ஸ்மார்ட் கார்டு** பதிவேற்றவும்:`;
+            `💍 **ஆவணம் 4/4: திருமண ஆதாரம் (Marriage Proof)**\n\n` +
+            `ஏற்கப்படும் ஆவணங்கள் (ஏதேனும் ஒன்று):\n` +
+            `1. திருமணப் பதிவுச் சான்றிதழ் (Marriage Certificate)\n` +
+            `2. திருமண அழைப்பிதழ் (Wedding Invitation)\n` +
+            `3. குடும்ப ஸ்மார்ட் ரேஷன் கார்டு\n\n` +
+            `கீழே உள்ள பொத்தானைக் கிளிக் செய்து ஆவணத்தைப் பதிவேற்றவும்:`;
         return {
             text,
             options: [
-                { label: "💍 திருமண ஆதாரம் / அழைப்பிதழ் பதிவேற்றுக", value: "TRIGGER_FILE_UPLOAD" },
-                ...(hasSmartCardForReuse ? [{ label: "📑 பதிவேற்றிய குடும்ப ஸ்மார்ட் கார்டையே திருமண ஆதாரமாகப் பயன்படுத்துக", value: "WD_MAR_PROOF_USE_SMARTCARD" }] : []),
-                { label: "✏️ படிவத்தில் உள்ளிட (Open Form)", value: "TRIGGER_EDIT_MODAL" }
+                { label: "📎 ஆவணத்தைப் பதிவேற்றவும் (Upload Document)", value: "TRIGGER_FILE_UPLOAD" },
+                ...(hasSmartCardForReuse ? [{ label: "📑 பதிவேற்றிய குடும்ப ஸ்மார்ட் கார்டையே திருமண ஆதாரமாகப் பயன்படுத்துக", value: "WD_MAR_PROOF_USE_SMARTCARD" }] : [])
             ],
             step: sess.intakeState
         };
@@ -184,9 +187,7 @@ function advanceFlow(sess, prefixMessage = '') {
     return {
         text,
         options: [
-            { label: "🚀 இ-சேவை போர்ட்டலில் விண்ணப்பிக்கத் தொடங்கு (REV-109)", value: "START_WIDOW_APPLY" },
-            { label: "✏️ விவரங்களைச் சரிபார் / திருத்து (Edit Details)", value: "TRIGGER_EDIT_MODAL" },
-            { label: "🔄 புதிய விண்ணப்பம் தொடங்க (Reset)", value: "reset" }
+            { label: "🚀 இ-சேவை போர்ட்டலில் விண்ணப்பி (Submit to Portal)", value: "START_WIDOW_APPLY" }
         ],
         step: sess.intakeState,
         actionRequired: 'open_edit_modal'

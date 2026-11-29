@@ -54,8 +54,7 @@ async function handleDraftResume(ctx, req, res) {
                   (sess.citizenProfile?.doorNo ? `• 🏠 **முகவரி:** ${sess.citizenProfile.doorNo}, ${sess.citizenProfile.streetTam || sess.citizenProfile.streetEng || ''} - ${sess.citizenProfile.pincode || ''}\n` : '') +
                   `\nஇப்போது அரசு TNPDS போர்ட்டலில் உங்கள் ரேஷன் கார்டு விண்ணப்பத்தைத் தொடங்கலாம்:`,
             options: [
-                { label: "🚀 TNPDS போர்ட்டலில் விண்ணப்பி (Submit to Portal)", value: "CONFIRM_SUBMIT" },
-                { label: "✏️ விவரங்களைச் சரிபார் / திருத்து (Review Details)", value: "TRIGGER_EDIT_MODAL" }
+                { label: "🚀 TNPDS போர்ட்டலில் விண்ணப்பி (Submit to Portal)", value: "CONFIRM_SUBMIT" }
             ]
         });
         persistSessions();

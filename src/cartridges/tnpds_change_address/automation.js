@@ -27,12 +27,16 @@ function startFromChat({ sess, req, res, targetMobile, activeMobile, isMockTest,
         sess.chatHistory.push({
             sender: 'bot',
             text: `⚠️ **புதிய முகவரி விவரங்கள் மற்றும் முகவரிச் சான்று இன்னும் முழுமையாகப் பெறப்படவில்லை!**\n\n` +
-                  `தயவுசெய்து புதிய முகவரிக்கான சான்று ஆவணத்தைப் பதிவேற்றவும் அல்லது படிவத்தில் நிரப்பவும்:`,
-            options: [
-                { label: "✏️ புதிய முகவரியைப் படிவத்தில் உள்ளிட (Open Form)", value: "TRIGGER_EDIT_MODAL" },
-                { label: "⚡ மின் கட்டண ரசீது (EB Bill)", value: "ADDR_PROOF_EB" },
-                { label: "🪪 புதிய முகவரி ஆதார் அட்டை (Aadhaar)", value: "ADDR_PROOF_AADHAAR" }
-            ]
+                  `ஏற்கப்படும் முகவரிச் சான்றுகள் (ஏதேனும் ஒன்று):\n` +
+                  `1. ஆதார் அட்டை (Aadhaar Card)\n` +
+                  `2. மின் கட்டண ரசீது (EB Bill)\n` +
+                  `3. எரிவாயு நுகர்வோர் அட்டை (Gas Bill)\n` +
+                  `4. வாடகை ஒப்பந்தம் (Rental Agreement)\n` +
+                  `5. சொத்து வரி ரசீது (Property Tax)\n\n` +
+                  `கீழே உள்ள பொத்தானைக் கிளிக் செய்து ஆவணத்தைப் பதிவேற்றவும்:`,
+            actionRequired: 'upload',
+            uploadPrompt: 'ஆவணத்தைப் பதிவேற்றவும் (Upload Document)',
+            options: []
         });
         persistSessions();
         res.json({ chatHistory: sess.chatHistory, citizenProfile: sess.citizenProfile, step: sess.intakeState });

@@ -44,8 +44,7 @@ function advanceFlow(sess, prefixMessage = '') {
             `வருமானச் சான்றிதழ் விண்ணப்பிக்க தேவையான ஆவணங்கள் முதலில் சரிபார்க்கப்பட வேண்டும்.\n\n` +
             `📄 விண்ணப்பதாரரின் பெயர் மற்றும் முகவரி விவரங்களைத் தானாகப் பெற **ஆதார் அட்டை (படம் அல்லது 2-in-1 PDF)** பதிவேற்றவும்:`;
         const options = [
-            { label: "📷 ஆதார் அட்டை பதிவேற்றுக", value: "TRIGGER_FILE_UPLOAD" },
-            { label: "✏️ படிவத்தில் உள்ளிட (Open Form)", value: "TRIGGER_EDIT_MODAL" }
+            { label: "📎 ஆதார் அட்டை பதிவேற்றவும் (Upload Document)", value: "TRIGGER_FILE_UPLOAD" }
         ];
         return { text: welcomeText, options, step: sess.intakeState };
     }
@@ -55,8 +54,7 @@ function advanceFlow(sess, prefixMessage = '') {
         const welcomeText = (prefixMessage ? prefixMessage + '\n\n' : '') +
             `🔄 **ஆதார் முன்பக்கம் பெறப்பட்டது! தந்தை/கணவர் பெயர் மற்றும் முகவரி உள்ள பின்பக்கத்தை (Back Side) பதிவேற்றவும்:**`;
         const options = [
-            { label: "📷 ஆதார் பின்பக்கம் அப்லோட்", value: "TRIGGER_FILE_UPLOAD" },
-            { label: "✏️ படிவத்தில் உள்ளிட (Open Form)", value: "TRIGGER_EDIT_MODAL" }
+            { label: "📎 ஆதார் பின்பக்கம் பதிவேற்றவும் (Upload Document)", value: "TRIGGER_FILE_UPLOAD" }
         ];
         return { text: welcomeText, options, step: sess.intakeState };
     }
@@ -74,8 +72,7 @@ function advanceFlow(sess, prefixMessage = '') {
             `வருமானச் சான்றிதழ் விண்ணப்பத்திற்கு விண்ணப்பதாரரின் நேரடி பாஸ்போர்ட் புகைப்படம் (<50KB) போர்ட்டலில் கட்டாயம் பதிவேற்றப்பட வேண்டும்.\n\n` +
             `தயவுசெய்து நேரடி பாஸ்போர்ட் புகைப்படத்தைப் பதிவேற்றவும் (ஆதார் அட்டையிலிருந்து படம் வெட்டப்பட மாட்டாது):`;
         const options = [
-            { label: "📷 பாஸ்போர்ட் புகைப்படம் பதிவேற்றுக", value: "TRIGGER_FILE_UPLOAD" },
-            { label: "✏️ படிவத்தில் உள்ளிட (Open Form)", value: "TRIGGER_EDIT_MODAL" }
+            { label: "📎 பாஸ்போர்ட் புகைப்படம் பதிவேற்றவும் (Upload Photo)", value: "TRIGGER_FILE_UPLOAD" }
         ];
         return { text: welcomeText, options, step: sess.intakeState };
     }
@@ -102,8 +99,7 @@ function advanceFlow(sess, prefixMessage = '') {
             { label: "🔨 கூலி வேலை (Daily Wage - மாதம் ₹6,000 / ஆண்டு ₹72,000)", value: "INCOME_DECL_COOLIE_6000" },
             { label: "🏪 சிறு வியாபாரம் (மாதம் ₹7,000 / ஆண்டு ₹84,000)", value: "INCOME_DECL_BIZ_7000" },
             { label: "🏢 தனியார் வேலை (மாதம் ₹8,000 / ஆண்டு ₹96,000)", value: "INCOME_DECL_PVT_8000" },
-            { label: "📷 சம்பளச் சான்று / Pay Slip பதிவேற்றுக", value: "TRIGGER_FILE_UPLOAD" },
-            { label: "✏️ படிவத்தில் உள்ளிட (Open Form)", value: "TRIGGER_EDIT_MODAL" }
+            { label: "📎 சம்பளச் சான்று பதிவேற்றவும் (Upload Document)", value: "TRIGGER_FILE_UPLOAD" }
         ];
         return { text: welcomeText, options, step: sess.intakeState };
     }
@@ -352,9 +348,7 @@ function advanceFlow(sess, prefixMessage = '') {
         (chk && chk.summaryTamil ? `${chk.summaryTamil}\n\n` : '') +
         `இப்போது இ-சேவை (TNeGA REV-103) போர்ட்டல் மூலம் விண்ணப்பிக்கத் தொடங்கலாம்!`;
     const options = [
-        { label: "🚀 இ-சேவை போர்ட்டலில் விண்ணப்பிக்கத் தொடங்கு", value: "START_INCOME_APPLY" },
-        { label: "✏️ விவரங்களைச் சரிபார் / திருத்து (Edit Details)", value: "TRIGGER_EDIT_MODAL" },
-        { label: "🔄 புதிய விண்ணப்பம் தொடங்க (Reset)", value: "reset" }
+        { label: "🚀 இ-சேவை போர்ட்டலில் விண்ணப்பி (Submit to Portal)", value: "START_INCOME_APPLY" }
     ];
     return { text: welcomeText, options, step: sess.intakeState, actionRequired: 'open_edit_modal' };
 }

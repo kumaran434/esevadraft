@@ -37,8 +37,7 @@ function advanceFlow(sess, prefixMessage = '') {
             `இருப்பிடச் சான்றிதழ் விண்ணப்பிக்க தேவையான ஆவணங்கள் முதலில் சரிபார்க்கப்பட வேண்டும்.\n\n` +
             `📄 விண்ணப்பதாரரின் பெயர் மற்றும் முகவரி விவரங்களைத் தானாகப் பெற **ஆதார் அட்டை (படம் அல்லது 2-in-1 PDF)** பதிவேற்றவும்:`;
         const options = [
-            { label: "📷 ஆதார் அட்டை பதிவேற்றுக", value: "TRIGGER_FILE_UPLOAD" },
-            { label: "✏️ படிவத்தில் உள்ளிட (Open Form)", value: "TRIGGER_EDIT_MODAL" }
+            { label: "📎 ஆதார் அட்டை பதிவேற்றவும் (Upload Document)", value: "TRIGGER_FILE_UPLOAD" }
         ];
         return { text: welcomeText, options, step: sess.intakeState };
     }
@@ -48,8 +47,7 @@ function advanceFlow(sess, prefixMessage = '') {
         const welcomeText = (prefixMessage ? prefixMessage + '\n\n' : '') +
             `🔄 **ஆதார் முன்பக்கம் பெறப்பட்டது! முகவரி மற்றும் தந்தை/கணவர் பெயர் உள்ள பின்பக்கத்தை (Back Side) பதிவேற்றவும்:**`;
         const options = [
-            { label: "📷 ஆதார் பின்பக்கம் அப்லோட்", value: "TRIGGER_FILE_UPLOAD" },
-            { label: "✏️ படிவத்தில் உள்ளிட (Open Form)", value: "TRIGGER_EDIT_MODAL" }
+            { label: "📎 ஆதார் பின்பக்கம் பதிவேற்றவும் (Upload Document)", value: "TRIGGER_FILE_UPLOAD" }
         ];
         return { text: welcomeText, options, step: sess.intakeState };
     }
@@ -67,8 +65,7 @@ function advanceFlow(sess, prefixMessage = '') {
             `இருப்பிடச் சான்றிதழ் விண்ணப்பத்திற்கு விண்ணப்பதாரரின் நேரடி பாஸ்போர்ட் புகைப்படம் (<50KB) போர்ட்டலில் கட்டாயம் பதிவேற்றப்பட வேண்டும்.\n\n` +
             `தயவுசெய்து நேரடி பாஸ்போர்ட் புகைப்படத்தைப் பதிவேற்றவும் (ஆதார் அட்டையிலிருந்து படம் வெட்டப்பட மாட்டாது):`;
         const options = [
-            { label: "📷 பாஸ்போர்ட் புகைப்படம் பதிவேற்றுக", value: "TRIGGER_FILE_UPLOAD" },
-            { label: "✏️ படிவத்தில் உள்ளிட (Open Form)", value: "TRIGGER_EDIT_MODAL" }
+            { label: "📎 பாஸ்போர்ட் புகைப்படம் பதிவேற்றவும் (Upload Photo)", value: "TRIGGER_FILE_UPLOAD" }
         ];
         return { text: welcomeText, options, step: sess.intakeState };
     }
@@ -86,12 +83,14 @@ function advanceFlow(sess, prefixMessage = '') {
         const welcomeText = (prefixMessage ? prefixMessage + '\n\n' : '') +
             `🏠 **இருப்பிட ஆதாரம் / முகவரிச் சான்று (Residence Proof) தேவை:**\n\n` +
             `• 👤 **விண்ணப்பதாரர்:** ${p.fullNameTam || p.fullNameEng || 'விண்ணப்பதாரர்'}\n\n` +
-            `⚠️ **முக்கிய அரசு விதி (TNeGA REV-102 Portal Rule):**\n` +
-            `இருப்பிடச் சான்றிதழ் விண்ணப்பிக்க **மின் கட்டண ரசீது (EB Bill), எரிவாயு அட்டை (Gas Book), வீட்டு வரி ரசீது (Property Tax), அல்லது வாடகை ஒப்பந்தம் (Rental Agreement)** போர்ட்டலில் கட்டாயம் பதிவேற்றப்பட வேண்டும்.\n\n` +
-            `தயவுசெய்து ஆவணத்தைப் பதிவேற்றவும் (புகைப்படம் அல்லது PDF):`;
+            `ஏற்கப்படும் ஆவணங்கள் (ஏதேனும் ஒன்று):\n` +
+            `1. மின் கட்டண ரசீது (EB Bill)\n` +
+            `2. எரிவாயு அட்டை (Gas Book)\n` +
+            `3. வீட்டு வரி ரசீது (Property Tax)\n` +
+            `4. வாடகை ஒப்பந்தம் (Rental Agreement)\n\n` +
+            `கீழே உள்ள பொத்தானைக் கிளிக் செய்து ஆவணத்தைப் பதிவேற்றவும்:`;
         const options = [
-            { label: "📷 இருப்பிட ஆதாரம் பதிவேற்றுக", value: "TRIGGER_FILE_UPLOAD" },
-            { label: "✏️ படிவத்தில் உள்ளிட (Open Form)", value: "TRIGGER_EDIT_MODAL" }
+            { label: "📎 ஆவணத்தைப் பதிவேற்றவும் (Upload Document)", value: "TRIGGER_FILE_UPLOAD" }
         ];
         return { text: welcomeText, options, step: sess.intakeState };
     }
@@ -169,9 +168,7 @@ function advanceFlow(sess, prefixMessage = '') {
         (chk && chk.summaryTamil ? `${chk.summaryTamil}\n\n` : '') +
         `இப்போது இ-சேவை (TNeGA REV-102) போர்ட்டல் மூலம் விண்ணப்பிக்கத் தொடங்கலாம்!`;
     const options = [
-        { label: "🚀 இ-சேவை போர்ட்டலில் விண்ணப்பிக்கத் தொடங்கு", value: "START_RESIDENCE_APPLY" },
-        { label: "✏️ விவரங்களைச் சரிபார் / திருத்து (Edit Details)", value: "TRIGGER_EDIT_MODAL" },
-        { label: "🔄 புதிய விண்ணப்பம் தொடங்க (Reset)", value: "reset" }
+        { label: "🚀 இ-சேவை போர்ட்டலில் விண்ணப்பி (Submit to Portal)", value: "START_RESIDENCE_APPLY" }
     ];
     return { text: welcomeText, options, step: sess.intakeState, actionRequired: 'open_edit_modal' };
 }

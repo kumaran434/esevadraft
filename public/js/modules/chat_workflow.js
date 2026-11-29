@@ -346,8 +346,12 @@
                         if (isMockOpt && !isDevMockModeActive()) {
                             return;
                         }
+                        // Never show a duplicate TRIGGER_FILE_UPLOAD pill when inline upload button is already shown
+                        if (val === 'TRIGGER_FILE_UPLOAD' && msg.actionRequired === 'upload') {
+                            return;
+                        }
                         const btn = document.createElement('button');
-                        btn.className = 'chat-option-chip';
+                        btn.className = val === 'TRIGGER_FILE_UPLOAD' ? 'chat-inline-upload-btn' : 'chat-option-chip';
                         btn.innerText = opt.label || opt.text || opt;
                         btn.onclick = () => {
                             if (val === 'TRIGGER_FILE_UPLOAD') {

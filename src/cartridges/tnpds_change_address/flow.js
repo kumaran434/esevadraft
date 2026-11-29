@@ -30,18 +30,15 @@ function enterService(sess, { isDirectOperator = false } = {}) {
     sess.chatHistory.push({
         sender: 'bot',
         text: `📍 **முகவரி மாற்றம் (Change Address)**\n\n` +
-              `புதிய முகவரிக்கு மாற்ற, **புதிய முகவரிக்கான சான்று ஆவணத்தைத்** தேர்ந்தெடுத்துப் பதிவேற்றவும் (ஆவணத்தில் இருந்து புதிய முகவரி தானாகப் பெறப்படும்):`,
+              `புதிய முகவரிக்கு மாற்ற, கீழ்க்கண்ட ஆவணங்களில் ஏதேனும் ஒன்றைப் பதிவேற்றவும் (புதிய முகவரி மற்றும் ஆவண வகையை AI தானாக அடையாளம் காணும்):\n\n` +
+              `1. ஆதார் அட்டை (Aadhaar Card)\n` +
+              `2. மின் கட்டண ரசீது (EB Bill)\n` +
+              `3. எரிவாயு நுகர்வோர் அட்டை (Gas Bill)\n` +
+              `4. வாடகை ஒப்பந்தம் (Rental Agreement)\n` +
+              `5. சொத்து வரி ரசீது (Property Tax)`,
         actionRequired: 'upload',
-        uploadPrompt: 'புதிய முகவரிச் சான்று பதிவேற்றுக',
-        options: [
-            { label: "⚡ மின் கட்டண ரசீது (EB Bill)", value: "ADDR_PROOF_EB" },
-            { label: "⛽ எரிவாயு நுகர்வோர் அட்டை (Gas Bill)", value: "ADDR_PROOF_GAS" },
-            { label: "📄 வாடகை ஒப்பந்தம் (Rental Agreement)", value: "ADDR_PROOF_RENT" },
-            { label: "🏛️ சொத்து வரி ரசீது (Property Tax)", value: "ADDR_PROOF_TAX" },
-            { label: "🪪 புதிய முகவரி ஆதார் அட்டை (Aadhaar)", value: "ADDR_PROOF_AADHAAR" },
-            { label: "✏️ புதிய முகவரியைப் படிவத்தில் உள்ளிட (Open Form)", value: "TRIGGER_EDIT_MODAL" },
-            { label: "🔙 ரேஷன் கார்டு சேவைகள்", value: "ரேஷன் கார்டு" }
-        ]
+        uploadPrompt: 'ஆவணத்தைப் பதிவேற்றவும் (Upload Document)',
+        options: []
     });
     return true;
 }
@@ -123,17 +120,16 @@ function handleFlow(text, sess, uploadedDoc = null, extractedDoc = null) {
             sess.step = 'RATION_CHANGE_ADDRESS_DOC';
             sess.chatHistory.push({
                 sender: 'bot',
-                text: `📍 **புதிய முகவரி மாற்றம்**\n\n**புதிய முகவரிக்கான சான்று ஆவணத்தைத்** தேர்ந்தெடுத்துப் பதிவேற்றவும்:`,
+                text: `📍 **புதிய முகவரி மாற்றம்**\n\n` +
+                      `கீழ்க்கண்ட முகவரிச் சான்றுகளில் ஏதேனும் ஒன்றைப் பதிவேற்றவும்:\n\n` +
+                      `1. ஆதார் அட்டை (Aadhaar Card)\n` +
+                      `2. மின் கட்டண ரசீது (EB Bill)\n` +
+                      `3. எரிவாயு நுகர்வோர் அட்டை (Gas Bill)\n` +
+                      `4. வாடகை ஒப்பந்தம் (Rental Agreement)\n` +
+                      `5. சொத்து வரி ரசீது (Property Tax)`,
                 actionRequired: 'upload',
-                uploadPrompt: 'புதிய முகவரிச் சான்று பதிவேற்றுக',
-                options: [
-                    { label: "⚡ மின் கட்டண ரசீது (EB Bill)", value: "ADDR_PROOF_EB" },
-                    { label: "⛽ எரிவாயு நுகர்வோர் அட்டை (Gas Bill)", value: "ADDR_PROOF_GAS" },
-                    { label: "📄 வாடகை ஒப்பந்தம் (Rental Agreement)", value: "ADDR_PROOF_RENT" },
-                    { label: "🏛️ சொத்து வரி ரசீது (Property Tax)", value: "ADDR_PROOF_TAX" },
-                    { label: "🪪 புதிய முகவரி ஆதார் அட்டை (Aadhaar)", value: "ADDR_PROOF_AADHAAR" },
-                    { label: "🔙 ரேஷன் கார்டு சேவைகள்", value: "ரேஷன் கார்டு" }
-                ]
+                uploadPrompt: 'ஆவணத்தைப் பதிவேற்றவும் (Upload Document)',
+                options: []
             });
             return true;
         }
@@ -146,15 +142,15 @@ function handleFlow(text, sess, uploadedDoc = null, extractedDoc = null) {
         sess.chatHistory.push({
             sender: 'bot',
             text: `📍 **முகவரி மாற்றம் (Change Address - புதுப்பித்தல்)**\n\n` +
-                  `📋 **புதிய முகவரிக்கான சான்றாக எந்த ஆவணத்தைப் பதிவேற்ற விரும்புகிறீர்கள்?**`,
-            options: [
-                { label: "⚡ மின் கட்டண ரசீது (EB Bill)", value: "ADDR_PROOF_EB" },
-                { label: "⛽ எரிவாயு நுகர்வோர் அட்டை (Gas Bill)", value: "ADDR_PROOF_GAS" },
-                { label: "📄 வாடகை ஒப்பந்தம் (Rental Agreement)", value: "ADDR_PROOF_RENT" },
-                { label: "🏛️ சொத்து வரி ரசீது (Property Tax)", value: "ADDR_PROOF_TAX" },
-                { label: "🪪 புதிய முகவரி ஆதார் அட்டை (Aadhaar)", value: "ADDR_PROOF_AADHAAR" },
-                { label: "🔙 ரேஷன் கார்டு சேவைகள்", value: "ரேஷன் கார்டு" }
-            ]
+                  `கீழ்க்கண்ட முகவரிச் சான்றுகளில் ஏதேனும் ஒன்றைப் பதிவேற்றவும்:\n\n` +
+                  `1. ஆதார் அட்டை (Aadhaar Card)\n` +
+                  `2. மின் கட்டண ரசீது (EB Bill)\n` +
+                  `3. எரிவாயு நுகர்வோர் அட்டை (Gas Bill)\n` +
+                  `4. வாடகை ஒப்பந்தம் (Rental Agreement)\n` +
+                  `5. சொத்து வரி ரசீது (Property Tax)`,
+            actionRequired: 'upload',
+            uploadPrompt: 'ஆவணத்தைப் பதிவேற்றவும் (Upload Document)',
+            options: []
         });
         return true;
     }
@@ -207,15 +203,10 @@ function handleFlow(text, sess, uploadedDoc = null, extractedDoc = null) {
         sess.chatHistory.push({
             sender: 'bot',
             text: `📍 **முகவரி மாற்றம் — ${proof}**\n\n` +
-                  `தேர்ந்தெடுக்கப்பட்ட புதிய முகவரிச் சான்றைப் பதிவேற்றவும் (அல்லது புதிய முகவரியைக் கீழே தட்டச்சு செய்யவும் / படிவத்தில் நிரப்பவும்):`,
+                  `புதிய முகவரிச் சான்றைப் பதிவேற்றவும்:`,
             actionRequired: 'upload',
-            uploadPrompt: 'புதிய முகவரிச் சான்று பதிவேற்றுக',
-            options: [
-                { label: "📷 சான்று பதிவேற்றுக", value: "TRIGGER_FILE_UPLOAD" },
-                { label: "✅ சான்று தயார் - தொடரவும்", value: "ADDR_DOC_CONFIRMED" },
-                { label: "✏️ புதிய முகவரி படிவத்தில் நிரப்பு (Edit Form)", value: "TRIGGER_EDIT_MODAL" },
-                { label: "🔙 ரேஷன் கார்டு சேவைகள்", value: "ரேஷன் கார்டு" }
-            ]
+            uploadPrompt: 'ஆவணத்தைப் பதிவேற்றவும் (Upload Document)',
+            options: []
         });
         return true;
     }
@@ -302,11 +293,8 @@ function handleFlow(text, sess, uploadedDoc = null, extractedDoc = null) {
                 sender: 'bot',
                 text: `🪪 **புதிய முகவரி உள்ள ஆதார் அட்டையைப் பதிவேற்றவும்:**`,
                 actionRequired: 'upload',
-                uploadPrompt: 'புதிய முகவரி ஆதார் பதிவேற்றுக',
-                options: [
-                    { label: "📷 ஆதார் பதிவேற்றுக", value: "TRIGGER_FILE_UPLOAD" },
-                    { label: "✏️ புதிய முகவரி படிவத்தில் நிரப்பு (Edit Form)", value: "TRIGGER_EDIT_MODAL" }
-                ]
+                uploadPrompt: 'ஆதார் அட்டை பதிவேற்றவும் (Upload Document)',
+                options: []
             });
             return true;
         }

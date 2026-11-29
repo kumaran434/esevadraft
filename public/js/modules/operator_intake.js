@@ -407,7 +407,8 @@
 
             const btn = document.getElementById('btnSidebarSave');
             const origHtml = '<i class="fa-solid fa-floppy-disk"></i> சேமி (Save)';
-            const origBg = '#059669';
+            const origBg = '#ecfdf5';
+            const origColor = '#047857';
 
             if (!activeCustMob) {
                 if (!isSilent) {
@@ -438,6 +439,7 @@
                 btn.disabled = true;
                 btn.style.transition = 'all 0.25s cubic-bezier(0.16, 1, 0.3, 1)';
                 btn.style.background = '#047857';
+                btn.style.color = '#ffffff';
                 btn.style.transform = 'scale(0.97)';
                 btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>சேமிக்கிறது...</span>';
             }
@@ -476,6 +478,7 @@
                     // 2. High-Vibrancy Success Animation (Green pulse + Checkmark + Glow)
                     if (btn && !isSilent) {
                         btn.style.background = '#10b981'; // Emerald 500
+                        btn.style.color = '#ffffff';
                         btn.style.transform = 'scale(1.05)';
                         btn.style.boxShadow = '0 0 16px rgba(16, 185, 129, 0.6)';
                         btn.innerHTML = '<i class="fa-solid fa-circle-check"></i> <span>சேமிக்கப்பட்டது! ✅</span>';
@@ -495,7 +498,8 @@
                             if (btn) {
                                 btn.disabled = false;
                                 btn.style.background = origBg;
-                                btn.style.boxShadow = '0 1px 3px rgba(5,150,105,0.25)';
+                                btn.style.color = origColor;
+                                btn.style.boxShadow = '0 1px 2px rgba(16,185,129,0.12)';
                                 btn.style.transform = 'scale(1)';
                                 btn.innerHTML = origHtml;
                             }
@@ -507,12 +511,14 @@
             } catch (e) {
                 if (btn && !isSilent) {
                     btn.style.background = '#dc2626';
+                    btn.style.color = '#ffffff';
                     btn.style.transform = 'scale(1)';
                     btn.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> <span>பிழை!</span>';
                     setTimeout(() => {
                         if (btn) {
                             btn.disabled = false;
                             btn.style.background = origBg;
+                            btn.style.color = origColor;
                             btn.innerHTML = origHtml;
                         }
                     }, 2200);

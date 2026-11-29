@@ -70,26 +70,42 @@ async function handleResidenceProof(ctx, req, res) {
                 sender: 'bot',
                 text: validation.errorTamil,
                 actionRequired: 'upload',
-                uploadPrompt: `${curProofLabel} பதிவேற்றவும்`,
-                options: [
-                    { label: "📷 சரியான குடியிருப்புச் சான்று பதிவேற்றுக", value: "TRIGGER_FILE_UPLOAD" },
-                    { label: "✏️ படிவத்தில் உள்ளிட (Open Form)", value: "TRIGGER_EDIT_MODAL" }
-                ]
+                uploadPrompt: 'ஆவணத்தைப் பதிவேற்றவும் (Upload Document)',
+                options: []
             });
             res.json({ chatHistory: sess.chatHistory, citizenProfile: sess.citizenProfile, step: sess.intakeState });
             return true;
         }
 
         const optDoc = await produceCompliantDocument(uploadedFile.path);
-        const proofType = sess.tempUploads?.residenceProofType || 'எரிவாயு நுகர்வோர் அட்டை';
-
-        const isGasDoc = proofType.includes('எரிவாயு') || 
-                         extracted?.documentType === 'GAS_BOOK' || 
-                         extracted?.residenceProofCategory === 'GAS_BOOK' ||
-                         !!(extracted?.gasDetails?.consumerNumber);
+        const extTypeUp = String(extracted?.documentType || extracted?.residenceProofCategory || '').toUpperCase();
+        const isGasDoc = extTypeUp.includes('GAS') ||
+                         !!(extracted?.gasDetails?.consumerNumber) ||
+                         String(sess.tempUploads?.residenceProofType || '').includes('எரிவாயு');
+        let resolvedType = 'EB_BILL';
+        let proofType = sess.tempUploads?.residenceProofType || '';
+        if (isGasDoc) {
+            resolvedType = 'GAS_BOOK';
+            proofType = 'எரிவாயு நுகர்வோர் அட்டை (Gas Book)';
+        } else if (extTypeUp.includes('TAX') || extTypeUp.includes('PROPERTY') || proofType.includes('சொத்து')) {
+            resolvedType = 'PROPERTY_TAX';
+            proofType = 'சொத்து வரி ரசீது (Property Tax)';
+        } else if (extTypeUp.includes('RENT') || proofType.includes('வாடகை')) {
+            resolvedType = 'RENTAL_AGREEMENT';
+            proofType = 'வாடகை ஒப்பந்தம் (Rental Agreement)';
+        } else if (extTypeUp.includes('WATER') || proofType.includes('குடிநீர்')) {
+            resolvedType = 'WATER_TAX';
+            proofType = 'குடிநீர் வரி ரசீது (Water Tax)';
+        } else if (extTypeUp.includes('AADHAAR') || proofType.includes('ஆதார்')) {
+            resolvedType = 'AADHAAR_CARD';
+            proofType = 'ஆதார் அட்டை (Aadhaar Card)';
+        } else {
+            resolvedType = 'EB_BILL';
+            proofType = proofType || 'மின் கட்டண ரசீது (EB Bill)';
+        }
 
         sess.citizenProfile.residenceProof = {
-            type: isGasDoc ? 'GAS_BOOK' : (proofType.includes('சொத்து') ? 'PROPERTY_TAX' : 'EB_BILL'),
+            type: resolvedType,
             typeTam: proofType,
             docPath: optDoc
         };
@@ -244,12 +260,7 @@ async function handleResidenceProof(ctx, req, res) {
                   `• 🔐 **ஆதார் OTP தயார்நிலை:** 100% உறுதி செய்யப்பட்டது ✅\n\n` +
                   `இப்போது தமிழ்நாடு அரசு TNPDS இணையதளத்தில் உங்கள் புதிய ரேஷன் கார்டை விண்ணப்பிக்கத் தொடங்குங்கள்!`,
             options: [
-                { label: "📱 நேரலை TNPDS சமர்ப்பி (Real Govt OTP)", value: "REAL_LIVE_OTP" },
-                { label: "🚀 அரசு TNPDS போர்ட்டலில் விண்ணப்பிக்கத் தொடங்கு", value: "Start" },
-                { label: "👁️ தனி தாவலில் படிவத்தைச் சரிபார் (Review in New Tab)", value: "OPEN_REVIEW_TAB" },
-                { label: "✏️ விவரங்களைச் சரிபார் / திருத்து (Edit Any Details)", value: "TRIGGER_EDIT_MODAL" },
-                ...(isDevReq ? [{ label: "🧪 சுயகற்றல் சோதனை முறை (Run Mock Test)", value: "Mock Test" }] : []),
-                { label: "🔄 புதிய விண்ணப்பம் தொடங்க (Reset)", value: "reset" }
+                { label: "🚀 TNPDS போர்ட்டலில் விண்ணப்பி (Submit to Portal)", value: "CONFIRM_SUBMIT" }
             ]
         });
         res.json({ chatHistory: sess.chatHistory, citizenProfile: sess.citizenProfile, step: sess.intakeState });

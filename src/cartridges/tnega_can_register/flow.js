@@ -47,8 +47,7 @@ function advanceFlow(sess, prefixMessage = '') {
             `📝 **புதிய CAN பதிவிற்கு தேவையான தகவல்கள்:**\n\n` +
             `விண்ணப்பதாரரின் ஆதார் அட்டை படம் / PDF பதிவேற்றவும் (அல்லது விவரங்களை உள்ளிடவும்):`;
         const options = [
-            { label: "📷 ஆதார் அட்டை அப்லோட்", value: "TRIGGER_FILE_UPLOAD" },
-            { label: "✏️ படிவத்தில் உள்ளிட (Open Form)", value: "TRIGGER_EDIT_MODAL" }
+            { label: "📎 ஆதார் அட்டை பதிவேற்றவும் (Upload Document)", value: "TRIGGER_FILE_UPLOAD" }
         ];
         return { text: welcomeText, options, step: sess.intakeState };
     }
@@ -59,8 +58,7 @@ function advanceFlow(sess, prefixMessage = '') {
         const welcomeText = (prefixMessage ? prefixMessage + '\n\n' : '') +
             `🔄 **ஆதார் முன்பக்கம் பெறப்பட்டது! தந்தை/கணவர் பெயர் மற்றும் முகவரி உள்ள பின்பக்கத்தை (Back Side) பதிவேற்றவும்:**`;
         const options = [
-            { label: "📷 ஆதார் பின்பக்கம் அப்லோட்", value: "TRIGGER_FILE_UPLOAD" },
-            { label: "✏️ படிவத்தில் உள்ளிட (Open Form)", value: "TRIGGER_EDIT_MODAL" }
+            { label: "📎 ஆதார் பின்பக்கம் பதிவேற்றவும் (Upload Document)", value: "TRIGGER_FILE_UPLOAD" }
         ];
         return { text: welcomeText, options, step: sess.intakeState };
     }
@@ -109,8 +107,7 @@ function advanceFlow(sess, prefixMessage = '') {
         `• 🏠 **முகவரி:** ${door ? door + ', ' : ''}${stTam}, ${vil}, ${tal}, ${dist} - ${pin}\n\n` +
         `'புதிய CAN பதிவு தொடங்கு' பொத்தானை அழுத்தவும்:`;
     const options = [
-        { label: "🚀 புதிய CAN பதிவு தொடங்கு (Start CAN Registration)", value: "START_CAN_REGISTER" },
-        { label: "✏️ விவரங்களை மாற்று (Edit Details)", value: "TRIGGER_EDIT_MODAL" }
+        { label: "🚀 புதிய CAN பதிவு தொடங்கு (Submit to Portal)", value: "START_CAN_REGISTER" }
     ];
     return { text: welcomeText, options, step: sess.intakeState, actionRequired: 'open_edit_modal' };
 }

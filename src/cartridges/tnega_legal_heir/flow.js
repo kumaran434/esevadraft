@@ -24,8 +24,7 @@ function advanceFlow(sess, prefixMessage = '') {
         return {
             text,
             options: [
-                { label: "📜 இறப்புச் சான்றிதழ் பதிவேற்றுக (Upload Death Cert)", value: "TRIGGER_FILE_UPLOAD" },
-                { label: "✏️ படிவத்தில் உள்ளிட (Open Form)", value: "TRIGGER_EDIT_MODAL" }
+                { label: "📎 இறப்புச் சான்றிதழ் பதிவேற்றவும் (Upload Document)", value: "TRIGGER_FILE_UPLOAD" }
             ],
             step: sess.intakeState
         };
@@ -44,8 +43,7 @@ function advanceFlow(sess, prefixMessage = '') {
         return {
             text,
             options: [
-                { label: "📷 ஆதார் அட்டை பதிவேற்றுக", value: "TRIGGER_FILE_UPLOAD" },
-                { label: "✏️ படிவத்தில் உள்ளிட (Open Form)", value: "TRIGGER_EDIT_MODAL" }
+                { label: "📎 ஆதார் அட்டை பதிவேற்றவும் (Upload Document)", value: "TRIGGER_FILE_UPLOAD" }
             ],
             step: sess.intakeState
         };
@@ -64,11 +62,14 @@ function advanceFlow(sess, prefixMessage = '') {
         const hasSmartCardForReuse = hasValidSmartCard(p, sess);
         const text = (prefixMessage ? prefixMessage + '\n\n' : '') +
             `🏠 **ஆவணம் 3/4: இறந்தவரின் முகவரிச் சான்று (Address of the Deceased)**\n\n` +
-            `இறந்தவர் வசித்த முகவரியை உறுதிப்படுத்த **இறந்தவரின் ஆதார் / வாக்காளர் அட்டை / குடும்ப ரேஷன் கார்டு** பதிவேற்றவும்:`;
+            `ஏற்கப்படும் ஆவணங்கள் (ஏதேனும் ஒன்று):\n` +
+            `1. இறந்தவரின் ஆதார் அட்டை\n` +
+            `2. வாக்காளர் அடையாள அட்டை\n` +
+            `3. குடும்ப ஸ்மார்ட் ரேஷன் கார்டு\n\n` +
+            `கீழே உள்ள பொத்தானைக் கிளிக் செய்து ஆவணத்தைப் பதிவேற்றவும்:`;
         const options = [
-            { label: "🏠 இறந்தவர் முகவரிச் சான்று பதிவேற்றுக", value: "TRIGGER_FILE_UPLOAD" },
-            ...(hasSmartCardForReuse ? [{ label: "📑 பதிவேற்றிய குடும்ப ஸ்மார்ட் கார்டையே பயன்படுத்துக", value: "LH_ADDR_USE_SMARTCARD" }] : []),
-            { label: "✏️ படிவத்தில் உள்ளிட (Open Form)", value: "TRIGGER_EDIT_MODAL" }
+            { label: "📎 ஆவணத்தைப் பதிவேற்றவும் (Upload Document)", value: "TRIGGER_FILE_UPLOAD" },
+            ...(hasSmartCardForReuse ? [{ label: "📑 பதிவேற்றிய குடும்ப ஸ்மார்ட் கார்டையே பயன்படுத்துக", value: "LH_ADDR_USE_SMARTCARD" }] : [])
         ];
         return {
             text,
@@ -84,13 +85,15 @@ function advanceFlow(sess, prefixMessage = '') {
     if (!hasChildProof) {
         sess.intakeState = 'LEGAL_HEIR_CHILD_PROOF_WAIT';
         const text = (prefixMessage ? prefixMessage + '\n\n' : '') +
-            `🎓 **ஆவணம் 4/4: வாரிசுகளின் பிறப்புச் சான்றிதழ் / பள்ளி மாற்றுச் சான்றிதழ் (Birth Cert / TC)**\n\n` +
-            `TNeGA REV-114 போர்ட்டலில் பதிவேற்ற வாரிசுதாரரின் **பிறப்புச் சான்றிதழ் அல்லது பள்ளி TC** பதிவேற்றவும்:`;
+            `🎓 **ஆவணம் 4/4: வாரிசுகளின் பிறப்பு / பள்ளிச் சான்று**\n\n` +
+            `ஏற்கப்படும் ஆவணங்கள் (ஏதேனும் ஒன்று):\n` +
+            `1. பிறப்புச் சான்றிதழ் (Birth Certificate)\n` +
+            `2. பள்ளி மாற்றுச் சான்றிதழ் (School TC)\n\n` +
+            `கீழே உள்ள பொத்தானைக் கிளிக் செய்து ஆவணத்தைப் பதிவேற்றவும்:`;
         return {
             text,
             options: [
-                { label: "🎓 பிறப்புச் சான்றிதழ் / TC பதிவேற்றுக", value: "TRIGGER_FILE_UPLOAD" },
-                { label: "✏️ படிவத்தில் உள்ளிட (Open Form)", value: "TRIGGER_EDIT_MODAL" }
+                { label: "📎 ஆவணத்தைப் பதிவேற்றவும் (Upload Document)", value: "TRIGGER_FILE_UPLOAD" }
             ],
             step: sess.intakeState
         };
@@ -222,9 +225,7 @@ function advanceFlow(sess, prefixMessage = '') {
     return {
         text,
         options: [
-            { label: "🚀 இ-சேவை போர்ட்டலில் விண்ணப்பிக்கத் தொடங்கு (REV-114)", value: "START_LEGAL_HEIR_APPLY" },
-            { label: "✏️ விவரங்களைச் சரிபார் / திருத்து (Edit Details)", value: "TRIGGER_EDIT_MODAL" },
-            { label: "🔄 புதிய விண்ணப்பம் தொடங்க (Reset)", value: "reset" }
+            { label: "🚀 இ-சேவை போர்ட்டலில் விண்ணப்பி (Submit to Portal)", value: "START_LEGAL_HEIR_APPLY" }
         ],
         step: sess.intakeState,
         actionRequired: 'open_edit_modal'

@@ -95,12 +95,7 @@ function renderSubserviceReadySummary(sess) {
               `• 📱 **அங்கீகரிப்பு முறை:** ${isNewCard ? 'விண்ணப்பதாரர் மொபைல் எண் நேரடி OTP மூலம்.' : 'குடும்ப அட்டை பதிவு மொபைல் எண் OTP மூலம்.'}\n\n` +
               `${isNewCard ? 'இப்போது TNPDS போர்ட்டலில் புதிய குடும்ப அட்டைக்கு நேரடியாக விண்ணப்பிக்கலாம்:' : 'இப்போது TNPDS போர்ட்டலில் உள்நுழைந்து நேரடியாக விண்ணப்பிக்கலாம்:'}`,
         options: [
-            { label: "📱 நேரலை TNPDS சமர்ப்பி (Real Govt OTP)", value: "REAL_LIVE_OTP" },
-            { label: "🚀 TNPDS போர்ட்டலில் விண்ணப்பி (Submit to Portal)", value: "CONFIRM_SUBMIT" },
-            ...(subService === 'ADD_MEMBER' ? [{ label: "🔄 வேறு நபர் சேர்க்க / புதிய ஆவணம் (Change Member)", value: "RATION_ADD_MEMBER_RESET" }] : []),
-            ...(subService === 'REMOVE_MEMBER' ? [{ label: "🔄 வேறு நபர் நீக்க / புதிய ஆவணம் (Change Member)", value: "RATION_REMOVE_MEMBER_RESET" }] : []),
-            { label: "✏️ விவரங்களைச் சரிபார் / திருத்து (Review Details)", value: "TRIGGER_EDIT_MODAL" },
-            { label: "🔙 ரேஷன் கார்டு சேவைகள்", value: "ரேஷன் கார்டு" }
+            { label: "🚀 TNPDS போர்ட்டலில் விண்ணப்பி (Submit to Portal)", value: "CONFIRM_SUBMIT" }
         ]
     };
 }

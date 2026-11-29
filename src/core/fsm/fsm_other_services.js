@@ -30,8 +30,7 @@ function handleNonRationServiceSelection(text, sess) {
                            (sess.citizenProfile?.headDob || sess.citizenProfile?.dob ? `• 🎂 **பிறந்த தேதி:** ${sess.citizenProfile.headDob || sess.citizenProfile.dob} ✅\n\n` : '\n') +
                            `வாக்காளர் அடையாள அட்டை விண்ணப்பிக்க விவரங்கள் தயாராக உள்ளன:`;
             options = [
-                { label: "🚀 வாக்காளர் அட்டை விண்ணப்பி (Apply Voter ID)", value: "APPLY_VOTER_NOW" },
-                { label: "✏️ விவரங்களைச் சரிபார் / திருத்து", value: "TRIGGER_EDIT_MODAL" }
+                { label: "🚀 வாக்காளர் அட்டை விண்ணப்பி (Submit to Portal)", value: "APPLY_VOTER_NOW" }
             ];
         } else {
             welcomeText += `விண்ணப்பதாரரின் ஆதார் அட்டை அல்லது பிறப்புச் சான்றிதழைப் பதிவேற்றவும்:`;

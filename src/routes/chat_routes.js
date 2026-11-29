@@ -251,9 +251,7 @@ router.get('/api/chat/history', async (req, res) => {
                               `• 📄 **ஆவணங்கள்:** புகைப்படங்கள் & சான்றிதழ்கள் அனைத்தும் ஏற்கெனவே தயார்! ✅\n\n` +
                               `💡 *வலதுபுறம் உள்ள விவரங்களைச் சரிபார்த்துவிட்டு, வாடிக்கையாளர் OTP சொல்லத் தயாராக இருந்தால் கீழே உள்ள பச்சை பொத்தானை அழுத்தி நேரடியாக TNPDS போர்ட்டலில் விண்ணப்பிக்கலாம்.*`,
                         options: [
-                            { label: "🚀 TNPDS போர்ட்டலில் விண்ணப்பி (Submit to Portal)", value: "CONFIRM_SUBMIT" },
-                            { label: "✏️ விவரங்களைச் சரிபார் / திருத்து (Review Details)", value: "TRIGGER_EDIT_MODAL" },
-                            { label: "➕ புதிய வாடிக்கையாளர் விண்ணப்பம்", value: "START_NEW_CUSTOMER" }
+                            { label: "🚀 TNPDS போர்ட்டலில் விண்ணப்பி (Submit to Portal)", value: "CONFIRM_SUBMIT" }
                         ]
                     });
                 }

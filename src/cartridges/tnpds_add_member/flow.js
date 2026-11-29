@@ -244,12 +244,8 @@ function buildUploadPromptForMember(sess, idx, total) {
               `${progressLine}\n` +
               `*(முன்பக்கம் / முழு PDF — பெயர், பிறந்த தேதி, பாலினம், ஆதார் எண் தானாகப் பெறப்பட்டு, அடுத்து உறவுமுறை கேட்கப்படும்)*`,
         actionRequired: 'upload',
-        uploadPrompt: 'உறுப்பினர் ஆதார் அட்டை',
-        options: [
-            { label: "📷 புதிய உறுப்பினர் ஆதார் அட்டை பதிவேற்றவும்", value: "TRIGGER_FILE_UPLOAD" },
-            { label: "✏️ படிவத்தில் உள்ளிட (Open Form)", value: "TRIGGER_EDIT_MODAL" },
-            { label: "🔙 எண்ணிக்கை மாற்று", value: "குடும்ப உறுப்பினர் சேர்க்க" }
-        ]
+        uploadPrompt: 'உறுப்பினர் ஆதார் அட்டை பதிவேற்றவும் (Upload Document)',
+        options: []
     };
 }
 
@@ -267,13 +263,10 @@ async function handleFlow(text, sess, uploadedDoc = null, extractedDoc = null) {
         sess.chatHistory.push({
             sender: 'bot',
             text: `➕ **புதிய உறுப்பினர் சேர்க்கை (Add Member - புதுப்பித்தல்)**\n\n` +
-                  `சேர்க்கப்பட வேண்டிய புதிய உறுப்பினரின் **ஆதார் அட்டையைப்** பதிவேற்றவும் (அல்லது புகைப்படம் எடுக்கவும்):`,
+                  `சேர்க்கப்பட வேண்டிய புதிய உறுப்பினரின் **ஆதார் அட்டையைப்** பதிவேற்றவும்:`,
             actionRequired: 'upload',
-            uploadPrompt: 'உறுப்பினர் ஆதார் அட்டை',
-            options: [
-                { label: "📷 ஆதார் அட்டை பதிவேற்றவும்", value: "TRIGGER_FILE_UPLOAD" },
-                { label: "🔙 ரேஷன் கார்டு சேவைகள்", value: "ரேஷன் கார்டு" }
-            ]
+            uploadPrompt: 'உறுப்பினர் ஆதார் அட்டை பதிவேற்றவும் (Upload Document)',
+            options: []
         });
         return true;
     }
@@ -446,10 +439,9 @@ function onDocumentDeleted(sess, docType) {
         sess.chatHistory.push({
             sender: 'bot',
             text: `🗑️ **புதிய உறுப்பினர் ஆதார் அட்டை நீக்கப்பட்டது!**\n\nசேர்க்கப்பட வேண்டிய உறுப்பினரின் புதிய **ஆதார் அட்டையைப்** பதிவேற்றவும்:`,
-            options: [
-                { label: "📷 ஆதார் அட்டை பதிவேற்றுக", value: "TRIGGER_FILE_UPLOAD" },
-                { label: "✏️ படிவத்தில் உள்ளிட (Open Form)", value: "TRIGGER_EDIT_MODAL" }
-            ]
+            actionRequired: 'upload',
+            uploadPrompt: 'ஆதார் அட்டை பதிவேற்றவும் (Upload Document)',
+            options: []
         });
         return true;
     }

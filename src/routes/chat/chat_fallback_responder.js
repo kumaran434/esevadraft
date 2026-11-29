@@ -67,13 +67,9 @@ function handleFallbackResponse(ctx, req, res) {
             fallbackOptions = getRelationshipOptions(sess.citizenProfile?.headGender);
             break;
         case 'READY_TO_APPLY':
-            fallbackMsg = `🚀 **அனைத்து விவரங்களும் தயார்!** அரசு TNPDS இணையதளத்தில் விண்ணப்பிக்க கீழே உள்ள **'விண்ணப்பிக்கத் தொடங்கு'** பொத்தானை அழுத்தவும்:`;
+            fallbackMsg = `🚀 **அனைத்து விவரங்களும் தயார்!** அரசு TNPDS இணையதளத்தில் விண்ணப்பிக்க கீழே உள்ள பொத்தானை அழுத்தவும்:`;
             fallbackOptions = [
-                { label: "📱 நேரலை TNPDS சமர்ப்பி (Real Govt OTP)", value: "REAL_LIVE_OTP" },
-                { label: "🚀 அரசு TNPDS போர்ட்டலில் விண்ணப்பிக்கத் தொடங்கு", value: "Start" },
-                ...(isDevReq ? [{ label: "🧪 சுயகற்றல் சோதனை முறை (Run Mock Test)", value: "Mock Test" }] : []),
-                { label: "👁️ தனி தாவலில் படிவத்தைச் சரிபார் (Review in New Tab)", value: "OPEN_REVIEW_TAB" },
-                { label: "✏️ விவரங்களைச் சரிபார் / திருத்து (Edit Any Details)", value: "TRIGGER_EDIT_MODAL" }
+                { label: "🚀 TNPDS போர்ட்டலில் விண்ணப்பி (Submit to Portal)", value: "CONFIRM_SUBMIT" }
             ];
             break;
         default:

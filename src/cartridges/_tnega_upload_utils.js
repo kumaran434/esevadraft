@@ -86,8 +86,7 @@ function buildSmartCardPromptStep(sess, waitState, prefixMessage, svcLabel, isIn
         `வருவாய்த் துறை சேவைகளுக்கு **குடும்ப ஸ்மார்ட் ரேஷன் கார்டு** (முழு அட்டை OR முன்பக்கம் + பின்பக்கம்) கட்டாயம் தேவை.${extraHint}\n\n` +
         `தயவுசெய்து **ரேஷன் கார்டு (முன்பக்கம் / முழுப் படம் அல்லது PDF)** பதிவேற்றவும்:`;
     const options = [
-        { label: "📷 குடும்ப அட்டை (Smart Card) பதிவேற்றுக", value: "TRIGGER_FILE_UPLOAD" },
-        { label: "✏️ படிவத்தில் உள்ளிட (Open Form)", value: "TRIGGER_EDIT_MODAL" }
+        { label: "📎 குடும்ப அட்டை பதிவேற்றவும் (Upload Document)", value: "TRIGGER_FILE_UPLOAD" }
     ];
     return { text: welcomeText, options, step: sess.intakeState };
 }

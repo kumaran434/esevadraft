@@ -58,7 +58,7 @@ async function runTests() {
     assert.ok(optValues.includes('INCOME_DECL_FARMER_6000'), 'Must include 1-click Farmer option');
     assert.ok(optValues.includes('INCOME_DECL_COOLIE_6000'), 'Must include 1-click Coolie option');
     assert.ok(optValues.includes('TRIGGER_FILE_UPLOAD'), 'Must still offer pay slip file upload');
-    assert.ok(optValues.includes('TRIGGER_EDIT_MODAL'), 'Must offer Edit Modal');
+    assert.ok(!optValues.includes('TRIGGER_EDIT_MODAL'), 'Must NOT clutter upload prompt with redundant Edit Modal button');
     console.log('  ✅ Test 1 Passed: Friendly prompt and 1-click options presented.\n');
 
     // -------------------------------------------------------------------------

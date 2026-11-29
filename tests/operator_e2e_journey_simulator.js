@@ -174,9 +174,8 @@ async function runOperatorJourneySimulator() {
     handleNewRationCardIntake(compSess);
     const lastCompMsg = compSess.chatHistory[compSess.chatHistory.length - 1];
     assert.ok(lastCompMsg.options.some(o => o.value === 'CONFIRM_SUBMIT'), 'Must offer CONFIRM_SUBMIT');
-    assert.ok(lastCompMsg.options.some(o => o.value === 'TRIGGER_EDIT_MODAL'), 'Must offer TRIGGER_EDIT_MODAL');
-    assert.ok(lastCompMsg.options.some(o => o.value === 'START_NEW_CUSTOMER'), 'Must offer START_NEW_CUSTOMER');
-    console.log('  ✅ PASS: Complete draft offers explicit START_NEW_CUSTOMER chip.');
+    assert.strictEqual(lastCompMsg.options.length, 1, 'Final submit card must show ONLY 1 clean Submit button (zero redundant Edit/New Customer clutter)');
+    console.log('  ✅ PASS: Complete draft offers single clean Submit button (opens Edit Modal first).');
 
     // -----------------------------------------------------------------
     // TEST 8: START_NEW_CUSTOMER / RESET_SCREEN Action

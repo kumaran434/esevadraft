@@ -89,19 +89,16 @@ function handleFlow(text, sess, uploadedDoc = null, extractedDoc = null) {
         }));
 
         const defaultOptions = [
-            ...memberOptions,
-            { label: "📷 சான்றிதழ் பதிவேற்றுக", value: "TRIGGER_FILE_UPLOAD" },
-            { label: "✅ சான்றிதழ் தயார் - தொடரவும்", value: "REMOVE_DOC_CONFIRMED" },
-            { label: "🔙 ரேஷன் கார்டு சேவைகள்", value: "ரேஷன் கார்டு" }
+            ...memberOptions
         ];
 
         sess.chatHistory.push({
             sender: 'bot',
             text: `➖ **${reason} காரணமாக உறுப்பினர் நீக்கம்**\n\n` +
-                  (memberOptions.length > 0 ? `2️⃣ **கீழே உள்ள பட்டியலில் நீக்கப்பட வேண்டிய உறுப்பினரைத் தேர்ந்தெடுக்கவும்** (அல்லது வேறு நபரின் பெயரைத் தட்டச்சு செய்யவும்):\n\n` : `2️⃣ **நீக்கப்பட வேண்டிய நபரின் பெயரைத் தட்டச்சு செய்யவும்** (அல்லது சான்றிதழைப் பதிவேற்றவும்):\n\n`) +
-                  `📄 **தேவையான ஆவணம்:** ${docType} பதிவேற்றப்பட வேண்டும்.`,
+                  (memberOptions.length > 0 ? `2️⃣ **கீழே உள்ள பட்டியலில் நீக்கப்பட வேண்டிய உறுப்பினரைத் தேர்ந்தெடுக்கவும்** (அல்லது சான்றிதழைப் பதிவேற்றவும்):\n\n` : `2️⃣ **நீக்கப்பட வேண்டிய நபரின் சான்றிதழைப் பதிவேற்றவும்** (அல்லது பெயரைத் தட்டச்சு செய்யவும்):\n\n`) +
+                  `📄 **தேவையான ஆவணம்:**\n1. ${docType}`,
             actionRequired: 'upload',
-            uploadPrompt: `${docType} பதிவேற்றுக`,
+            uploadPrompt: 'ஆவணத்தைப் பதிவேற்றவும் (Upload Document)',
             options: defaultOptions
         });
         return true;

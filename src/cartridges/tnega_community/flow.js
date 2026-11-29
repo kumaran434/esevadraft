@@ -37,8 +37,7 @@ function advanceFlow(sess, prefixMessage = '') {
             `சாதிச் சான்றிதழ் விண்ணப்பிக்க தேவையான ஆவணங்கள் முதலில் சரிபார்க்கப்பட வேண்டும்.\n\n` +
             `📄 விண்ணப்பதாரரின் பெயர் மற்றும் முகவரி விவரங்களைத் தானாகப் பெற **ஆதார் அட்டை (படம் அல்லது 2-in-1 PDF)** பதிவேற்றவும்:`;
         const options = [
-            { label: "📷 ஆதார் அட்டை பதிவேற்றுக", value: "TRIGGER_FILE_UPLOAD" },
-            { label: "✏️ படிவத்தில் உள்ளிட (Open Form)", value: "TRIGGER_EDIT_MODAL" }
+            { label: "📎 ஆதார் அட்டை பதிவேற்றவும் (Upload Document)", value: "TRIGGER_FILE_UPLOAD" }
         ];
         return { text: welcomeText, options, step: sess.intakeState };
     }
@@ -48,8 +47,7 @@ function advanceFlow(sess, prefixMessage = '') {
         const welcomeText = (prefixMessage ? prefixMessage + '\n\n' : '') +
             `🔄 **ஆதார் முன்பக்கம் பெறப்பட்டது! தந்தை/கணவர் பெயர் மற்றும் முகவரி உள்ள பின்பக்கத்தை (Back Side) பதிவேற்றவும்:**`;
         const options = [
-            { label: "📷 ஆதார் பின்பக்கம் அப்லோட்", value: "TRIGGER_FILE_UPLOAD" },
-            { label: "✏️ படிவத்தில் உள்ளிட (Open Form)", value: "TRIGGER_EDIT_MODAL" }
+            { label: "📎 ஆதார் பின்பக்கம் பதிவேற்றவும் (Upload Document)", value: "TRIGGER_FILE_UPLOAD" }
         ];
         return { text: welcomeText, options, step: sess.intakeState };
     }
@@ -67,8 +65,7 @@ function advanceFlow(sess, prefixMessage = '') {
             `சாதிச் சான்றிதழ் விண்ணப்பத்திற்கு விண்ணப்பதாரரின் நேரடி பாஸ்போர்ட் புகைப்படம் (<50KB) போர்ட்டலில் கட்டாயம் பதிவேற்றப்பட வேண்டும்.\n\n` +
             `தயவுசெய்து நேரடி பாஸ்போர்ட் புகைப்படத்தைப் பதிவேற்றவும் (ஆதார் அட்டையிலிருந்து படம் வெட்டப்பட மாட்டாது):`;
         const options = [
-            { label: "📷 பாஸ்போர்ட் புகைப்படம் பதிவேற்றுக", value: "TRIGGER_FILE_UPLOAD" },
-            { label: "✏️ படிவத்தில் உள்ளிட (Open Form)", value: "TRIGGER_EDIT_MODAL" }
+            { label: "📎 பாஸ்போர்ட் புகைப்படம் பதிவேற்றவும் (Upload Photo)", value: "TRIGGER_FILE_UPLOAD" }
         ];
         return { text: welcomeText, options, step: sess.intakeState };
     }
@@ -86,12 +83,12 @@ function advanceFlow(sess, prefixMessage = '') {
         const welcomeText = (prefixMessage ? prefixMessage + '\n\n' : '') +
             `📜 **குடும்ப சாதிச் சான்றிதழ் (Family Community Certificate) தேவை:**\n\n` +
             `• 👤 **விண்ணப்பதாரர்:** ${p.fullNameTam || p.fullNameEng || 'விண்ணப்பதாரர்'}\n\n` +
-            `⚠️ **முக்கிய அரசு விதி (TNeGA REV-101 Portal Rule):**\n` +
-            `சாதிச் சான்றிதழ் விண்ணப்பிக்க **தந்தை / தாய் / உடன்பிறந்தோரின் சாதிச் சான்றிதழ்** அல்லது விண்ணப்பதாரரின் **பள்ளி மாற்றுச் சான்றிதழ் (School TC)** போர்ட்டலில் கட்டாயம் பதிவேற்றப்பட வேண்டும்.\n\n` +
-            `தயவுசெய்து சான்றிதழைப் பதிவேற்றவும் (புகைப்படம் அல்லது PDF):`;
+            `ஏற்கப்படும் ஆவணங்கள் (ஏதேனும் ஒன்று):\n` +
+            `1. தந்தை / தாய் / உடன்பிறந்தோரின் சாதிச் சான்றிதழ் (Community Certificate)\n` +
+            `2. விண்ணப்பதாரரின் பள்ளி மாற்றுச் சான்றிதழ் (School TC)\n\n` +
+            `கீழே உள்ள பொத்தானைக் கிளிக் செய்து ஆவணத்தைப் பதிவேற்றவும்:`;
         const options = [
-            { label: "📷 குடும்ப சாதிச் சான்று / TC பதிவேற்றுக", value: "TRIGGER_FILE_UPLOAD" },
-            { label: "✏️ படிவத்தில் உள்ளிட (Open Form)", value: "TRIGGER_EDIT_MODAL" }
+            { label: "📎 ஆவணத்தைப் பதிவேற்றவும் (Upload Document)", value: "TRIGGER_FILE_UPLOAD" }
         ];
         return { text: welcomeText, options, step: sess.intakeState };
     }
@@ -244,9 +241,7 @@ function advanceFlow(sess, prefixMessage = '') {
         (chk && chk.summaryTamil ? `${chk.summaryTamil}\n\n` : '') +
         `இப்போது இ-சேவை (TNeGA REV-101) போர்ட்டல் மூலம் விண்ணப்பிக்கத் தொடங்கலாம்!`;
     const options = [
-        { label: "🚀 இ-சேவை போர்ட்டலில் விண்ணப்பிக்கத் தொடங்கு", value: "START_COMMUNITY_APPLY" },
-        { label: "✏️ விவரங்களைச் சரிபார் / திருத்து (Edit Details)", value: "TRIGGER_EDIT_MODAL" },
-        { label: "🔄 புதிய விண்ணப்பம் தொடங்க (Reset)", value: "reset" }
+        { label: "🚀 இ-சேவை போர்ட்டலில் விண்ணப்பி (Submit to Portal)", value: "START_COMMUNITY_APPLY" }
     ];
     return { text: welcomeText, options, step: sess.intakeState, actionRequired: 'open_edit_modal' };
 }

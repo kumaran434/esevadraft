@@ -142,13 +142,21 @@ async function handleAddressAndMobile(ctx, req, res) {
             }
             persistSessions();
 
-            sess.intakeState = 'RESIDENCE_PROOF_TYPE';
+            sess.intakeState = 'RESIDENCE_PROOF_DOC';
             sess.chatHistory.push({
                 sender: 'bot',
                 text: `✅ **ரேஷன் கார்டு மொபைல் எண் உறுதி செய்யப்பட்டது:** +91 ${cleanDigits}\n\n` +
                       `🏠 **படி 5/6: குடும்பத்தின் குடியிருப்புச் சான்று (Residence Proof)**\n\n` +
-                      `உங்கள் குடும்பத்தின் முகவரிச் சான்றாக கீழே உள்ளவற்றில் எந்த ஆவணத்தைப் பதிவேற்ற விரும்புகிறீர்கள்?`,
-                options: RESIDENCE_PROOF_OPTIONS
+                      `ஏற்கப்படும் ஆவணங்கள் (ஏதேனும் ஒன்று):\n` +
+                      `1. எரிவாயு நுகர்வோர் அட்டை (Gas Book)\n` +
+                      `2. சொத்து வரி ரசீது (Property Tax)\n` +
+                      `3. மின் கட்டண ரசீது (EB Bill)\n` +
+                      `4. வாடகை ஒப்பந்தம் (Rental Agreement)\n` +
+                      `5. குடிநீர் வரி ரசீது (Water Tax)\n\n` +
+                      `கீழே உள்ள பொத்தானைக் கிளிக் செய்து ஆவணத்தைப் பதிவேற்றவும் *(AI தானாக ஆவண வகையை அடையாளம் காணும்)*:`,
+                actionRequired: 'upload',
+                uploadPrompt: 'ஆவணத்தைப் பதிவேற்றவும் (Upload Document)',
+                options: []
             });
         } else {
             const hasValidCurrentMob = activeMobile && /^[6-9]\d{9}$/.test(activeMobile);

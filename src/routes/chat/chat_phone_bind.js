@@ -124,10 +124,18 @@ async function handlePhoneBind(ctx, req, res) {
                 { label: "✏️ விவரங்களைச் சரிபார் / திருத்து (Review / Edit Details)", value: "TRIGGER_EDIT_MODAL" }
             ];
         } else if (sess.intakeState === 'MOBILE_NUMBER') {
-            sess.intakeState = 'RESIDENCE_PROOF_TYPE';
+            sess.intakeState = 'RESIDENCE_PROOF_DOC';
             nextMsg = `🏠 **படி 5/6: குடும்பத்தின் குடியிருப்புச் சான்று (Residence Proof)**\n\n` +
-                      `உங்கள் குடும்பத்தின் முகவரிச் சான்றாக கீழே உள்ளவற்றில் எந்த ஆவணத்தைப் பதிவேற்ற விரும்புகிறீர்கள்?`;
-            nextOpts = RESIDENCE_PROOF_OPTIONS;
+                      `ஏற்கப்படும் ஆவணங்கள் (ஏதேனும் ஒன்று):\n` +
+                      `1. எரிவாயு நுகர்வோர் அட்டை (Gas Book)\n` +
+                      `2. சொத்து வரி ரசீது (Property Tax)\n` +
+                      `3. மின் கட்டண ரசீது (EB Bill)\n` +
+                      `4. வாடகை ஒப்பந்தம் (Rental Agreement)\n` +
+                      `5. குடிநீர் வரி ரசீது (Water Tax)\n\n` +
+                      `கீழே உள்ள பொத்தானைக் கிளிக் செய்து ஆவணத்தைப் பதிவேற்றவும்:`;
+            nextAct = 'upload';
+            nextPrompt = 'ஆவணத்தைப் பதிவேற்றவும் (Upload Document)';
+            nextOpts = [];
         } else if (sess.subService === 'INCOME' || (sess.intakeState && sess.intakeState.startsWith('INCOME_'))) {
             const { advanceTnegaIncomeFlow } = require('../../core/fsm/tnega_flow_engine');
             const flowStep = advanceTnegaIncomeFlow(sess);

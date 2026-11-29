@@ -58,10 +58,7 @@ function handleNewRationCardIntake(sess) {
                   `• 📄 **ஆவணங்கள்:** புகைப்படம், ஆதார் அட்டை & குடியிருப்புச் சான்று (Gas Book) அனைத்தும் தயார்! ✅\n` +
                   `\nநேரடியாக TNPDS போர்ட்டலில் விண்ணப்பிக்கலாம்:\n*(வேறு புதிய நபருக்கு விண்ணப்பிக்க, மேலே உள்ள 🧹 துடை (Clear) பொத்தானைப் பயன்படுத்தவும்)*`,
             options: [
-                { label: "🚀 TNPDS போர்ட்டலில் விண்ணப்பி (Submit to Portal)", value: "CONFIRM_SUBMIT" },
-                { label: "👥 மேலும் உறுப்பினர் சேர்க்க (Add Another Member)", value: `${existingCount + 1} உறுப்பினர்கள்` },
-                { label: "✏️ விவரங்களைச் சரிபார் / திருத்து (Review Details)", value: "TRIGGER_EDIT_MODAL" },
-                { label: "➕ புதிய வாடிக்கையாளர் விண்ணப்பம்", value: "START_NEW_CUSTOMER" }
+                { label: "🚀 TNPDS போர்ட்டலில் விண்ணப்பி (Submit to Portal)", value: "CONFIRM_SUBMIT" }
             ]
         });
         return true;
@@ -80,11 +77,8 @@ function handleNewRationCardIntake(sess) {
                   `✅ **குடும்பத் தலைவர் புகைப்படம்${hasResidenceDoc ? ' மற்றும் எரிவாயு புத்தகம் / குடியிருப்புச் சான்று' : ''} ஏற்கெனவே சுயவிவரத்தில் உள்ளன!**\n\n` +
                   `🪪 விடுபட்டுள்ள **குடும்பத் தலைவர் ஆதார் அட்டையை (முன்பக்கம் அல்லது முழு ஆதார் அட்டை)** மட்டும் பதிவேற்றவும்:`,
             actionRequired: 'upload',
-            uploadPrompt: 'ஆதார் அட்டை பதிவேற்றவும்',
-            options: [
-                { label: "📷 ஆதார் அட்டை பதிவேற்றவும்", value: "TRIGGER_FILE_UPLOAD" },
-                { label: "🔙 ரேஷன் கார்டு சேவைகள்", value: "ரேஷன் கார்டு" }
-            ]
+            uploadPrompt: 'ஆதார் அட்டை பதிவேற்றவும் (Upload Document)',
+            options: []
         });
         return true;
     }
@@ -102,13 +96,17 @@ function handleNewRationCardIntake(sess) {
             sender: 'bot',
             text: `🏛️ **புதிய ரேஷன் கார்டு (New Ration Card)**\n\n` +
                   `✅ **குடும்பத் தலைவர் புகைப்படம் மற்றும் ஆதார் அட்டை ஏற்கெனவே சுயவிவரத்தில் உள்ளன!**\n\n` +
-                  `🏠 விடுபட்டுள்ள **குடியிருப்புச் சான்று / எரிவாயு புத்தகம் (Gas Book / Residence Proof)** ஆவணத்தை மட்டும் பதிவேற்றவும்:`,
+                  `🏠 விடுபட்டுள்ள **குடியிருப்புச் சான்றைப் (Residence Proof)** பதிவேற்றவும்:\n\n` +
+                  `ஏற்கப்படும் ஆவணங்கள் (ஏதேனும் ஒன்று):\n` +
+                  `1. எரிவாயு நுகர்வோர் அட்டை (Gas Book)\n` +
+                  `2. சொத்து வரி ரசீது (Property Tax)\n` +
+                  `3. மின் கட்டண ரசீது (EB Bill)\n` +
+                  `4. வாடகை ஒப்பந்தம் (Rental Agreement)\n` +
+                  `5. குடிநீர் வரி ரசீது (Water Tax)\n\n` +
+                  `*(நீங்கள் பதிவேற்றும் ஆவணத்தை AI தானாக அடையாளம் கண்டுகொள்ளும்)*`,
             actionRequired: 'upload',
-            uploadPrompt: 'கேஸ் புக் / குடியிருப்புச் சான்று பதிவேற்றவும்',
-            options: [
-                { label: "📷 கேஸ் புக் / குடியிருப்புச் சான்று பதிவேற்றவும்", value: "TRIGGER_FILE_UPLOAD" },
-                ...RESIDENCE_PROOF_OPTIONS
-            ]
+            uploadPrompt: 'ஆவணத்தைப் பதிவேற்றவும் (Upload Document)',
+            options: []
         });
         return true;
     }
@@ -126,11 +124,8 @@ function handleNewRationCardIntake(sess) {
                   `✅ **${hasAadhaarDoc ? 'ஆதார் அட்டை' : ''}${hasAadhaarDoc && hasResidenceDoc ? ' மற்றும் ' : ''}${hasResidenceDoc ? 'குடியிருப்புச் சான்று (Gas Book)' : ''} ஏற்கெனவே சுயவிவரத்தில் உள்ளன!**\n\n` +
                   `📸 விடுபட்டுள்ள **குடும்பத் தலைவர் பாஸ்போர்ட் புகைப்படத்தை** மட்டும் பதிவேற்றவும்:`,
             actionRequired: 'upload',
-            uploadPrompt: 'குடும்பத் தலைவர் புகைப்படம்',
-            options: [
-                { label: "📷 புகைப்படம் பதிவேற்றவும்", value: "TRIGGER_FILE_UPLOAD" },
-                { label: "🔙 ரேஷன் கார்டு சேவைகள்", value: "ரேஷன் கார்டு" }
-            ]
+            uploadPrompt: 'புகைப்படம் பதிவேற்றவும் (Upload Photo)',
+            options: []
         });
         return true;
     }
