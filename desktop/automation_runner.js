@@ -28,6 +28,20 @@ for (const trackerCand of [
     } catch (_) {}
 }
 
+let wrapChromiumWithHumanBridge = null;
+for (const bridgeCand of [
+    '../src/portal/common/browser_human_bridge',
+    process.resourcesPath ? path.join(process.resourcesPath, 'src', 'portal', 'common', 'browser_human_bridge.js') : ''
+].filter(Boolean)) {
+    try {
+        const mod = require(bridgeCand);
+        if (mod && typeof mod.wrapChromiumWithHumanBridge === 'function') {
+            wrapChromiumWithHumanBridge = mod.wrapChromiumWithHumanBridge;
+            break;
+        }
+    } catch (_) {}
+}
+
 function extractClean10DigitMobile(val) {
     if (!val) return '';
     const base = String(val).trim().split('_')[0];
@@ -897,39 +911,47 @@ async function executeLiveDesktopAutomation(draftData, mainWindow, getActiveModu
         } catch (_) {}
     };
     if (playwrightChromium) {
-        const baseChromium = playwrightChromium;
-        playwrightChromium = new Proxy(baseChromium, {
-            get(target, prop, receiver) {
-                const orig = Reflect.get(target, prop, receiver);
-                if (prop === 'launchPersistentContext' && typeof orig === 'function') {
-                    return async function (...args) {
-                        const ctx = await orig.apply(target, args);
-                        try {
-                            if (ctx && typeof ctx.on === 'function') {
-                                ctx.on('close', notifyBrowserClosedToUi);
-                            }
-                            const b = ctx && typeof ctx.browser === 'function' ? ctx.browser() : null;
-                            if (b && typeof b.on === 'function') {
-                                b.on('disconnected', notifyBrowserClosedToUi);
-                            }
-                        } catch (_) {}
-                        return ctx;
-                    };
+        if (typeof wrapChromiumWithHumanBridge === 'function') {
+            playwrightChromium = wrapChromiumWithHumanBridge(playwrightChromium, {
+                dialogMode: 'automation',
+                onContextClose: notifyBrowserClosedToUi,
+                onBrowserDisconnected: notifyBrowserClosedToUi
+            });
+        } else {
+            const baseChromium = playwrightChromium;
+            playwrightChromium = new Proxy(baseChromium, {
+                get(target, prop, receiver) {
+                    const orig = Reflect.get(target, prop, receiver);
+                    if (prop === 'launchPersistentContext' && typeof orig === 'function') {
+                        return async function (...args) {
+                            const ctx = await orig.apply(target, args);
+                            try {
+                                if (ctx && typeof ctx.on === 'function') {
+                                    ctx.on('close', notifyBrowserClosedToUi);
+                                }
+                                const b = ctx && typeof ctx.browser === 'function' ? ctx.browser() : null;
+                                if (b && typeof b.on === 'function') {
+                                    b.on('disconnected', notifyBrowserClosedToUi);
+                                }
+                            } catch (_) {}
+                            return ctx;
+                        };
+                    }
+                    if (prop === 'launch' && typeof orig === 'function') {
+                        return async function (...args) {
+                            const br = await orig.apply(target, args);
+                            try {
+                                if (br && typeof br.on === 'function') {
+                                    br.on('disconnected', notifyBrowserClosedToUi);
+                                }
+                            } catch (_) {}
+                            return br;
+                        };
+                    }
+                    return typeof orig === 'function' ? orig.bind(target) : orig;
                 }
-                if (prop === 'launch' && typeof orig === 'function') {
-                    return async function (...args) {
-                        const br = await orig.apply(target, args);
-                        try {
-                            if (br && typeof br.on === 'function') {
-                                br.on('disconnected', notifyBrowserClosedToUi);
-                            }
-                        } catch (_) {}
-                        return br;
-                    };
-                }
-                return typeof orig === 'function' ? orig.bind(target) : orig;
-            }
-        });
+            });
+        }
     }
 
     let automationModule = loadAutomationModule();

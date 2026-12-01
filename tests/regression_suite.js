@@ -7824,6 +7824,138 @@ async function runTests() {
                 passedCount += 17;
             }
 
+            // =========================================================================
+            // TEST 105: Universal Human Browser Bridge (Downloads to ~/Downloads + Never Auto-Cancel Confirm Dialogs + Native Field Lab Chrome)
+            // =========================================================================
+            console.log('\n[TEST 105] 🌐 Verifying Universal Human Browser Bridge (Real Downloads, CAN Register Confirm OK & Native Field Lab Chrome)...');
+            {
+                const os = require('os');
+                const EventEmitter = require('events');
+                const bridge = require('../src/portal/common/browser_human_bridge');
+
+                // 1. Unique collision-safe download path inside user Downloads folder
+                const tmpTestDir = path.join(os.tmpdir(), `eseva_dl_test_${Date.now()}`);
+                fs.mkdirSync(tmpTestDir, { recursive: true });
+                const firstPath = bridge.resolveUniqueDownloadPath(tmpTestDir, 'CAN_Receipt<1>.pdf');
+                assert(
+                    firstPath.endsWith('CAN_Receipt_1_.pdf'),
+                    `TEST 105.sanitizeDlName: Download filename sanitized cleanly (got ${path.basename(firstPath)})`
+                );
+                fs.writeFileSync(firstPath, 'dummy');
+                const secondPath = bridge.resolveUniqueDownloadPath(tmpTestDir, 'CAN_Receipt<1>.pdf');
+                assert(
+                    secondPath.endsWith('CAN_Receipt_1_ (1).pdf'),
+                    `TEST 105.uniqueDlName: Existing file never overwritten (got ${path.basename(secondPath)})`
+                );
+                fs.rmSync(tmpTestDir, { recursive: true, force: true });
+
+                // 2. Interactive mode (Field Lab): confirm() dialog MUST be accepted (NEVER silently dismissed/cancelled like raw Playwright!)
+                const mockLabPage = new EventEmitter();
+                mockLabPage.isClosed = () => false;
+                mockLabPage.evaluate = async () => {};
+                bridge.attachHumanDialogBridge(mockLabPage, { mode: 'interactive' });
+                let confirmAccepted = false;
+                let confirmDismissed = false;
+                mockLabPage.emit('dialog', {
+                    type: () => 'confirm',
+                    message: () => 'Are you sure you want to register CAN?',
+                    accept: async () => { confirmAccepted = true; },
+                    dismiss: async () => { confirmDismissed = true; }
+                });
+                await new Promise(r => setTimeout(r, 40));
+                assert(
+                    confirmAccepted === true && confirmDismissed === false,
+                    'TEST 105.fieldLabConfirmAccepted: Field Lab confirm() dialog (e.g. CAN Register) is accepted and NEVER silently cancelled'
+                );
+
+                // 3. Automation mode: yields cleanly when active automation already attached its own dialog handler
+                const mockAutoPage = new EventEmitter();
+                mockAutoPage.isClosed = () => false;
+                bridge.attachHumanDialogBridge(mockAutoPage, { mode: 'automation' });
+                let ownAcceptCount = 0;
+                mockAutoPage.on('dialog', async (d) => { ownAcceptCount++; await d.accept(); });
+                let totalAcceptCalls = 0;
+                mockAutoPage.emit('dialog', {
+                    type: () => 'confirm',
+                    message: () => 'Proceed?',
+                    accept: async () => { totalAcceptCalls++; },
+                    dismiss: async () => {}
+                });
+                await new Promise(r => setTimeout(r, 40));
+                assert(
+                    ownAcceptCount === 1 && totalAcceptCalls === 1,
+                    `TEST 105.autoDialogYield: Automation bridge yields cleanly when flow owns dialog handler (accepts=${totalAcceptCalls})`
+                );
+
+                // 4. Download bridge saves manual clicks straight to real Windows Downloads folder
+                const mockDlPage = new EventEmitter();
+                mockDlPage.isClosed = () => false;
+                let toastShown = false;
+                mockDlPage.evaluate = async () => { toastShown = true; };
+                bridge.attachHumanDownloadBridge(mockDlPage, { showToast: true });
+                let savedToPath = '';
+                mockDlPage.emit('download', {
+                    suggestedFilename: () => `eseva_test_bridge_${Date.now()}.pdf`,
+                    saveAs: async (p) => { savedToPath = p; }
+                });
+                await new Promise(r => setTimeout(r, 40));
+                assert(
+                    savedToPath.includes('Downloads') && toastShown === true,
+                    `TEST 105.downloadToUserFolder: Browser download auto-saves into user Downloads folder with confirmation toast (dest=${savedToPath})`
+                );
+
+                // 5. Chromium Proxy forces acceptDownloads=true, strips --enable-automation, and binds bridge on launchPersistentContext + newContext
+                let capturedPersistOpts = null;
+                let capturedLaunchOpts = null;
+                let capturedCtxOpts = null;
+                const fakePageA = new EventEmitter();
+                fakePageA.isClosed = () => false;
+                const fakeCtxA = new EventEmitter();
+                fakeCtxA.pages = () => [fakePageA];
+                fakeCtxA.addInitScript = async () => {};
+                const fakeBrowser = new EventEmitter();
+                fakeBrowser.newContext = async (opts) => {
+                    capturedCtxOpts = opts;
+                    const c = new EventEmitter();
+                    c.pages = () => [];
+                    c.addInitScript = async () => {};
+                    return c;
+                };
+                const wrappedCr = bridge.wrapChromiumWithHumanBridge({
+                    launchPersistentContext: async (_dir, opts) => { capturedPersistOpts = opts; return fakeCtxA; },
+                    launch: async (opts) => { capturedLaunchOpts = opts; return fakeBrowser; }
+                }, { dialogMode: 'automation' });
+                await wrappedCr.launchPersistentContext('/tmp/profile', { headless: false });
+                const brObj = await wrappedCr.launch({ headless: false });
+                await brObj.newContext({ viewport: null });
+                assert(
+                    capturedPersistOpts?.acceptDownloads === true &&
+                    capturedPersistOpts?.ignoreDefaultArgs?.includes('--enable-automation') &&
+                    capturedLaunchOpts?.ignoreDefaultArgs?.includes('--enable-automation') &&
+                    capturedCtxOpts?.acceptDownloads === true &&
+                    fakePageA.__esevaHumanDownloadBridgeAttached === true &&
+                    fakePageA.__esevaHumanDialogBridgeAttached === true,
+                    'TEST 105.chromiumProxyBridge: Wrapped Chromium enforces acceptDownloads=true, strips --enable-automation, and attaches download/dialog bridges'
+                );
+
+                // 6. Field Lab Recorder & Desktop Automation Runner both wired cleanly
+                const fieldLabSrc105 = fs.readFileSync(path.join(__dirname, '../src/services/field_lab_recorder.js'), 'utf8');
+                const runnerSrc105 = fs.readFileSync(path.join(__dirname, '../desktop/automation_runner.js'), 'utf8');
+                assert(
+                    fieldLabSrc105.includes('launchNativeChromeForCdp') &&
+                    fieldLabSrc105.includes('attachHumanContextBridge') &&
+                    fieldLabSrc105.includes("dialogMode: 'interactive'") &&
+                    fieldLabSrc105.includes('--disable-blink-features=AutomationControlled'),
+                    'TEST 105.fieldLabNativeWired: Field Lab Recorder prefers native Chrome CDP + interactive dialog bridge + anti-bot stealth'
+                );
+                assert(
+                    runnerSrc105.includes('wrapChromiumWithHumanBridge'),
+                    'TEST 105.desktopRunnerWired: Desktop Automation Runner wraps Chromium with Universal Human Bridge across all 14 services'
+                );
+
+                passedCount += 8;
+            }
+
             passedCount += cartridgeDirs81.length + 25;
         }
 

@@ -16,6 +16,11 @@ const path = require('path');
 const https = require('https');
 const http = require('http');
 const { getFirestoreInstance, isFirestoreAvailable } = require('./db/firestore_client');
+const {
+    launchNativeChromeForCdp,
+    attachHumanContextBridge,
+    ensurePersistentLaunchOptions
+} = require('../portal/common/browser_human_bridge');
 
 const LAB_CLOUD_COLLECTION = 'field_lab_blueprints';
 const DEFAULT_CLOUD_SYNC_ENDPOINT = process.env.ESEVA_CLOUD_SYNC_URL || 'https://esevadraft.in/api/lab/cloud-sync';
@@ -169,6 +174,8 @@ const labState = {
     portalUrl: '',
     operatorLabel: '',
     startedAt: null,
+    browser: null,
+    isNativeCdp: false,
     context: null,
     page: null,
     steps: [],
@@ -344,26 +351,56 @@ async function startFieldLabRecording({ portalUrl, portalName = '', serviceName 
         '--start-maximized',
         '--no-first-run',
         '--no-default-browser-check',
+        '--disable-blink-features=AutomationControlled',
         '--remote-debugging-port=9225'
     ];
 
-    let context;
-    try {
-        context = await activeChromium.launchPersistentContext(profileDir, {
+    let browser = null;
+    let context = null;
+    let isNativeCdp = false;
+
+    // 1. Prefer REAL native Chrome via CDP on port 9225 (100% native Chrome Downloads, PDF viewer,
+    //    Print, zero --enable-automation banner, navigator.webdriver=false)
+    const nativeLaunch = await launchNativeChromeForCdp({
+        chromium: activeChromium,
+        port: 9225,
+        userDataDir: profileDir,
+        startUrl: cleanUrl
+    }).catch(() => null);
+
+    if (nativeLaunch && nativeLaunch.context) {
+        browser = nativeLaunch.browser;
+        context = nativeLaunch.context;
+        isNativeCdp = true;
+    } else {
+        // 2. Clean fallback to Playwright persistent context WITH acceptDownloads + stealth flags
+        const persistentOpts = ensurePersistentLaunchOptions({
             headless: false,
             channel: 'chrome',
             viewport: null,
             args: launchArgs
         });
-    } catch (_) {
-        context = await activeChromium.launchPersistentContext(profileDir, {
-            headless: false,
-            viewport: null,
-            args: launchArgs
-        });
+        try {
+            context = await activeChromium.launchPersistentContext(profileDir, persistentOpts);
+        } catch (_) {
+            const fallbackOpts = { ...persistentOpts };
+            delete fallbackOpts.channel;
+            context = await activeChromium.launchPersistentContext(profileDir, fallbackOpts);
+        }
     }
 
-    const page = context.pages()[0] || (await context.newPage());
+    // Attach Universal Human Bridge:
+    // - Interactive OK/Cancel dialog handling (NEVER silently cancels portal confirm() popups like CAN Register!)
+    // - Real Downloads saver to Windows ~/Downloads when running Playwright-managed fallback context
+    // - Anti-bot navigator.webdriver stealth mask
+    attachHumanContextBridge(context, {
+        dialogMode: 'interactive',
+        enableDownloadSaver: !isNativeCdp,
+        stealth: true
+    });
+
+    const openPages = context.pages().filter(p => !p.isClosed());
+    const page = openPages.find(p => p.url() && p.url() !== 'about:blank') || openPages[0] || (await context.newPage());
 
     labState.isRecording = true;
     labState.sessionId = `bp_${Date.now()}`;
@@ -372,6 +409,8 @@ async function startFieldLabRecording({ portalUrl, portalName = '', serviceName 
     labState.portalUrl = cleanUrl;
     labState.operatorLabel = scrubPiiText(operatorLabel || 'Operator Lab').slice(0, 60);
     labState.startedAt = new Date().toISOString();
+    labState.browser = browser;
+    labState.isNativeCdp = isNativeCdp;
     labState.context = context;
     labState.page = page;
     labState.steps = [];
@@ -384,17 +423,26 @@ async function startFieldLabRecording({ portalUrl, portalName = '', serviceName 
         await attachLabPageListeners(newPage);
     });
 
-    context.on('close', () => {
+    const handleSessionClosed = () => {
         if (labState.isRecording) {
             finalizeAndSaveBlueprint().catch(() => {});
         }
         labState.isRecording = false;
+        labState.browser = null;
+        labState.isNativeCdp = false;
         labState.context = null;
         labState.page = null;
-    });
+    };
+
+    context.on('close', handleSessionClosed);
+    if (browser && typeof browser.on === 'function') {
+        browser.on('disconnected', handleSessionClosed);
+    }
 
     await attachLabPageListeners(page);
-    await page.goto(cleanUrl, { waitUntil: 'domcontentloaded', timeout: 45000 }).catch(() => {});
+    if (!isNativeCdp || !page.url() || page.url() === 'about:blank') {
+        await page.goto(cleanUrl, { waitUntil: 'domcontentloaded', timeout: 45000 }).catch(() => {});
+    }
 
     return {
         success: true,
@@ -698,10 +746,16 @@ async function stopFieldLabRecording() {
 
     labState.isRecording = false;
     const saved = await finalizeAndSaveBlueprint();
+    const browserRef = labState.browser;
+    const isNativeRef = labState.isNativeCdp;
     const ctxRef = labState.context;
+    labState.browser = null;
+    labState.isNativeCdp = false;
     labState.context = null;
     labState.page = null;
-    if (ctxRef) {
+    if (isNativeRef && browserRef) {
+        await browserRef.close().catch(() => {});
+    } else if (ctxRef) {
         await ctxRef.close().catch(() => {});
     }
 
