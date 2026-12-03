@@ -141,7 +141,38 @@ async function syncAllToDesktop() {
         }
     }
     // Zero Pollution Invariant (Golden Rule 4): NEVER overwrite or inject dummy drafts into user desktop profile!
-    console.log('  ✅ Core engine files, src/, data/, and public/ synced to Desktop App directories.');
+    // Sync Desktop App brand icon (eD monogram .ico / .png) and refresh existing Windows shortcut icons
+    const buildIconIco = path.join(ROOT_DIR, 'desktop', 'build', 'icon.ico');
+    const buildIconPng = path.join(ROOT_DIR, 'desktop', 'build', 'icon.png');
+    for (const dest of destinations) {
+        if (!fs.existsSync(dest)) continue;
+        try { if (fs.existsSync(buildIconIco)) fs.copyFileSync(buildIconIco, path.join(dest, 'icon.ico')); } catch (_) {}
+        try { if (fs.existsSync(buildIconPng)) fs.copyFileSync(buildIconPng, path.join(dest, 'icon.png')); } catch (_) {}
+    }
+    const installedIconIco = path.join(PROGRAM_RESOURCES_DIR, 'icon.ico');
+    if (process.platform === 'win32' && fs.existsSync(installedIconIco)) {
+        try {
+            const { execFileSync } = require('child_process');
+            const psRefreshShortcuts = `
+                $iconPath = '${installedIconIco.replace(/'/g, "''")}';
+                $ws = New-Object -ComObject WScript.Shell;
+                $candidates = @(
+                    (Join-Path ([Environment]::GetFolderPath('Desktop')) 'eSevaDraft Desktop.lnk'),
+                    (Join-Path ([Environment]::GetFolderPath('Programs')) 'eSevaDraft Desktop.lnk'),
+                    (Join-Path ([Environment]::GetFolderPath('Programs')) 'eSevaDraft Desktop\\eSevaDraft Desktop.lnk')
+                );
+                foreach ($lnk in $candidates) {
+                    if (Test-Path $lnk) {
+                        $sc = $ws.CreateShortcut($lnk);
+                        $sc.IconLocation = "$iconPath,0";
+                        $sc.Save();
+                    }
+                }
+            `;
+            execFileSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', psRefreshShortcuts], { stdio: 'ignore', timeout: 8000 });
+        } catch (_) {}
+    }
+    console.log('  ✅ Core engine files, src/, data/, public/, and eD app icons synced to Desktop App directories.');
 
     // 2. Compile bytecode whenever source files change or .jsc binaries are missing
     const mainJs = path.join(ROOT_DIR, 'desktop', 'main.js');

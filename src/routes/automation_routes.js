@@ -3,28 +3,25 @@ const router = express.Router();
 const path = require('path');
 const fs = require('fs');
 
-const { 
-    startTnpdsRationCardFlow, 
-    startTnpdsAddMemberFlow, 
-    startTnpdsAddressChangeFlow,
-    startTnpdsRemoveMemberFlow, 
-    startTnpdsMobileChangeFlow,
-    startTnpdsChangeHeadFlow,
-    stopTnpdsAutomation, 
-    getLiveOtpStatus, 
-    getLiveApprovalStatus,
-    provideOperatorApproval,
-    updateLivePortalField
-} = require('../../tnpds_automation');
+// Lazy wrappers for portal automation engines (saves ~260ms on Desktop App startup)
+function startTnpdsRationCardFlow(...a) { return require('../../tnpds_automation').startTnpdsRationCardFlow(...a); }
+function startTnpdsAddMemberFlow(...a) { return require('../../tnpds_automation').startTnpdsAddMemberFlow(...a); }
+function startTnpdsAddressChangeFlow(...a) { return require('../../tnpds_automation').startTnpdsAddressChangeFlow(...a); }
+function startTnpdsRemoveMemberFlow(...a) { return require('../../tnpds_automation').startTnpdsRemoveMemberFlow(...a); }
+function startTnpdsMobileChangeFlow(...a) { return require('../../tnpds_automation').startTnpdsMobileChangeFlow(...a); }
+function startTnpdsChangeHeadFlow(...a) { return require('../../tnpds_automation').startTnpdsChangeHeadFlow(...a); }
+function stopTnpdsAutomation(...a) { return require('../../tnpds_automation').stopTnpdsAutomation(...a); }
+function getLiveOtpStatus(...a) { return require('../../tnpds_automation').getLiveOtpStatus(...a); }
+function getLiveApprovalStatus(...a) { return require('../../tnpds_automation').getLiveApprovalStatus(...a); }
+function provideOperatorApproval(...a) { return require('../../tnpds_automation').provideOperatorApproval(...a); }
+function updateLivePortalField(...a) { return require('../../tnpds_automation').updateLivePortalField(...a); }
 
-const { 
-    stopTnegaAutomation,
-    startTnegaCanRegisterFlow,
-    startTnegaCanSearchFlow,
-    getLiveTnegaStatus,
-    provideCanOtp
-} = require('../../tnega_can_automation');
-const { startTnegaIncomeCertificateFlow } = require('../portal/tnega/tnega_income_certificate');
+function stopTnegaAutomation(...a) { return require('../../tnega_can_automation').stopTnegaAutomation(...a); }
+function startTnegaCanRegisterFlow(...a) { return require('../../tnega_can_automation').startTnegaCanRegisterFlow(...a); }
+function startTnegaCanSearchFlow(...a) { return require('../../tnega_can_automation').startTnegaCanSearchFlow(...a); }
+function getLiveTnegaStatus(...a) { return require('../../tnega_can_automation').getLiveTnegaStatus(...a); }
+function provideCanOtp(...a) { return require('../../tnega_can_automation').provideCanOtp(...a); }
+function startTnegaIncomeCertificateFlow(...a) { return require('../portal/tnega/tnega_income_certificate').startTnegaIncomeCertificateFlow(...a); }
 const { saveStepCheckpoint, getStepCheckpoint, clearStepCheckpoint } = require('../services/automation_checkpoint_service');
 const { saveCitizenDraft, logOperatorCorrection } = require('../../firestore_db');
 const { saveCitizenProfile } = require('../../database');

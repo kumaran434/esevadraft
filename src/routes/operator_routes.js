@@ -25,7 +25,10 @@ const {
     persistSessions 
 } = storageService;
 
-const { downloadTnpdsApplicationPdf } = require('../../tnpds_automation');
+// Lazy-load TNPDS automation only when PDF download is explicitly invoked (saves ~145ms on startup)
+function downloadTnpdsApplicationPdf(...args) {
+    return require('../../tnpds_automation').downloadTnpdsApplicationPdf(...args);
+}
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');

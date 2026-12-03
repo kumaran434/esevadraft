@@ -18,21 +18,44 @@
         }
     }
 
+    let _pdfJsLoadPromise = null;
     async function ensurePdfJsReady() {
         if (!window.pdfjsLib) {
-            await new Promise((resolve, reject) => {
-                const existing = Array.from(document.scripts || []).find(s => /vendor\/pdf\.min\.js/i.test(s.src || ''));
-                if (existing && window.pdfjsLib) return resolve();
-                const sc = document.createElement('script');
-                sc.src = '/vendor/pdf.min.js';
-                sc.onload = resolve;
-                sc.onerror = () => reject(new Error('PDF.js நூலகத்தை ஏற்ற முடியவில்லை.'));
-                document.head.appendChild(sc);
-            });
+            if (!_pdfJsLoadPromise) {
+                _pdfJsLoadPromise = new Promise((resolve, reject) => {
+                    const existing = Array.from(document.scripts || []).find(s => /vendor\/pdf\.min\.js/i.test(s.src || ''));
+                    if (existing && window.pdfjsLib) return resolve();
+                    const sc = document.createElement('script');
+                    sc.src = '/vendor/pdf.min.js';
+                    sc.onload = resolve;
+                    sc.onerror = () => { _pdfJsLoadPromise = null; reject(new Error('PDF.js நூலகத்தை ஏற்ற முடியவில்லை.')); };
+                    document.head.appendChild(sc);
+                });
+            }
+            await _pdfJsLoadPromise;
         }
         ensurePdfJsWorker();
         if (!window.pdfjsLib) throw new Error('PDF.js தயாராகவில்லை.');
         return window.pdfjsLib;
+    }
+
+    let _pdfLibLoadPromise = null;
+    async function ensurePdfLibReady() {
+        if (!window.PDFLib) {
+            if (!_pdfLibLoadPromise) {
+                _pdfLibLoadPromise = new Promise((resolve, reject) => {
+                    const existing = Array.from(document.scripts || []).find(s => /vendor\/pdf-lib\.min\.js/i.test(s.src || ''));
+                    if (existing && window.PDFLib) return resolve();
+                    const sc = document.createElement('script');
+                    sc.src = '/vendor/pdf-lib.min.js';
+                    sc.onload = resolve;
+                    sc.onerror = () => { _pdfLibLoadPromise = null; reject(new Error('PDF-Lib நூலகத்தை ஏற்ற முடியவில்லை.')); };
+                    document.head.appendChild(sc);
+                });
+            }
+            await _pdfLibLoadPromise;
+        }
+        return window.PDFLib || null;
     }
 
     function inspectBinaryDocBytes(uint8, file) {
@@ -85,6 +108,7 @@
                 return await tryOpen(pdfBytes, { disableWorker: true, isEvalSupported: false });
             } catch (secondErr) {
                 // Attempt pdf-lib structural normalization for slightly malformed/xref PDFs
+                try { await ensurePdfLibReady(); } catch (_) {}
                 if (window.PDFLib && window.PDFLib.PDFDocument) {
                     try {
                         const repairedDoc = await window.PDFLib.PDFDocument.load(pdfBytes, { ignoreEncryption: true });
@@ -260,6 +284,7 @@
 
         try {
             const arrayBuf = await file.arrayBuffer();
+            try { await ensurePdfJsReady(); } catch (_) {}
             if (window.pdfjsLib) {
                 const pdf = await window.pdfjsLib.getDocument({ data: new Uint8Array(arrayBuf) }).promise;
                 tool1State.totalPages = pdf.numPages;
@@ -369,7 +394,7 @@
     };
 
     async function renderAllPdfPagesToDataUrls(file, scale = 1.45, statusCallback) {
-        ensurePdfJsWorker();
+        await ensurePdfJsReady();
         if (!window.pdfjsLib) {
             throw new Error('PDF.js தயாராகவில்லை.');
         }
@@ -1287,6 +1312,7 @@
         if (statusEl) statusEl.innerText = '⏳ PDF பக்கங்கள் JPG படங்களாக மாற்றப்படுகின்றன...';
 
         try {
+            await ensurePdfJsReady();
             const arrayBuf = await file.arrayBuffer();
             const pdf = await window.pdfjsLib.getDocument({ data: new Uint8Array(arrayBuf) }).promise;
             const baseName = file.name.replace(/\.pdf$/i, '');

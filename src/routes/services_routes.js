@@ -135,8 +135,8 @@ router.get('/api/admin/stats', (req, res) => {
     });
 });
 
-// 7. GET /api/download/desktop-app
-router.get('/api/download/desktop-app', (req, res) => {
+// 7. GET /api/download/desktop-app (and clean /download/desktop-app alias)
+router.get(['/api/download/desktop-app', '/download/desktop-app'], (req, res) => {
     const distDir = path.join(__dirname, '..', '..', 'desktop', 'dist');
     if (fs.existsSync(distDir)) {
         const files = fs.readdirSync(distDir).filter(f => f.endsWith('.exe') && !f.toLowerCase().includes('elevate') && !f.toLowerCase().includes('uninstall'));
@@ -156,15 +156,15 @@ router.get('/api/download/desktop-app', (req, res) => {
             return res.download(path.join(distDir, latestExe), latestExe);
         }
     }
-    let latestVer = '1.1.60';
-    try { latestVer = require('../../package.json').version || '1.1.60'; } catch (_) {}
+    let latestVer = '1.1.61';
+    try { latestVer = require('../../package.json').version || '1.1.61'; } catch (_) {}
     return res.redirect(`https://github.com/kumaran434/esevadraft/releases/download/v${latestVer}/eSevaDraft-Desktop-Setup-${latestVer}.exe`);
 });
 
 // 8. GET /api/download/version - Returns latest available desktop application version info
 router.get('/api/download/version', (req, res) => {
-    let latestVer = '1.1.60';
-    try { latestVer = require('../../package.json').version || '1.1.60'; } catch (_) {}
+    let latestVer = '1.1.61';
+    try { latestVer = require('../../package.json').version || '1.1.61'; } catch (_) {}
     res.json({
         success: true,
         latestVersion: latestVer,

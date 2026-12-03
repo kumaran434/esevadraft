@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>eSevaDraft Desktop — தமிழ்நாடு அரசு இ-சேவை AI ஆட்டோமேஷன் மென்பொருள்</title>
+    <meta name="description" content="தமிழ்நாடு இ-சேவை மையங்களுக்கான பிரத்யேக Windows டெஸ்க்டாப் மென்பொருள். TNPDS குடும்ப அட்டை & TNeGA வருவாய்த் துறை சான்றிதழ்களுக்கு AI ஆவணப் படிப்பு மற்றும் 1-கிளிக் போர்ட்டல் ஆட்டோமேஷன்.">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <link rel="stylesheet" href="/vendor/fonts/fonts.css">
+    <link rel="stylesheet" href="/vendor/fontawesome/css/all.min.css">
+    <link rel="stylesheet" href="/css/landing.css">
+</head>
+<body>
+    <!-- Top Navigation -->
+    <header class="site-nav">
+        <div class="container nav-inner">
+            <a href="/" class="brand-link" aria-label="eSevaDraft Home">
+                <span class="brand-logo-mark" aria-hidden="true">
+                    <img src="/favicon.svg" alt="" width="38" height="38" style="width:100%;height:100%;display:block;">
+                </span>
+                <span class="brand-text-wrap">
+                    <span class="brand-title-row">
+                        <span class="brand-name">eSeva<span class="accent">Draft</span></span>
+                        <span class="version-pill js-version-badge">v1.1.61</span>
+                    </span>
+                    <span class="brand-sub">தமிழ்நாடு அரசு சேவைகள் AI • Desktop Suite</span>
+                </span>
+            </a>
+
+            <nav class="nav-links" aria-label="Main Navigation">
+                <a href="#features">சிறப்பம்சங்கள்</a>
+                <a href="#services">அரசு சேவைகள்</a>
+                <a href="#install">நிறுவும் முறை</a>
+            </nav>
+
+            <a href="/download/desktop-app" class="nav-cta-btn js-download-trigger">
+                <i class="fa-brands fa-windows"></i>
+                <span>Windows பதிவிறக்கம்</span>
+            </a>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <main>
+        <section class="hero">
+            <div class="container hero-grid">
+                <div>
+                    <div class="hero-badge">
+                        <span class="pulse-dot"></span>
+                        <span>தமிழ்நாடு இ-சேவை மையங்களுக்கான Windows டெஸ்க்டாப் ஆப்</span>
+                    </div>
+
+                    <h1>
+                        அரசு போர்ட்டல் விண்ணப்பங்கள் — இனி
+                        <span class="highlight">1-கிளிக் AI ஆட்டோமேஷனில்</span>
+                    </h1>
+
+                    <p class="hero-lead">
+                        ஆதார், குடும்ப அட்டை போன்ற ஆவணங்களைப் பதிவேற்றினால் போதும் —
+                        <strong>eSevaDraft Desktop</strong> தானாக விவரங்களைப் படித்து,
+                        அரசு அளவிற்கு (&lt;100KB / &lt;200KB) கம்ப்ரஸ் செய்து,
+                        TNPDS &amp; TNeGA போர்ட்டல்களில் தமிழ் &amp; ஆங்கிலத்தில் துல்லியமாக நிரப்பித் தரும்.
+                    </p>
+
+                    <div class="hero-actions">
+                        <a href="/download/desktop-app" id="heroDownloadBtn" class="btn-download-primary js-download-trigger">
+                            <i class="fa-brands fa-windows"></i>
+                            <span class="btn-download-meta">
+                                <span class="btn-download-title">Windows-க்கு பதிவிறக்கம் செய்க</span>
+                                <span class="btn-download-sub">eSevaDraft Desktop Setup (<span class="js-version-text">v1.1.61</span>) • 64-bit .exe</span>
+                            </span>
+                        </a>
+
+                        <a href="#install" class="btn-secondary-ghost">
+                            <i class="fa-solid fa-circle-play"></i>
+                            <span>நிறுவும் முறை (3 படிகள்)</span>
+                        </a>
+                    </div>
+
+                    <div class="hero-specs">
+                        <span><i class="fa-solid fa-check-circle"></i> Windows 10 &amp; 11 (64-bit)</span>
+                        <span><i class="fa-solid fa-rotate"></i> தானியங்கி அப்டேட் (Auto-Update)</span>
+                        <span><i class="fa-solid fa-shield-halved"></i> லாகின் &amp; ஆட்டோமேஷன் Desktop App-ல் மட்டுமே</span>
+                    </div>
+                </div>
+
+                <!-- Visual Workflow Preview Card -->
+                <div class="preview-window" aria-label="eSevaDraft Desktop AI Workflow Preview">
+                    <div class="preview-titlebar">
+                        <div class="preview-dots">
+                            <span class="dot-r"></span>
+                            <span class="dot-y"></span>
+                            <span class="dot-g"></span>
+                        </div>
+                        <div class="preview-title">
+                            <i class="fa-solid fa-desktop" style="color:#34d399;"></i>
+                            <span>eSevaDraft Desktop Engine</span>
+                        </div>
+                    </div>
+                    <div class="preview-body">
+                        <div class="workflow-step-card">
+                            <div class="wf-icon emerald"><i class="fa-solid fa-id-card"></i></div>
+                            <div class="wf-content">
+                                <h4>1. AI ஆவணப் பகுப்பாய்வு (Smart OCR)</h4>
+                                <p>ஆதார் / ஸ்மார்ட் கார்டு படத்திலிருந்து பெயர், முகவரி, பிறந்த தேதி, தாலுகா &amp; கிராமம் தானாகப் பிரித்தெடுக்கப்படும்.</p>
+                            </div>
+                        </div>
+
+                        <div class="workflow-step-card">
+                            <div class="wf-icon blue"><i class="fa-solid fa-file-zipper"></i></div>
+                            <div class="wf-content">
+                                <h4>2. தானியங்கி ஃபைல் கம்ப்ரஷன் &amp; 2-in-1 PDF</h4>
+                                <p>போர்ட்டல் விதிகளின்படி போட்டோ &lt;100KB, PDF &lt;200KB மற்றும் முன்-பின் பக்க இணைப்பு தானாக தயாராகும்.</p>
+                            </div>
+                        </div>
+
+                        <div class="workflow-step-card active-gate">
+                            <div class="wf-icon amber"><i class="fa-solid fa-bolt"></i></div>
+                            <div class="wf-content">
+                                <h4>3. நேரடி Chrome போர்ட்டல் நிரப்புதல்</h4>
+                                <p>தமிழ் + ஆங்கிலம் இருமொழித் தட்டச்சு, Dropdown தேர்வு &amp; ஆவணப் பதிவேற்றம் அனைத்தும் நேரடியாக Chrome-ல் நடக்கும்.</p>
+                            </div>
+                        </div>
+
+                        <div class="preview-footer-pill">
+                            <i class="fa-solid fa-user-shield"></i>
+                            <span>Pre-Submit Gate: ஆப்ரேட்டர் முழுமையாகச் சரிபார்த்த பின்பே இறுதி சமர்ப்பிப்பு!</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Clarity Strip -->
+        <div class="desktop-clarity-strip">
+            <div class="container clarity-inner">
+                <i class="fa-solid fa-circle-info"></i>
+                <span>குறிப்பு: அரசு போர்ட்டல் நேரடி ஆட்டோமேஷன் பாதுகாப்பாக இயங்க, வெப்சைட்டில் லாகின் தேவையில்லை — கீழே உள்ள Desktop App-ஐ டவுன்லோட் செய்து அதிலேயே லாகின் செய்து பயன்படுத்துங்கள்.</span>
+            </div>
+        </div>
+
+        <!-- Core Features -->
+        <section id="features" class="section">
+            <div class="container">
+                <div class="section-header">
+                    <span class="section-kicker">ஏன் eSevaDraft Desktop?</span>
+                    <h2>இ-சேவை மைய ஆப்ரேட்டரின் நேரத்தை 80% மிச்சப்படுத்தும் AI கருவி</h2>
+                    <p>ஒவ்வொரு வாடிக்கையாளருக்கும் மீண்டும் மீண்டும் தட்டச்சு செய்யும் சிரமம் மற்றும் ஃபைல் சைஸ் பிழைகளுக்கு நிரந்தரத் தீர்வு.</p>
+                </div>
+
+                <div class="features-grid">
+                    <article class="feature-card">
+                        <div class="feature-icon green"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
+                        <h3>AI ஆவணப் படிப்பு</h3>
+                        <p>ஆதார், குடும்ப அட்டை, TC ஆகியவற்றைப் பதிவேற்றிய நொடியில் விவரங்கள் அனைத்தும் தானாக நிரம்பும்.</p>
+                    </article>
+
+                    <article class="feature-card">
+                        <div class="feature-icon blue"><i class="fa-solid fa-compress"></i></div>
+                        <h3>தானியங்கி கம்ப்ரஷன்</h3>
+                        <p>அரசு போர்ட்டல் வரம்பிற்கு ஏற்ப (&lt;100KB / &lt;200KB) தெளிவான JPEG &amp; PDF-ஆக தானாக மாற்றித் தரும்.</p>
+                    </article>
+
+                    <article class="feature-card">
+                        <div class="feature-icon amber"><i class="fa-solid fa-language"></i></div>
+                        <h3>துல்லிய இருமொழி தட்டச்சு</h3>
+                        <p>போர்ட்டலின் ஒலிபெயர்ப்பு பிழைகளின்றி, சரியான தமிழ் மற்றும் ஆங்கில எழுத்துக்களுடன் நேரடியாகப் படிவத்தை நிரப்பும்.</p>
+                    </article>
+
+                    <article class="feature-card">
+                        <div class="feature-icon slate"><i class="fa-solid fa-user-check"></i></div>
+                        <h3>ஆப்ரேட்டர் முழு கட்டுப்பாடு</h3>
+                        <p>இறுதி Submit பொத்தானுக்கு முன்பே பாதுகாப்பாக நிற்கும் — நீங்கள் முழு விவரத்தையும் சரிபார்த்து சமர்ப்பிக்கலாம்.</p>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <!-- Supported Services -->
+        <section id="services" class="section section-alt">
+            <div class="container">
+                <div class="section-header">
+                    <span class="section-kicker">ஆதரிக்கப்படும் அரசு சேவைகள்</span>
+                    <h2>TNPDS &amp; TNeGA — 14 முக்கிய தமிழ்நாடு அரசு சேவைகள் தயார் நிலையில்</h2>
+                    <p>புதிய சேவைகள் மற்றும் போர்ட்டல் மாற்றங்கள் Desktop App-ல் தானாகவே (Auto-Update) புதுப்பிக்கப்படும்.</p>
+                </div>
+
+                <div class="services-grid">
+                    <!-- TNPDS -->
+                    <div class="service-group-card">
+                        <div class="service-group-head">
+                            <div class="service-group-badge tnpds"><i class="fa-solid fa-wheat-awn"></i></div>
+                            <div>
+                                <h3>TNPDS குடும்ப அட்டை சேவைகள்</h3>
+                                <span>தமிழ்நாடு உணவுப் பொருள் வழங்கல் துறை (tnpds.gov.in)</span>
+                            </div>
+                        </div>
+                        <ul class="service-list">
+                            <li class="service-item">
+                                <i class="fa-solid fa-circle-check"></i>
+                                <div>புதிய குடும்ப அட்டை<small>New Smart Ration Card</small></div>
+                            </li>
+                            <li class="service-item">
+                                <i class="fa-solid fa-circle-check"></i>
+                                <div>உறுப்பினர் சேர்த்தல்<small>Add Family Member</small></div>
+                            </li>
+                            <li class="service-item">
+                                <i class="fa-solid fa-circle-check"></i>
+                                <div>உறுப்பினர் நீக்கம்<small>Remove Family Member</small></div>
+                            </li>
+                            <li class="service-item">
+                                <i class="fa-solid fa-circle-check"></i>
+                                <div>முகவரி மாற்றம்<small>Address Change</small></div>
+                            </li>
+                            <li class="service-item">
+                                <i class="fa-solid fa-circle-check"></i>
+                                <div>குடும்பத் தலைவர் மாற்றம்<small>Change Family Head</small></div>
+                            </li>
+                            <li class="service-item">
+                                <i class="fa-solid fa-circle-check"></i>
+                                <div>மொபைல் எண் மாற்றம்<small>Update Mobile Number</small></div>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <!-- TNeGA -->
+                    <div class="service-group-card">
+                        <div class="service-group-head">
+                            <div class="service-group-badge tnega"><i class="fa-solid fa-landmark"></i></div>
+                            <div>
+                                <h3>TNeGA / தமிழ்நாடு இ-சேவை</h3>
+                                <span>வருவாய்த் துறை சான்றிதழ்கள் (tnedistrict / esevai)</span>
+                            </div>
+                        </div>
+                        <ul class="service-list">
+                            <li class="service-item">
+                                <i class="fa-solid fa-circle-check"></i>
+                                <div>CAN எண் பதிவு<small>CAN Number Registration</small></div>
+                            </li>
+                            <li class="service-item">
+                                <i class="fa-solid fa-circle-check"></i>
+                                <div>வருமானச் சான்றிதழ்<small>Income Certificate • REV-103</small></div>
+                            </li>
+                            <li class="service-item">
+                                <i class="fa-solid fa-circle-check"></i>
+                                <div>சாதிச் சான்றிதழ்<small>Community Certificate • REV-101</small></div>
+                            </li>
+                            <li class="service-item">
+                                <i class="fa-solid fa-circle-check"></i>
+                                <div>இருப்பிடச் சான்றிதழ்<small>Nativity / Residence • REV-102</small></div>
+                            </li>
+                            <li class="service-item">
+                                <i class="fa-solid fa-circle-check"></i>
+                                <div>முதல் பட்டதாரி சான்றிதழ்<small>First Graduate • REV-104</small></div>
+                            </li>
+                            <li class="service-item">
+                                <i class="fa-solid fa-circle-check"></i>
+                                <div>OBC சான்றிதழ்<small>OBC Certificate • REV-115</small></div>
+                            </li>
+                            <li class="service-item">
+                                <i class="fa-solid fa-circle-check"></i>
+                                <div>வாரிசு சான்றிதழ்<small>Legal Heir • REV-114</small></div>
+                            </li>
+                            <li class="service-item">
+                                <i class="fa-solid fa-circle-check"></i>
+                                <div>விதவை சான்றிதழ்<small>Widow Certificate • REV-108</small></div>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3 Steps Installation Guide -->
+        <section id="install" class="section">
+            <div class="container">
+                <div class="section-header">
+                    <span class="section-kicker">தொடங்கும் முறை</span>
+                    <h2>3 எளிய படிகளில் eSevaDraft-ஐத் தொடங்குங்கள்</h2>
+                    <p>சிக்கலான அமைப்புகள் எதுவும் இல்லை — 2 நிமிடங்களில் உங்கள் கணினியில் தயாராகிவிடும்.</p>
+                </div>
+
+                <div class="steps-grid">
+                    <div class="step-card">
+                        <div class="step-num">1</div>
+                        <h3>Setup (.exe) பதிவிறக்கம் &amp; நிறுவல்</h3>
+                        <p>மேலே உள்ள Windows பதிவிறக்கப் பொத்தானை அழுத்தி <strong>eSevaDraft-Desktop-Setup.exe</strong> கோப்பைப் பதிவிறக்கி இரட்டை கிளிக் (Double-Click) செய்து நிறுவவும்.</p>
+                    </div>
+
+                    <div class="step-card">
+                        <div class="step-num">2</div>
+                        <h3>Desktop App-ல் உள்நுழைவு (Login)</h3>
+                        <p>உங்கள் கணினி டெஸ்க்டாப்பில் உருவான <strong>eSevaDraft Desktop</strong> ஆப்பைத் திறந்து, உங்கள் இ-சேவை ஆப்ரேட்டர் கணக்கில் பாதுகாப்பாக லாகின் செய்யவும்.</p>
+                    </div>
+
+                    <div class="step-card">
+                        <div class="step-num">3</div>
+                        <h3>1-கிளிக் AI போர்ட்டல் ஆட்டோமேஷன்</h3>
+                        <p>வாடிக்கையாளர் ஆவணங்களைப் பதிவேற்றி சேவையைத் தேர்ந்தெடுத்தால் போதும் — அரசு போர்ட்டலில் அனைத்து விவரங்களும் தானாக நிரம்பும்.</p>
+                    </div>
+                </div>
+
+                <div class="smartscreen-tip">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                    <p>
+                        <strong>Windows SmartScreen குறிப்பு:</strong> முதல் முறை நிறுவும்போது <em>"Windows protected your PC"</em> என்ற நீலத் திரை தோன்றினால்,
+                        அதில் உள்ள <strong>"More info"</strong> என்பதை கிளிக் செய்து <strong>"Run anyway"</strong> பொத்தானை அழுத்தினால் மென்பொருள் பாதுகாப்பாக நிறுவப்படும்.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Bottom CTA -->
+        <section class="bottom-cta">
+            <div class="container">
+                <div class="cta-box">
+                    <h2>உங்கள் இ-சேவை மையத்தை அடுத்த கட்டத்திற்கு உயர்த்தத் தயாரா?</h2>
+                    <p>இப்போதே eSevaDraft Desktop மென்பொருளைப் பதிவிறக்கி, பிழையில்லா வேகமான அரசு சேவைகளைத் தொடங்குங்கள்.</p>
+                    <a href="/download/desktop-app" class="btn-download-primary js-download-trigger">
+                        <i class="fa-brands fa-windows"></i>
+                        <span class="btn-download-meta">
+                            <span class="btn-download-title">eSevaDraft Desktop பதிவிறக்கம் (.exe)</span>
+                            <span class="btn-download-sub">பதிப்பு <span class="js-version-text">v1.1.61</span> • Windows 10 / 11 (64-bit)</span>
+                        </span>
+                    </a>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="site-footer">
+        <div class="container footer-inner">
+            <div>
+                <span class="footer-brand">eSevaDraft</span> &mdash; தமிழ்நாடு அரசு சேவைகள் AI டெஸ்க்டாப் தொகுப்பு
+            </div>
+            <div class="footer-meta">
+                <span><i class="fa-brands fa-windows"></i> Windows Desktop App</span>
+                <span>•</span>
+                <span>பதிப்பு: <strong class="js-version-text" style="color:#e2e8f0;">v1.1.61</strong></span>
+                <span>•</span>
+                <span>&copy; <span id="footerYear">2026</span> eSevaDraft</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Download Feedback Toast -->
+    <div id="downloadToast" class="download-toast" role="status" aria-live="polite">
+        <i class="fa-solid fa-circle-down"></i>
+        <div>
+            <strong>பதிவிறக்கம் தொடங்கியது!</strong><br>
+            <span>பதிவிறக்கம் முடிந்தவுடன் <code>.exe</code> கோப்பைத் திறந்து Desktop App-ஐ நிறுவி லாகின் செய்யவும்.</span>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            const yearEl = document.getElementById('footerYear');
+            if (yearEl) yearEl.textContent = String(new Date().getFullYear());
+
+            // Live version sync from backend (only upgrades display; never downgrades below embedded release)
+            function semverNum(v) {
+                const m = String(v || '').match(/(\d+)\.(\d+)\.(\d+)/);
+                return m ? (parseInt(m[1], 10) * 10000 + parseInt(m[2], 10) * 100 + parseInt(m[3], 10)) : 0;
+            }
+            const EMBEDDED_VER = '1.1.61';
+            fetch('/api/download/version', { cache: 'no-store' })
+                .then(function (r) { return r.ok ? r.json() : null; })
+                .then(function (data) {
+                    if (!data || !data.latestVersion) return;
+                    if (semverNum(data.latestVersion) < semverNum(EMBEDDED_VER)) return;
+                    const verTag = 'v' + String(data.latestVersion).replace(/^v/i, '');
+                    document.querySelectorAll('.js-version-badge, .js-version-text').forEach(function (el) {
+                        el.textContent = verTag;
+                    });
+                })
+                .catch(function () {});
+
+            // Friendly download toast on CTA click
+            const toast = document.getElementById('downloadToast');
+            let toastTimer = null;
+            document.querySelectorAll('.js-download-trigger').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    if (!toast) return;
+                    toast.classList.add('show');
+                    if (toastTimer) clearTimeout(toastTimer);
+                    toastTimer = setTimeout(function () {
+                        toast.classList.remove('show');
+                    }, 7000);
+                });
+            });
+        })();
+    </script>
+</body>
+</html>

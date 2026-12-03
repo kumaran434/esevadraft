@@ -3,6 +3,7 @@
     "public": "public",
     "ignore": [
       "firebase.json",
+      "index.html",
       "**/.*",
       "**/node_modules/**",
       "previews/**",
@@ -27,17 +28,30 @@
     ],
     "redirects": [
       {
+        "source": "/index.html",
+        "destination": "/",
+        "type": 302
+      },
+      {
         "source": "/api/download/desktop-app",
-        "destination": "https://github.com/kumaran434/esevadraft/releases/download/v1.1.60/eSevaDraft-Desktop-Setup-1.1.60.exe",
+        "destination": "https://github.com/kumaran434/esevadraft/releases/download/v1.1.61/eSevaDraft-Desktop-Setup-1.1.61.exe",
         "type": 302
       },
       {
         "source": "/download/desktop-app",
-        "destination": "https://github.com/kumaran434/esevadraft/releases/download/v1.1.60/eSevaDraft-Desktop-Setup-1.1.60.exe",
+        "destination": "https://github.com/kumaran434/esevadraft/releases/download/v1.1.61/eSevaDraft-Desktop-Setup-1.1.61.exe",
         "type": 302
       }
     ],
     "rewrites": [
+      {
+        "source": "/",
+        "destination": "/landing.html"
+      },
+      {
+        "source": "/download",
+        "destination": "/landing.html"
+      },
       {
         "source": "**",
         "run": {

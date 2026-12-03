@@ -10,7 +10,15 @@
    0. Brand Mark & Theme Switcher Visibility Controls (Classic vs Pro)
    -------------------------------------------------------------------------- */
 .brand-logo-mark {
-    display: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: transparent;
+    overflow: hidden;
+    flex-shrink: 0;
 }
 
 .brand-word-eseva,
@@ -145,11 +153,13 @@ body.eseva-pro-ui .brand-logo-mark {
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
-    width: 34px !important;
-    height: 34px !important;
-    border-radius: 9px !important;
-    background: linear-gradient(135deg, #10b981 0%, #059669 55%, #047857 100%) !important;
-    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.32), 0 1px 0 rgba(255, 255, 255, 0.28) inset !important;
+    width: 36px !important;
+    height: 36px !important;
+    border-radius: 10px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    filter: drop-shadow(0 3px 8px rgba(16, 185, 129, 0.28)) !important;
+    overflow: hidden !important;
     flex-shrink: 0 !important;
 }
 

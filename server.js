@@ -82,7 +82,25 @@ const staticSniffOptions = {
     }
 };
 
-app.use(express.static(path.join(__dirname, 'public')));
+// Public Web vs Desktop App Routing Guard:
+// Public browser visitors on cloud domains see the Desktop Download Landing Page (no web login confusion).
+// Electron Desktop App and localhost development continue loading index.html cleanly.
+function isDesktopOrLocalRequest(req) {
+    if (process.env.DESKTOP_RUNTIME === '1') return true;
+    const ua = String(req.headers['user-agent'] || '');
+    if (ua.includes('eSevaDraft-Desktop') || ua.includes('Electron/')) return true;
+    const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').toLowerCase();
+    return host.startsWith('localhost') || host.startsWith('127.0.0.1') || host.startsWith('[::1]');
+}
+
+app.use((req, res, next) => {
+    if (req.method === 'GET' && req.path === '/index.html' && !isDesktopOrLocalRequest(req)) {
+        return res.redirect(302, '/');
+    }
+    next();
+});
+
+app.use(express.static(path.join(__dirname, 'public'), { index: false }));
 app.use('/uploads', express.static(path.join(__dirname, 'uploads'), staticSniffOptions));
 app.use('/uploads', express.static(path.join(__dirname, 'data', 'uploads'), staticSniffOptions));
 app.use('/data/uploads', express.static(path.join(__dirname, 'data', 'uploads'), staticSniffOptions));
@@ -98,7 +116,11 @@ app.use('/compressed', express.static(path.join(__dirname, 'compressed'), static
     const fullPath = path.join(__dirname, dir);
     if (!fs.existsSync(fullPath)) fs.mkdirSync(fullPath, { recursive: true });
 });
-try { require('./src/services/file_retention_service'); } catch (_) {}
+// Defer non-critical disk retention scan so initial startup remains instantaneous
+const _retentionTimer = setTimeout(() => {
+    try { require('./src/services/file_retention_service'); } catch (_) {}
+}, 12000);
+if (typeof _retentionTimer.unref === 'function') _retentionTimer.unref();
 
 // Mount Modular Router Domains
 app.use(authRoutes);
@@ -183,8 +205,16 @@ app.all(['/api/automation/otp_webhook', '/api/automation/otp-webhook'], (req, re
     }
 });
 
-// Root entrypoint
+// Public Download Landing Page Route (always previewable locally at /download or /landing.html)
+app.get('/download', (req, res) => {
+    res.sendFile(path.join(__dirname, 'public', 'landing.html'));
+});
+
+// Root entrypoint: Public Website -> Landing/Download Page | Desktop App & Localhost -> Operator App
 app.get('/', (req, res) => {
+    if (req.query.view === 'landing' || !isDesktopOrLocalRequest(req)) {
+        return res.sendFile(path.join(__dirname, 'public', 'landing.html'));
+    }
     res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 

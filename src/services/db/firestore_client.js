@@ -202,7 +202,14 @@ if (!isTestEnv && !process.env.GOOGLE_APPLICATION_CREDENTIALS) {
     } catch (_) {}
 }
 
-if (!isTestEnv && (process.env.K_SERVICE || process.env.GOOGLE_APPLICATION_CREDENTIALS || process.env.GAE_SERVICE)) {
+let _cloudInitDone = false;
+function initCloudClients() {
+    if (_cloudInitDone || isTestEnv) return;
+    if (!(process.env.K_SERVICE || process.env.GOOGLE_APPLICATION_CREDENTIALS || process.env.GAE_SERVICE)) {
+        _cloudInitDone = true;
+        return;
+    }
+    _cloudInitDone = true;
     try {
         Firestore = require('@google-cloud/firestore').Firestore;
         firestoreInstance = new Firestore({ projectId: PROJECT_ID, ignoreUndefinedProperties: true });
@@ -222,6 +229,18 @@ if (!isTestEnv && (process.env.K_SERVICE || process.env.GOOGLE_APPLICATION_CREDE
         console.warn('⚠️ Storage init failed:', e.message);
         storageAvailable = false;
     }
+}
+
+if (!isTestEnv && (process.env.K_SERVICE || process.env.GAE_SERVICE)) {
+    // Cloud Run / App Engine: initialize immediately
+    initCloudClients();
+} else if (!isTestEnv && process.env.GOOGLE_APPLICATION_CREDENTIALS) {
+    // Desktop / Local-First Boot: defer heavy Google Cloud SDKs (~740ms) to silent background sync
+    // so the app UI renders instantaneously from local disk without blocking startup.
+    const _bgTimer = setTimeout(() => {
+        try { initCloudClients(); } catch (_) {}
+    }, 2500);
+    if (typeof _bgTimer.unref === 'function') _bgTimer.unref();
 } else {
     console.log('📦 Local disk mode active for drafts, user profiles, and documents.');
     firestoreAvailable = false;

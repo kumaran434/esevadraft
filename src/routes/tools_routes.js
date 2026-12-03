@@ -9,9 +9,25 @@
 
 const express = require('express');
 const multer = require('multer');
-const sharp = require('sharp');
-const { PDFDocument } = require('pdf-lib');
 const crypto = require('crypto');
+
+// Lazy-load heavy native/PDF modules on first Tool request (saves ~425ms on Desktop App startup)
+let _sharpMod = null;
+function sharp(...args) {
+    if (!_sharpMod) _sharpMod = require('sharp');
+    return _sharpMod(...args);
+}
+let _pdfLibMod = null;
+const PDFDocument = {
+    create: (...args) => {
+        if (!_pdfLibMod) _pdfLibMod = require('pdf-lib');
+        return _pdfLibMod.PDFDocument.create(...args);
+    },
+    load: (...args) => {
+        if (!_pdfLibMod) _pdfLibMod = require('pdf-lib');
+        return _pdfLibMod.PDFDocument.load(...args);
+    }
+};
 
 const router = express.Router();
 

@@ -1,13 +1,13 @@
 const storageService = require('../../services/storage_service');
 const { isProfileDataComplete } = require('../../services/profile_helpers');
-const { 
-    getLiveReplacementStatus, 
-    provideReplacementFile, 
-    getLiveOtpStatus, 
-    provideOtp, 
-    resendOtp 
-} = require('../../../tnpds_automation');
-const { produceCompliantPassportPhoto, produceCompliantDocument } = require('../../../photo_studio');
+// Lazy wrappers so heavy portal/image modules load only on demand, not at app startup
+function getLiveReplacementStatus(...args) { return require('../../../tnpds_automation').getLiveReplacementStatus(...args); }
+function provideReplacementFile(...args) { return require('../../../tnpds_automation').provideReplacementFile(...args); }
+function getLiveOtpStatus(...args) { return require('../../../tnpds_automation').getLiveOtpStatus(...args); }
+function provideOtp(...args) { return require('../../../tnpds_automation').provideOtp(...args); }
+function resendOtp(...args) { return require('../../../tnpds_automation').resendOtp(...args); }
+function produceCompliantPassportPhoto(...args) { return require('../../../photo_studio').produceCompliantPassportPhoto(...args); }
+function produceCompliantDocument(...args) { return require('../../../photo_studio').produceCompliantDocument(...args); }
 
 const { persistSessions, resetActiveSession } = storageService;
 

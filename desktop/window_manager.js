@@ -8,6 +8,23 @@ const localServer = require('./local_server');
 
 let mainWindow = null;
 
+function resolveAppIconPath() {
+    const candidates = [
+        path.join(process.resourcesPath || '', 'icon.ico'),
+        path.join(process.resourcesPath || '', 'icon.png'),
+        path.join(process.resourcesPath || '', 'public', 'favicon.ico'),
+        path.join(__dirname, 'build', 'icon.ico'),
+        path.join(__dirname, 'build', 'icon.png'),
+        path.join(__dirname, '..', 'public', 'favicon.ico')
+    ];
+    for (const c of candidates) {
+        try {
+            if (c && fs.existsSync(c)) return c;
+        } catch (_) {}
+    }
+    return undefined;
+}
+
 function applyAntiTamperShield(win) {
     // 1. Prevent DevTools from opening
     win.webContents.on('devtools-opened', () => {
@@ -55,6 +72,7 @@ function applyAntiTamperShield(win) {
                     width: 920,
                     height: 780,
                     title: 'eSevaDraft — ஆவணப் பார்வை (Document Viewer)',
+                    icon: resolveAppIconPath(),
                     autoHideMenuBar: true,
                     backgroundColor: '#0f172a'
                 }
@@ -65,6 +83,7 @@ function applyAntiTamperShield(win) {
 }
 
 function createMainWindow() {
+    const appIcon = resolveAppIconPath();
     mainWindow = new BrowserWindow({
         width: 1366,
         height: 850,
@@ -72,6 +91,7 @@ function createMainWindow() {
         minHeight: 700,
         show: true,
         title: 'eSevaDraft — தமிழ்நாடு அரசு சேவைகள் ஏஐ',
+        icon: appIcon,
         backgroundColor: '#0f172a',
         autoHideMenuBar: true,
         webPreferences: {

@@ -68,16 +68,19 @@ body.eseva-studio-ui .brand-box {
     gap: 11px !important;
 }
 
-/* Jewel Indigo -> Teal Signature App Icon Mark */
+/* Official eSevaDraft "eD" Monogram App Icon Mark */
 body.eseva-studio-ui .brand-logo-mark {
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
-    width: 34px !important;
-    height: 34px !important;
+    width: 36px !important;
+    height: 36px !important;
     border-radius: 10px !important;
-    background: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 55%, #10b981 100%) !important;
-    box-shadow: 0 4px 12px rgba(79, 70, 229, 0.28), 0 1px 0 rgba(255, 255, 255, 0.35) inset !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    filter: drop-shadow(0 3px 8px rgba(6, 78, 59, 0.24)) !important;
+    padding: 0 !important;
+    overflow: hidden !important;
     flex-shrink: 0 !important;
 }
 

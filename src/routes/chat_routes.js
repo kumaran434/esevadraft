@@ -10,13 +10,12 @@ const { saveCitizenProfile } = require('../../database');
 const { isProfileDataComplete } = require('../services/profile_helpers');
 const { extractDraftDocumentsList } = require('../services/draft_document_resolver');
 
-const { 
-    resendOtp, 
-    getLiveOtpStatus, 
-    stopTnpdsAutomation, 
-    submitTnpdsApplication 
-} = require('../../tnpds_automation');
-const { stopTnegaAutomation } = require('../../tnega_can_automation');
+// Lazy wrappers for portal automation engines (avoids loading Playwright/flows during fast app startup)
+function resendOtp(...args) { return require('../../tnpds_automation').resendOtp(...args); }
+function getLiveOtpStatus(...args) { return require('../../tnpds_automation').getLiveOtpStatus(...args); }
+function stopTnpdsAutomation(...args) { return require('../../tnpds_automation').stopTnpdsAutomation(...args); }
+function submitTnpdsApplication(...args) { return require('../../tnpds_automation').submitTnpdsApplication(...args); }
+function stopTnegaAutomation(...args) { return require('../../tnega_can_automation').stopTnegaAutomation(...args); }
 
 const storageService = require('../services/storage_service');
 const { 

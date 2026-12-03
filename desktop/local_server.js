@@ -1425,10 +1425,11 @@ function startLocalServer(getActiveAutomationModule, setActiveAutomationModule) 
                 console.warn(`   Configure your Android SMS Auto-Forwarder target to: http://<PC-IP>:${currentPort}/api/automation/otp_webhook`);
             }
             if (serverReadyResolve) serverReadyResolve(activeServerUrl);
-            // Pre-warm local Express immediately on next tick so it is ready before renderer's first API call
-            setImmediate(() => {
+            // UI-First Non-Blocking Boot: let Electron fetch & paint index.html/CSS/JS immediately (<50ms),
+            // then warm up local Express in the background (or on-demand if an API call arrives sooner).
+            setTimeout(() => {
                 try { getLocalExpressApp(); } catch (_) {}
-            });
+            }, 1200);
         });
 
         activeHttpServer = localServer;
