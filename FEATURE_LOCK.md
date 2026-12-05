@@ -625,6 +625,49 @@
    - Modal-இல் **1வது Dropdown** (`காரணம் / Reason *`), **2வது Dropdown** (`மற்ற ஆவணங்கள் *`: Death/Marriage/Adoption/Others Certificate), கோப்புப் பதிவேற்றம் (`< 1.0 MB`), கட்டாயப் பச்சை **`பதிவேற்றம்`** பொத்தான், மற்றும் **`பதிவு செய்ய`** Modal உறுதிப்படுத்தல் பொத்தான் அனைத்தும் தானியங்கியாக நிரப்பப்பட்டு, முதன்மைப் பக்க **`உறுதிப்படுத்தல்`** checkbox டிக் செய்யப்பட்ட பிறகு, இறுதி **`பதிவு செய்`** பொத்தானை அழுத்தாமல் **Human-Only Pre-Submit Gate 🛑**-இல் பாதுகாப்பாக நிறுத்தப்படும்.
 4. **பாதுகாப்புச் சோதனை:** `tests/regression_suite.js` (`[TEST 106]`) இந்த 7 கோப்புகளின் SHA-256 முத்திரை, ஆவணம்-முதல் உரையாடல் ஓட்டம், மற்றும் Fuzzy இந்தியப் பெயர் பொருத்தியை ஒவ்வொரு `npm.cmd test` ஓட்டத்திலும் சரிபார்க்கும்.
 
+---
+
+## 25. TNPDS குடும்பத் தலைவர் மாற்றம் நிரந்தர குறியீட்டு முடக்கம் & SHA-256 பாதுகாப்புப் பூட்டு (Change Family Head Permanent Code Freeze — 100% Live Certified)
+
+> **நிரந்தரப் பூட்டு சாசனம் (IMMUTABLE FREEZE CONTRACT):**
+> நேரலை தமிழ்நாடு பொது விநியோகத் திட்டம் (`tnpds.gov.in/pages/service-request`) போர்ட்டலில் 4-உறுப்பினர் நிஜக் குடும்ப அட்டையில் `eSevaDraft Desktop` ஆப் வழியாக 100% முழுமையாகச் சோதிக்கப்பட்டு நிறுவனரால் சான்றளிக்கப்பட்ட **TNPDS குடும்பத் தலைவர் மாற்றம் (Change Family Head)** எஞ்சின், உரையாடல் ஓட்டம், ஆவணப் பிரித்தெடுப்பு, மற்றும் UI கார்ட்ரிட்ஜ் ஆகிய 9 கோப்புகளும் இப்போது **நிரந்தரமாக முடக்கப்பட்டு (FROZEN / SEALED)** உள்ளன.
+> நிறுவனரின் நேரடி அனுமதி இன்றி கீழ்க்கண்ட 9 கோப்புகளில் ஒரு எழுத்துகூட மாற்றப்படக் கூடாது; மாற்றப்பட்டால் `npm.cmd test` (`[TEST 113]`) உடனடியாகத் தோல்வியடைந்து தடுக்கும்.
+
+### 25.1 நிரந்தரமாகப் பூட்டப்பட்ட 9 கோப்புகள் & SHA-256 முத்திரைகள்:
+1. `src/portal/tnpds/flows/change_head_flow.js` — `e3311b9cfe6982070abf0dafd7f48b50d2cbbfee70903a426fe9e8f468fad6ee`
+2. `src/portal/tnpds/flows/change_head/head_browser_setup.js` — `e7b16e89d6e3b1e6d275748d32b584b9f383776f40d0ed41c563233bc76ee768`
+3. `src/portal/tnpds/flows/change_head/head_login_steps.js` — `2a9d866eeff7bdc6e483c25e97d746af012f1b8ea2f94d299397ae3a2ac5b4f2`
+4. `src/portal/tnpds/flows/change_head/head_form_steps.js` — `11585da1b58f316e0fdb675c9209a24372cbcf984296694c97aa39dce01ab30d`
+5. `src/portal/tnpds/flows/change_head/head_submit_step.js` — `471c908f4c4e445d73f922f15f1bdece3198d737ebe7dc867ec24b793743a2e8`
+6. `src/cartridges/tnpds_change_head/flow.js` — `729af478df875f406d270e7bc0029c7517c4ae0b05577acdff686ddb877953db`
+7. `src/cartridges/tnpds_change_head/intake.js` — `1ef37923fe803d05b14a3fd518baaaccd2f58116dace3dade10950278429e46f`
+8. `src/cartridges/tnpds_change_head/extractor.js` — `21ef49e684871a6a28977d428879969aabad3162451a6904075cb8c081f7f4dc`
+9. `public/js/cartridges/tnpds_change_head.js` — `d96993861a68e5d124bcc8b739cc1243c428357ba016b3e92c3f0147399a5418`
+
+---
+
+## 26. TNPDS புதிய மின்னணு குடும்ப அட்டை SHA-256 பாதுகாப்புப் பூட்டு (New Smart Card 14-File Cryptographic Seal — 100% Live Certified)
+
+> **நிரந்தரப் பூட்டு சாசனம் (IMMUTABLE FREEZE CONTRACT):**
+> 51-படி TNPDS புதிய ரேஷன் கார்டு எஞ்சின் (கேஸ் புக் நுகர்வோர் பெயர் முன்னுரிமைத் தேர்வு, மனித-மட்டும் Final Submit Gate + தானியங்கி விண்ணப்ப PDF பதிவிறக்கம், 2-in-1 ஆதார் இடது-வலது அமைப்பு, பாதுகாப்பான தந்தை/கணவர் பெயர் நீக்கம்) ஆகிய 14 கோப்புகளும் இப்போது நிரந்தர **SHA-256 முத்திரையால் (`[TEST 113]`)** பூட்டப்பட்டுள்ளன.
+
+### 26.1 நிரந்தரமாகப் பூட்டப்பட்ட 14 கோப்புகள் & SHA-256 முத்திரைகள்:
+1. `src/portal/tnpds/flows/new_smart_card_flow.js` — `d16b9ae058adba4855b20aea054fde5cb5d118f94319365adfde70073da27b49`
+2. `src/portal/tnpds/flows/new_smart_card/card_additional_member_form.js` — `2aa940e774ccef2f194129a4ba6596baa58fbf5147d3b6b2bc3a8506a89b2c7c`
+3. `src/portal/tnpds/flows/new_smart_card/card_applicant_demographics.js` — `1be62bcf5807bcac2dc5c94eb229a0b13732eeb99443ca807d4e2be3ba110577`
+4. `src/portal/tnpds/flows/new_smart_card/card_browser_launcher.js` — `9d49515c334cfba9186d889e99c33a6e5d771f8310918d3956045f94d5177c24`
+5. `src/portal/tnpds/flows/new_smart_card/card_commodities_gas_steps.js` — `772675543193e9424c02fdf706c62b65c7bed50bd45b270239fde681e06fc0b9`
+6. `src/portal/tnpds/flows/new_smart_card/card_doc_prep.js` — `9c7cc636090d979c21a0455754fedf79f36ac631fb32b4a82ad45a18e678895a`
+7. `src/portal/tnpds/flows/new_smart_card/card_family_members_loop.js` — `c4a1699d7cb2d90d3d709b7154bcb947886e7da645e44944c4ef8743719da811`
+8. `src/portal/tnpds/flows/new_smart_card/card_head_aadhaar_otp_steps.js` — `f58fbbf0b4734d843d41f8e90c7a52687a4cbc1c9f3ce091872cb27ee29f16e0`
+9. `src/portal/tnpds/flows/new_smart_card/card_head_member_steps.js` — `ee7f90ff38fb24cc47f7e3c7072b08cdefca3b0d6debc762ca6c514df6b6408e`
+10. `src/portal/tnpds/flows/new_smart_card/card_jurisdiction_steps.js` — `3b1ea478e06160ac10845b7cb542ce34f0a804b74015d5921fde3e28d9074cc1`
+11. `src/portal/tnpds/flows/new_smart_card/card_navigation_preflight.js` — `aa8c35033bd5e83d103556596624efeb3e6ad3994e5a118031b6f828cf64c84e`
+12. `src/portal/tnpds/flows/new_smart_card/card_upload_and_submit_steps.js` — `b800ef536de634689c4d0159154640609d45cbae5ef5c60feaf5c46c1425f4c6`
+13. `src/portal/tnpds/flows/new_smart_card/new_card_otp_config.js` — `a9beff9ed712664fe7c2e5c6aea16e75d61e62d88f83c0ec377c8399926e83dd`
+14. `src/cartridges/tnpds_new_card/extractor.js` — `a3de307790b58074d2cbea2747e7b03d3cb19656d174168897f1e05b09dc862a`
+
+
 
 
 

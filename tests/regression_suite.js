@@ -8447,6 +8447,83 @@ async function runTests() {
                 passedCount += 3;
             }
 
+            // =========================================================================
+            // [TEST 113] 🔒 TNPDS CHANGE FAMILY HEAD (9 FILES) & NEW SMART CARD (14 FILES)
+            //            PERMANENT SHA-256 CODE FREEZE + ZERO CROSS-CARTRIDGE BLEED LOCK
+            // =========================================================================
+            console.log('\n🔒 [TEST 113] Verifying TNPDS Change Head & New Smart Card Permanent SHA-256 Code Freeze + Zero Cross-Cartridge Bleed...');
+            {
+                const crypto113 = require('crypto');
+                const FROZEN_TNPDS_FILES_113 = {
+                    // TNPDS Change Family Head (9 certified files)
+                    'src/portal/tnpds/flows/change_head_flow.js': 'e3311b9cfe6982070abf0dafd7f48b50d2cbbfee70903a426fe9e8f468fad6ee',
+                    'src/portal/tnpds/flows/change_head/head_browser_setup.js': 'e7b16e89d6e3b1e6d275748d32b584b9f383776f40d0ed41c563233bc76ee768',
+                    'src/portal/tnpds/flows/change_head/head_login_steps.js': '2a9d866eeff7bdc6e483c25e97d746af012f1b8ea2f94d299397ae3a2ac5b4f2',
+                    'src/portal/tnpds/flows/change_head/head_form_steps.js': '11585da1b58f316e0fdb675c9209a24372cbcf984296694c97aa39dce01ab30d',
+                    'src/portal/tnpds/flows/change_head/head_submit_step.js': '471c908f4c4e445d73f922f15f1bdece3198d737ebe7dc867ec24b793743a2e8',
+                    'src/cartridges/tnpds_change_head/flow.js': '729af478df875f406d270e7bc0029c7517c4ae0b05577acdff686ddb877953db',
+                    'src/cartridges/tnpds_change_head/intake.js': '1ef37923fe803d05b14a3fd518baaaccd2f58116dace3dade10950278429e46f',
+                    'src/cartridges/tnpds_change_head/extractor.js': '21ef49e684871a6a28977d428879969aabad3162451a6904075cb8c081f7f4dc',
+                    'public/js/cartridges/tnpds_change_head.js': 'd96993861a68e5d124bcc8b739cc1243c428357ba016b3e92c3f0147399a5418',
+                    // TNPDS New Smart Card (14 certified files)
+                    'src/portal/tnpds/flows/new_smart_card_flow.js': 'd16b9ae058adba4855b20aea054fde5cb5d118f94319365adfde70073da27b49',
+                    'src/portal/tnpds/flows/new_smart_card/card_additional_member_form.js': '2aa940e774ccef2f194129a4ba6596baa58fbf5147d3b6b2bc3a8506a89b2c7c',
+                    'src/portal/tnpds/flows/new_smart_card/card_applicant_demographics.js': '1be62bcf5807bcac2dc5c94eb229a0b13732eeb99443ca807d4e2be3ba110577',
+                    'src/portal/tnpds/flows/new_smart_card/card_browser_launcher.js': '9d49515c334cfba9186d889e99c33a6e5d771f8310918d3956045f94d5177c24',
+                    'src/portal/tnpds/flows/new_smart_card/card_commodities_gas_steps.js': '772675543193e9424c02fdf706c62b65c7bed50bd45b270239fde681e06fc0b9',
+                    'src/portal/tnpds/flows/new_smart_card/card_doc_prep.js': '9c7cc636090d979c21a0455754fedf79f36ac631fb32b4a82ad45a18e678895a',
+                    'src/portal/tnpds/flows/new_smart_card/card_family_members_loop.js': 'c4a1699d7cb2d90d3d709b7154bcb947886e7da645e44944c4ef8743719da811',
+                    'src/portal/tnpds/flows/new_smart_card/card_head_aadhaar_otp_steps.js': 'f58fbbf0b4734d843d41f8e90c7a52687a4cbc1c9f3ce091872cb27ee29f16e0',
+                    'src/portal/tnpds/flows/new_smart_card/card_head_member_steps.js': 'ee7f90ff38fb24cc47f7e3c7072b08cdefca3b0d6debc762ca6c514df6b6408e',
+                    'src/portal/tnpds/flows/new_smart_card/card_jurisdiction_steps.js': '3b1ea478e06160ac10845b7cb542ce34f0a804b74015d5921fde3e28d9074cc1',
+                    'src/portal/tnpds/flows/new_smart_card/card_navigation_preflight.js': 'aa8c35033bd5e83d103556596624efeb3e6ad3994e5a118031b6f828cf64c84e',
+                    'src/portal/tnpds/flows/new_smart_card/card_upload_and_submit_steps.js': 'b800ef536de634689c4d0159154640609d45cbae5ef5c60feaf5c46c1425f4c6',
+                    'src/portal/tnpds/flows/new_smart_card/new_card_otp_config.js': 'a9beff9ed712664fe7c2e5c6aea16e75d61e62d88f83c0ec377c8399926e83dd',
+                    'src/cartridges/tnpds_new_card/extractor.js': 'a3de307790b58074d2cbea2747e7b03d3cb19656d174168897f1e05b09dc862a'
+                };
+                for (const [relPath, expectedSha] of Object.entries(FROZEN_TNPDS_FILES_113)) {
+                    const fullP = path.join(__dirname, '..', relPath);
+                    assert(fs.existsSync(fullP), `TEST 113.exists: Frozen TNPDS file exists (${relPath})`);
+                    const actualSha = crypto113.createHash('sha256').update(fs.readFileSync(fullP)).digest('hex');
+                    assert(
+                        actualSha === expectedSha,
+                        `TEST 113.sha256: FROZEN SEAL INTACT (${relPath}) — SHA-256 matches permanent freeze lock (expected=${expectedSha.slice(0, 12)}, got=${actualSha.slice(0, 12)})`
+                    );
+                }
+                const lockDoc113 = fs.readFileSync(path.join(__dirname, '..', 'FEATURE_LOCK.md'), 'utf8');
+                assert(
+                    lockDoc113.includes('## 25. TNPDS குடும்பத் தலைவர் மாற்றம்') &&
+                    lockDoc113.includes('## 26. TNPDS புதிய மின்னணு குடும்ப அட்டை'),
+                    'TEST 113.featureLock: FEATURE_LOCK.md documents Sections 25 & 26 Permanent SHA-256 Freeze Locks'
+                );
+
+                // Verify ZERO cross-service cartridge imports across all 14 isolated service cartridges
+                const cartRoot113 = path.join(__dirname, '..', 'src', 'cartridges');
+                const cartDirs113 = fs.readdirSync(cartRoot113).filter(d => !d.startsWith('_') && fs.statSync(path.join(cartRoot113, d)).isDirectory());
+                const bleedList113 = [];
+                for (const cd of cartDirs113) {
+                    const pDir = path.join(cartRoot113, cd);
+                    for (const fn of fs.readdirSync(pDir).filter(x => x.endsWith('.js'))) {
+                        const src = fs.readFileSync(path.join(pDir, fn), 'utf8');
+                        const re = /require\(["']([^"']+)["']\)/g;
+                        let m;
+                        while ((m = re.exec(src)) !== null) {
+                            for (const other of cartDirs113) {
+                                if (other !== cd && m[1].includes('/' + other)) {
+                                    bleedList113.push(`${cd}/${fn} -> ${m[1]}`);
+                                }
+                            }
+                        }
+                    }
+                }
+                assert(
+                    bleedList113.length === 0,
+                    `TEST 113.zeroCartridgeBleed: All 14 service cartridges are 100% isolated with ZERO cross-service imports (found: ${bleedList113.join(', ') || 'none'})`
+                );
+
+                passedCount += Object.keys(FROZEN_TNPDS_FILES_113).length * 2 + 2;
+            }
+
             passedCount += cartridgeDirs81.length + 25;
         }
 
