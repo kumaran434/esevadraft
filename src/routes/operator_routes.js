@@ -462,8 +462,15 @@ router.delete('/api/operator/profile', async (req, res) => {
 
 // 6. POST /api/operator/submit-complete
 router.post('/api/operator/submit-complete', async (req, res) => {
-    const { mobileNumber, applicationNumber, applicationPdfUrl, customerName } = req.body;
-    const cleanMob = String(mobileNumber || req.headers['x-session-mobile'] || '').replace(/\D/g, '');
+    const { mobileNumber, applicationNumber, applicationPdfUrl, customerName, draftId } = req.body;
+    const { isSpecificDraftId, getActiveUploadsDir, getActiveDraftIdForMobile } = require('../services/db/firestore_client');
+    const cleanMob = String(mobileNumber || req.headers['x-session-mobile'] || '').replace(/\D/g, '').slice(-10);
+    const reqDraftId = String(draftId || req.headers['x-draft-id'] || '').trim();
+    const opUid = req.headers['x-operator-uid'] || req.body.operatorUid || null;
+    const routedDraftId = (!isSpecificDraftId(reqDraftId) && cleanMob && typeof getActiveDraftIdForMobile === 'function')
+        ? getActiveDraftIdForMobile(cleanMob, opUid)
+        : null;
+    const targetSaveKey = isSpecificDraftId(reqDraftId) ? reqDraftId : (routedDraftId || cleanMob);
     const cleanAppNo = String(applicationNumber || '').trim();
     const pdfUrl = applicationPdfUrl || (cleanAppNo ? `/receipts/Application_${cleanAppNo}.pdf` : null);
 
@@ -471,16 +478,48 @@ router.post('/api/operator/submit-complete', async (req, res) => {
         return res.status(400).json({ error: 'விண்ணப்ப பதிவு குறிப்பு எண் (Application Number) தேவை.' });
     }
 
-    let sess = sessions.get(cleanMob);
+    let sess = (targetSaveKey && sessions.get(targetSaveKey)) || sessions.get(cleanMob);
     if (!sess) {
-        sess = setActiveSession(cleanMob);
+        sess = setActiveSession(targetSaveKey || cleanMob);
     }
+
+    // Copy official portal receipt PDF permanently into customer's AppData uploads folder (+ Firebase sync!)
+    let savedFinalPdfPath = null;
+    try {
+        const candidates = [];
+        if (pdfUrl && typeof pdfUrl === 'string') {
+            if (fs.existsSync(pdfUrl)) candidates.push(pdfUrl);
+            const rel = pdfUrl.replace(/^\/+/, '');
+            candidates.push(path.join(__dirname, '..', '..', 'public', rel));
+            candidates.push(path.join(require('os').tmpdir(), 'esevadraft', rel));
+        }
+        if (cleanAppNo) {
+            candidates.push(path.join(__dirname, '..', '..', 'public', 'receipts', `Application_${cleanAppNo}.pdf`));
+            candidates.push(path.join(require('os').tmpdir(), 'esevadraft', 'receipts', `Application_${cleanAppNo}.pdf`));
+        }
+        const srcPdf = candidates.find(p => { try { return fs.existsSync(p) && fs.statSync(p).size > 100; } catch (_) { return false; } });
+        if (srcPdf) {
+            const safeFolder = String(targetSaveKey || cleanMob || 'citizen').replace(/[^a-zA-Z0-9_-]/g, '');
+            const destDir = path.join(getActiveUploadsDir(), safeFolder);
+            if (!fs.existsSync(destDir)) fs.mkdirSync(destDir, { recursive: true });
+            const destPath = path.join(destDir, `finalApplicationPdf_${cleanAppNo}.pdf`);
+            fs.copyFileSync(srcPdf, destPath);
+            savedFinalPdfPath = destPath;
+        }
+    } catch (_) {}
 
     sess.applicationNumber = cleanAppNo;
     sess.applicationPdfUrl = pdfUrl;
     sess.step = 'submitted';
     sess.intakeState = 'SUBMITTED';
     if (!sess.citizenProfile) sess.citizenProfile = createFreshProfile(cleanMob);
+    if (!sess.citizenProfile.documents) sess.citizenProfile.documents = {};
+    if (!sess.tempUploads) sess.tempUploads = {};
+    if (savedFinalPdfPath) {
+        sess.tempUploads.finalApplicationPdf = savedFinalPdfPath;
+        sess.citizenProfile.documents.finalApplicationPdf = savedFinalPdfPath;
+        sess.citizenProfile.finalApplicationPdfPath = savedFinalPdfPath;
+    }
     sess.citizenProfile.applicationNumber = cleanAppNo;
     sess.citizenProfile.applicationPdfUrl = pdfUrl;
     sess.citizenProfile.submittedAt = new Date().toISOString();
@@ -504,11 +543,11 @@ router.post('/api/operator/submit-complete', async (req, res) => {
 
     const celebratoryMsg = {
         sender: 'bot',
-        text: `🎉 **அற்புதம்! புதிய ஸ்மார்ட் ரேஷன் கார்டு விண்ணப்பம் அரசு போர்ட்டலில் வெற்றிகரமாகச் சமர்ப்பிக்கப்பட்டுவிட்டது!** 📑\n\n` +
+        text: `🎉 **அற்புதம்! விண்ணப்பம் அரசு போர்ட்டலில் வெற்றிகரமாகச் சமர்ப்பிக்கப்பட்டுவிட்டது!** 📑\n\n` +
               `• 👤 **குடும்பத் தலைவர்:** ${tamName}\n` +
               `• 📄 **அரசு பதிவு எண் (Application Ref No):** 👉 **${cleanAppNo}**\n` +
               `• 📱 **கைபேசி எண்:** +91 ${cleanMob}\n\n` +
-              `📥 **அதிகாரப்பூர்வ TNPDS விண்ணப்ப படிவம் (Application PDF) தயாராக உள்ளது!**\n\n` +
+              `📥 **அதிகாரப்பூர்வ TNPDS விண்ணப்ப படிவம் (Application PDF) ஆப்பில் பாதுகாப்பாகச் சேமிக்கப்பட்டுவிட்டது!**\n\n` +
               `கீழே உள்ள பொத்தானை அழுத்தி விண்ணப்ப படிவத்தைப் பதிவிறக்கம் செய்து வாடிக்கையாளருக்கு வழங்கலாம்:`,
         applicationNumber: cleanAppNo,
         applicationPdfUrl: pdfUrl,
@@ -523,15 +562,18 @@ router.post('/api/operator/submit-complete', async (req, res) => {
     persistSessions();
 
     try {
-        await saveCitizenDraft(cleanMob, {
+        await saveCitizenDraft(targetSaveKey || cleanMob, {
+            draftId: targetSaveKey || cleanMob,
+            mobileNumber: cleanMob,
             name: tamName,
             status: 'SUBMITTED',
             applicationNumber: cleanAppNo,
             applicationPdfUrl: pdfUrl,
+            documents: sess.tempUploads || sess.citizenProfile.documents || {},
             submittedAt: new Date().toISOString(),
             citizenProfile: sess.citizenProfile,
             chatHistory: sess.chatHistory,
-            operatorUid: sess.operatorUid || req.headers['x-operator-uid'] || null
+            operatorUid: sess.operatorUid || opUid || null
         });
     } catch (e) {
         console.warn('Draft save on submit complete warning:', e.message);

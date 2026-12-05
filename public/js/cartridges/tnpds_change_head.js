@@ -13,44 +13,101 @@
 
     return {
         id: 'TNPDS_CHANGE_HEAD',
-        ownedDocTypes: ['smartCard', 'rationCard', 'changeHeadProof', 'deathCertificate', 'consentLetter', 'applicationPdf'],
+        ownedDocTypes: ['smartCard', 'rationCard', 'profilePhoto', 'newHeadPhoto', 'changeHeadProof', 'deathCertificate', 'consentLetter', 'applicationPdf'],
         editModal: {
-            layoutMode: 'NEW_CARD',
+            layoutMode: 'CHANGE_HEAD',
             title: '👑 குடும்பத் தலைவர் மாற்ற விண்ணப்பம் (Family Head Change)',
-            subtitle: 'புதிய தலைவர் பெயர் & தொடர்புடைய ஆவணங்களைச் சரிபார்க்கவும்',
-            submitButtonHtml: '<i class="fa-solid fa-play"></i> 🚀 அரசு போர்ட்டலில் சமர்ப்பி (Submit Application)',
+            subtitle: 'புதிய குடும்பத் தலைவர் பெயர், புகைப்படம் & ஆதார ஆவணத்தைச் சரிபார்க்கவும்',
+            submitButtonHtml: '<i class="fa-solid fa-crown"></i> 🚀 குடும்பத் தலைவர் மாற்றம் (Start in TNPDS)',
             isRationHead: true,
             showMasterButton: false,
             showGasToggle: false,
-            customWrapMode: 'newCard',
-            docBoxes: {
-                photo: true,
-                headAadhaar: true,
-                residence: false,
-                smartCard: true,
-                universalDocs: false,
-                membersAadhaar: true
-            },
-            fieldWraps: {
-                community: false,
-                income: false,
-                residence: false,
-                firstGraduate: false,
-                obc: false,
-                legalHeir: false,
-                widow: false,
-                ration: true,
-                smartCardNo: true,
-                canNo: false
-            },
-            dynamicDocs: []
+            customWrapMode: 'changeHead'
         },
-        populateEditFields: function () {},
-        collectEditFields: function () {
-            return { subService: 'CHANGE_HEAD', subServiceData: {}, fields: {} };
+        renderCustomView: async function (ctx) {
+            const { data, sData, renderDocPreview } = ctx;
+            const photoPath = sData.newHeadPhotoPath || sData.headPhoto || data.documents?.newHeadPhoto || data.documents?.profilePhoto || data.headPhotoPath || '';
+            const proofPath = sData.proofDocPath || sData.supportingDoc || sData.docPath || data.documents?.changeHeadProof || '';
+
+            renderDocPreview(photoPath, 'editChangeHeadPhotoPreview', 'editChangeHeadPhotoPlaceholder', 'editChangeHeadPhotoPdfBadge', 'editChangeHeadPhotoStatus', 'editChangeHeadPhotoViewBtn', 'புதிய தலைவர் புகைப்படம் (< 1 MB)', 'editChangeHeadPhotoDeleteBtn');
+            renderDocPreview(proofPath, 'editChangeHeadProofPreview', 'editChangeHeadProofPlaceholder', 'editChangeHeadProofPdfBadge', 'editChangeHeadProofStatus', 'editChangeHeadProofViewBtn', 'ஆதார ஆவணம் (< 1 MB)', 'editChangeHeadProofDeleteBtn');
+
+            const proofTitle = document.getElementById('editChangeHeadProofTitle');
+            if (proofTitle) proofTitle.innerText = `📄 ${sData.supportingDocType || 'தலைவர் மாற்ற ஆதார ஆவணம் (< 1 MB)'}`;
+
+            const cardEl = document.getElementById('editChangeHeadCardNo');
+            if (cardEl) cardEl.value = data.smartCardNumber || data.rationCardNo || sData.smartCardNumber || '';
+
+            const reasonEl = document.getElementById('editChangeHeadReason');
+            if (reasonEl && sData.reason) {
+                reasonEl.value = sData.reason;
+                if (!reasonEl.value) {
+                    for (const opt of reasonEl.options) {
+                        if (opt.text.includes(sData.reason) || opt.value.includes(sData.reason)) {
+                            reasonEl.value = opt.value;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            const nameTamEl = document.getElementById('editChangeHeadNameTam');
+            if (nameTamEl) nameTamEl.value = sData.newHeadNameTam || sData.newHeadName || '';
+            const nameEngEl = document.getElementById('editChangeHeadNameEng');
+            if (nameEngEl) nameEngEl.value = sData.newHeadNameEng || sData.newHeadName || '';
+
+            const docTypeEl = document.getElementById('editChangeHeadDocType');
+            if (docTypeEl && sData.supportingDocType) {
+                docTypeEl.value = sData.supportingDocType;
+                if (!docTypeEl.value) {
+                    for (const opt of docTypeEl.options) {
+                        if (opt.text.includes(sData.supportingDocType) || opt.value.includes(sData.supportingDocType)) {
+                            docTypeEl.value = opt.value;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            const oldRelEl = document.getElementById('editChangeHeadOldRelation');
+            if (oldRelEl && sData.oldHeadRelation) {
+                oldRelEl.value = sData.oldHeadRelation;
+            }
+            return true;
+        },
+        collectEditFields: function (ctx) {
+            const { sData, forceMasterProfile } = ctx;
+            if (forceMasterProfile) return null;
+
+            const cardNo = document.getElementById('editChangeHeadCardNo')?.value.trim() || '';
+            const reason = document.getElementById('editChangeHeadReason')?.value || 'குடும்ப விருப்பம் / முதியவர் / இதர காரணம் (Mutual Consent / Others)';
+            const nameTam = document.getElementById('editChangeHeadNameTam')?.value.trim() || '';
+            const nameEng = document.getElementById('editChangeHeadNameEng')?.value.trim() || '';
+            const supportingDocType = document.getElementById('editChangeHeadDocType')?.value || 'தடையின்மை / சம்மதக் கடிதம் / ஆதார் அட்டை (NOC / Consent / Aadhaar)';
+            const oldHeadRelation = document.getElementById('editChangeHeadOldRelation')?.value || 'மனைவி';
+
+            return {
+                overrideUpdated: {
+                    subService: 'CHANGE_HEAD',
+                    smartCardNumber: cardNo,
+                    rationCardNo: cardNo,
+                    subServiceData: {
+                        ...sData,
+                        subService: 'CHANGE_HEAD',
+                        smartCardNumber: cardNo,
+                        rationCardNo: cardNo,
+                        reason,
+                        newHeadNameTam: nameTam,
+                        newHeadNameEng: nameEng,
+                        newHeadName: nameEng || nameTam,
+                        supportingDocType,
+                        oldHeadRelation
+                    }
+                }
+            };
         },
         sidebar: {
-            headTitle: '👤 குடும்பத் தலைவர் / அட்டை விவரங்கள்',
+            headTitle: '👑 குடும்பத் தலைவர் மாற்ற விவரங்கள்',
             boxId: null
         },
         validatePreSubmit: function () {

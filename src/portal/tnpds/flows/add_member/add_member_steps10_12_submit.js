@@ -78,8 +78,9 @@ async function executeSteps10To12Submit(page, memberContext, options, onProgress
         };
     }
 
-    // Step 11: Final Submit / Dry-Run Guard
-    const isLiveProductionPublish = !isMock && options.enableFinalSubmit === true;
+    // Step 11: Strict Human-Only Final Submit Gate on ALL live desktop runs (Golden Rule 25)
+    // NEVER auto-clicks Final Submit! Watches Chrome until human submits -> auto-downloads official PDF!
+    const isLiveProductionPublish = !isMock;
     if (!isLiveProductionPublish) {
         onProgress('🛑 [பாதுகாப்பு பூட்டு - Dry-Run Guard] இது மாதிரி விவர சோதனை (Test Mode) என்பதால், இறுதிச் சமர்ப்பிப்பு (Final Submit) பொத்தான் அழுத்தப்படாமல் பாதுகாப்பாக நிறுத்தப்பட்டது!');
         onProgress('🔒 உங்கள் அசல் குடும்ப அட்டையில் எந்தவித மாற்றமும் செய்யப்படவில்லை.');

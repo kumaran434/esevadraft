@@ -1,4 +1,5 @@
 const fs = require('fs');
+const path = require('path');
 const {
     extractAndNormalizePhoto,
     extractAndNormalizeHeadAadhaar,
@@ -6,6 +7,7 @@ const {
     extractAndNormalizeGenericDoc,
     hydrateBase64DocCache
 } = require('./doc_upload_primitives');
+const { getActiveUploadsDir } = require('./db/firestore_client');
 
 /**
  * Pure Edit-Modal Document Upload Switchboard.
@@ -17,6 +19,34 @@ async function processUploadedDocument(sess, docType, uploadedFile, memberIndex 
     if (!sess.citizenProfile) sess.citizenProfile = {};
     if (!sess.citizenProfile.documents) sess.citizenProfile.documents = {};
     if (!sess.tempUploads) sess.tempUploads = {};
+
+    // Final Application Receipt / Official Government Certificate PDF:
+    // Store losslessly verbatim in customer's permanent uploads folder (NEVER run OCR or crush resolution!)
+    if (docType === 'finalApplicationPdf') {
+        const safeKey = String(sess.draftId || targetMobile || 'citizen').replace(/[^a-zA-Z0-9_-]/g, '');
+        const destDir = path.join(getActiveUploadsDir(), safeKey);
+        if (!fs.existsSync(destDir)) fs.mkdirSync(destDir, { recursive: true });
+        const ext = path.extname(uploadedFile.originalname || uploadedFile.path || '.pdf') || '.pdf';
+        const destPath = path.join(destDir, `finalApplicationPdf_${Date.now()}${ext}`);
+        try {
+            fs.copyFileSync(uploadedFile.path, destPath);
+            if (uploadedFile.path !== destPath && fs.existsSync(uploadedFile.path)) {
+                try { fs.unlinkSync(uploadedFile.path); } catch (_) {}
+            }
+        } catch (_) {
+            // Fallback to uploadedFile.path if copy fails
+        }
+        const finalPath = fs.existsSync(destPath) ? destPath : uploadedFile.path;
+        sess.tempUploads.finalApplicationPdf = finalPath;
+        sess.citizenProfile.documents.finalApplicationPdf = finalPath;
+        sess.citizenProfile.finalApplicationPdfPath = finalPath;
+        hydrateBase64DocCache(sess, 'finalApplicationPdf', finalPath);
+        let fileSizeKB = null;
+        try {
+            if (fs.existsSync(finalPath)) fileSizeKB = Number((fs.statSync(finalPath).size / 1024).toFixed(1));
+        } catch (_) {}
+        return { optimizedPath: finalPath, extractedData: null, fileSizeKB };
+    }
 
     const { resolveCartridge, getCartridgeById } = require('../cartridges');
     let activeCart = resolveCartridge(sess);

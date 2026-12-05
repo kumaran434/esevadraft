@@ -9,6 +9,36 @@ const fs = require('fs');
 // Strip default Windows application menu
 Menu.setApplicationMenu(null);
 
+// Windows 10 CoreMessaging.dll (0xc0000602) & Native Window Occlusion crash shield
+try {
+    if (app && app.commandLine && typeof app.commandLine.appendSwitch === 'function') {
+        app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion,WinUseBrowserSpellChecker');
+    }
+} catch (_) {}
+
+function logDesktopCrashEvent(tag, details) {
+    try {
+        const uData = (typeof app !== 'undefined' && app.getPath) ? app.getPath('userData') : '';
+        if (!uData) return;
+        const lDir = path.join(uData, 'logs');
+        if (!fs.existsSync(lDir)) fs.mkdirSync(lDir, { recursive: true });
+        fs.appendFileSync(path.join(lDir, 'electron_crash.log'), `[${new Date().toISOString()}] [${tag}] ${JSON.stringify(details)}\n`, 'utf8');
+    } catch (_) {}
+}
+
+if (typeof app !== 'undefined' && app.on) {
+    app.on('render-process-gone', (_event, _webContents, details) => {
+        logDesktopCrashEvent('render-process-gone', details);
+        const w = typeof getMainWindow === 'function' ? getMainWindow() : null;
+        if (w && !w.isDestroyed() && details?.reason !== 'clean-exit') {
+            setTimeout(() => { try { if (!w.isDestroyed()) w.reload(); } catch (_) {} }, 500);
+        }
+    });
+    app.on('child-process-gone', (_event, details) => {
+        logDesktopCrashEvent('child-process-gone', details);
+    });
+}
+
 // Load environment variables across potential runtimes (strictly from .env — never hardcodes secrets)
 try { require('dotenv').config({ path: path.join(__dirname, '..', '.env') }); } catch (_) {}
 try { require('dotenv').config({ path: path.join(process.resourcesPath || '', '.env') }); } catch (_) {}

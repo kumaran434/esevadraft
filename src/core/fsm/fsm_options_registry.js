@@ -24,6 +24,8 @@ const RATION_CARD_SERVICE_OPTIONS = [
     { label: "➕ 2. குடும்ப உறுப்பினர் சேர்க்க (Add Member)", value: "குடும்ப உறுப்பினர் சேர்க்க" },
     { label: "📍 3. முகவரி மாற்றம் (Change Address)", value: "முகவரி மாற்றம்" },
     { label: "📱 4. கைபேசி எண் மாற்றம் / பதிவு (Update Mobile)", value: "கைபேசி எண் மாற்றம்" },
+    { label: "➖ 5. குடும்ப உறுப்பினர் நீக்க (Remove Family Member)", value: "குடும்ப உறுப்பினர் நீக்க" },
+    { label: "👑 6. குடும்பத் தலைவர் மாற்றம் (Change Family Head)", value: "குடும்பத் தலைவர் மாற்றம்" },
     { label: "🔙 முதன்மைப் பட்டியல் (Back to Main Menu)", value: "MAIN_MENU" }
 ];
 

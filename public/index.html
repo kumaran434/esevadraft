@@ -250,7 +250,7 @@
     <script src="js/tailwind_theme.js"></script>
     <script src="js/modules/app_flight_recorder.js"></script>
 </head>
-<body class="bg-slate-50 text-slate-800 antialiased overflow-hidden font-sans" style="margin: 0; padding: 0; width: 100vw; height: 100vh; height: 100dvh; max-height: 100vh; overflow: hidden; display: flex; flex-direction: column;">
+<body class="bg-slate-50 text-slate-800 antialiased overflow-hidden font-sans eseva-phase1-ration-only" style="margin: 0; padding: 0; width: 100vw; height: 100vh; height: 100dvh; max-height: 100vh; overflow: hidden; display: flex; flex-direction: column;">
     <!-- Mandatory Static Contract Elements for Automated Invariant Audit -->
     <div style="display: none !important;" aria-hidden="true">
         <button id="btnDryRunFromEditModal" onclick="submitDirectlyFromEditModal('dryRun')">Dry Run</button>
@@ -298,7 +298,7 @@
                         <h1 style="margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.45px; color: #ffffff; display: inline-flex; align-items: baseline; line-height: 1.05;">
                             <span class="brand-word-eseva">eSeva</span><span class="brand-word-draft">Draft</span>
                         </h1>
-                        <span id="headerAppVersionBadge" title="தற்போதைய பதிப்பு (App Version)" style="font-size: 9.5px; font-weight: 800; padding: 1.5px 6px; border-radius: 5px; background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(52, 211, 153, 0.42); color: #6ee7b7; letter-spacing: 0.3px; line-height: 1.3; vertical-align: middle;">v1.1.61</span>
+                        <span id="headerAppVersionBadge" title="தற்போதைய பதிப்பு (App Version)" style="font-size: 9.5px; font-weight: 800; padding: 1.5px 6px; border-radius: 5px; background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(52, 211, 153, 0.42); color: #6ee7b7; letter-spacing: 0.3px; line-height: 1.3; vertical-align: middle;">v1.1.62</span>
                     </div>
                     <span class="brand-subtitle-text" style="font-size: 10.5px; color: #94a3b8; font-weight: 600; display: block; margin-top: 2px;">தமிழ்நாடு அரசு சேவைகள் ஏஐ • Smart AI</span>
                 </div>
@@ -348,7 +348,7 @@
                 </button>
 
                 <!-- 4B. TNeGA Operator Portal Credentials Vault Quick Button -->
-                <button id="btnPortalVaultNav" class="nav-icon-btn btn-vault" onclick="openPortalVaultModal()" data-tooltip="அரசு போர்ட்டல் லாகின் பெட்டகம் (TNeGA Vault)" title="TNeGA லாகின் விவரங்கள்" style="background: rgba(14, 165, 233, 0.15); border: 1.5px solid rgba(14, 165, 233, 0.4); color: #38bdf8;">
+                <button id="btnPortalVaultNav" class="nav-icon-btn btn-vault phase2-revenue-only" onclick="openPortalVaultModal()" data-tooltip="அரசு போர்ட்டல் லாகின் பெட்டகம் (TNeGA Vault)" title="TNeGA லாகின் விவரங்கள்" style="background: rgba(14, 165, 233, 0.15); border: 1.5px solid rgba(14, 165, 233, 0.4); color: #38bdf8;">
                     <i class="fa-solid fa-key" style="color: #38bdf8;"></i>
                 </button>
 
@@ -415,12 +415,12 @@
         <!-- Universal Web Browser Download Notification Banner -->
         <div id="universalWebDownloadBanner" style="display: none; background: linear-gradient(90deg, #064e3b 0%, #065f46 50%, #047857 100%); color: #ffffff; padding: 9px 18px; font-size: 13px; font-weight: 600; align-items: center; justify-content: space-between; border-bottom: 1.5px solid #10b981; box-shadow: 0 2px 8px rgba(0,0,0,0.18); z-index: 100000; flex-shrink: 0;">
             <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                <span class="app-version-tag" style="background: rgba(255,255,255,0.22); padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 800; letter-spacing: 0.5px; border: 1px solid rgba(255,255,255,0.3);">புதிய பதிப்பு v1.1.61</span>
+                <span class="app-version-tag" style="background: rgba(255,255,255,0.22); padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 800; letter-spacing: 0.5px; border: 1px solid rgba(255,255,255,0.3);">புதிய பதிப்பு v1.1.62</span>
                 <span>💻 தமிழ்நாடு அரசு சேவைகளை (TNeGA & TNPDS) உங்கள் கம்ப்யூட்டரில் அதிவேகமாக ஆட்டோமேஷன் செய்ய எங்கள் விண்டோஸ் ஆப்பை உடனே டவுன்லோட் செய்து பயன்படுத்தவும்!</span>
             </div>
             <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
                 <a href="/api/download/desktop-app" download="eSevaDraft-Desktop-Setup.exe" style="display: inline-flex; align-items: center; gap: 6px; background: #ffffff; color: #065f46; font-weight: 800; font-size: 12px; padding: 6px 14px; border-radius: 6px; text-decoration: none; box-shadow: 0 2px 6px rgba(0,0,0,0.2); transition: transform 0.15s;">
-                    <i class="fa-brands fa-windows" style="color: #0284c7; font-size: 14px;"></i> 📥 விண்டோஸ் ஆப் பதிவிறக்குக (<span class="app-version-num">v1.1.61</span>)
+                    <i class="fa-brands fa-windows" style="color: #0284c7; font-size: 14px;"></i> 📥 விண்டோஸ் ஆப் பதிவிறக்குக (<span class="app-version-num">v1.1.62</span>)
                 </a>
                 <button type="button" onclick="document.getElementById('universalWebDownloadBanner').style.display='none'" style="background: transparent; border: none; color: #a7f3d0; font-size: 16px; cursor: pointer; padding: 0 6px;" title="மூடுக">✕</button>
             </div>
@@ -482,7 +482,7 @@
                                     <div>
                                         <div style="display: flex; align-items: center; gap: 6px;">
                                             <h4 style="margin: 0; font-size: 14.5px; font-weight: 800; color: #ffffff;">விண்டோஸ் டெஸ்க்டாப் ஆப்</h4>
-                                            <span class="app-version-num" style="background: #10b981; color: #ffffff; padding: 1px 7px; border-radius: 6px; font-size: 10px; font-weight: 800;">v1.1.61</span>
+                                            <span class="app-version-num" style="background: #10b981; color: #ffffff; padding: 1px 7px; border-radius: 6px; font-size: 10px; font-weight: 800;">v1.1.62</span>
                                         </div>
                                         <p style="margin: 2px 0 0 0; font-size: 11.5px; color: #cbd5e1;">அரசு போர்ட்டல் அதிவேக ஃபார்ம் ஆட்டோமேஷனை உங்கள் கம்ப்யூட்டரில் இயக்க</p>
                                     </div>
@@ -568,7 +568,7 @@
                                     அரசு போர்ட்டல் ஃபார்ம் ஆட்டோமேஷனை உங்கள் கம்ப்யூட்டரில் இயக்க எங்கள் ஆப்பைப் பயன்படுத்தவும்.
                                 </div>
                                 <a href="/api/download/desktop-app" download="eSevaDraft-Desktop-Setup.exe" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 16px; background: #16a34a; color: white; border-radius: 6px; font-size: 11.5px; font-weight: 800; text-decoration: none; box-shadow: 0 2px 6px rgba(22,163,74,0.3);">
-                                    <i class="fa-solid fa-download"></i> 📥 Download Windows Setup (v1.1.61)
+                                    <i class="fa-solid fa-download"></i> 📥 Download Windows Setup (v1.1.62)
                                 </a>
                             </div>
                         </div>
@@ -704,11 +704,11 @@
                                     <div style="width: 38px; height: 38px; border-radius: 10px; background: #ecfdf5; color: #059669; display: flex; align-items: center; justify-content: center; font-size: 20px;">
                                         🏛️
                                     </div>
-                                    <span style="background: #dcfce7; color: #166534; font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 10px;">4 சேவைகள்</span>
+                                    <span style="background: #dcfce7; color: #166534; font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 10px;">5 சேவைகள்</span>
                                 </div>
                                 <h4 style="margin: 0 0 4px 0; font-size: 13px; font-weight: 800; color: #0f172a;">ரேஷன் கார்டு (Ration Card)</h4>
                                 <p style="margin: 0; font-size: 11px; color: #64748b; line-height: 1.4;">
-                                    புதிய குடும்ப அட்டை, குடும்ப உறுப்பினர் சேர்க்கை, முகவரி மற்றும் கைபேசி எண் மாற்றம்.
+                                    புதிய குடும்ப அட்டை, உறுப்பினர் சேர்க்கை / நீக்கம், முகவரி மற்றும் கைபேசி எண் மாற்றம்.
                                 </p>
                             </div>
                             <button style="margin-top: 12px; height: 34px; width: 100%; background: linear-gradient(135deg, #16a34a 0%, #15803d 100%); color: white; border: none; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;">
@@ -717,7 +717,7 @@
                         </div>
 
                         <!-- Card 2: Income Certificate -->
-                        <div class="c-service-card" onclick="citizenStartService('வருமானச் சான்றிதழ்')">
+                        <div class="c-service-card phase2-revenue-only" onclick="citizenStartService('வருமானச் சான்றிதழ்')">
                             <div>
                                 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
                                     <div style="width: 38px; height: 38px; border-radius: 10px; background: #eff6ff; color: #2563eb; display: flex; align-items: center; justify-content: center; font-size: 20px;">
@@ -736,7 +736,7 @@
                         </div>
 
                         <!-- Card 3: Residence Certificate -->
-                        <div class="c-service-card" onclick="citizenStartService('இருப்பிடச் சான்றிதழ்')">
+                        <div class="c-service-card phase2-revenue-only" onclick="citizenStartService('இருப்பிடச் சான்றிதழ்')">
                             <div>
                                 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
                                     <div style="width: 38px; height: 38px; border-radius: 10px; background: #fef3c7; color: #d97706; display: flex; align-items: center; justify-content: center; font-size: 20px;">
@@ -755,7 +755,7 @@
                         </div>
 
                         <!-- Card 4: Community Certificate -->
-                        <div class="c-service-card" onclick="citizenStartService('சாதிச் சான்றிதழ்')">
+                        <div class="c-service-card phase2-revenue-only" onclick="citizenStartService('சாதிச் சான்றிதழ்')">
                             <div>
                                 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
                                     <div style="width: 38px; height: 38px; border-radius: 10px; background: #fae8ff; color: #a21caf; display: flex; align-items: center; justify-content: center; font-size: 20px;">
@@ -774,7 +774,7 @@
                         </div>
 
                         <!-- Card 5: First Graduate Certificate -->
-                        <div class="c-service-card" onclick="citizenStartService('முதல் பட்டதாரி சான்றிதழ்')">
+                        <div class="c-service-card phase2-revenue-only" onclick="citizenStartService('முதல் பட்டதாரி சான்றிதழ்')">
                             <div>
                                 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
                                     <div style="width: 38px; height: 38px; border-radius: 10px; background: #e0f2fe; color: #0284c7; display: flex; align-items: center; justify-content: center; font-size: 20px;">
@@ -793,7 +793,7 @@
                         </div>
 
                         <!-- Card 6: OBC Certificate (REV-115) -->
-                        <div class="c-service-card" onclick="citizenStartService('OBC சான்றிதழ்')">
+                        <div class="c-service-card phase2-revenue-only" onclick="citizenStartService('OBC சான்றிதழ்')">
                             <div>
                                 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
                                     <div style="width: 38px; height: 38px; border-radius: 10px; background: #fef3c7; color: #b45309; display: flex; align-items: center; justify-content: center; font-size: 20px;">
@@ -812,7 +812,7 @@
                         </div>
 
                         <!-- Card 7: Widow Certificate (REV-109) -->
-                        <div class="c-service-card" onclick="citizenStartService('விதவைச் சான்றிதழ்')">
+                        <div class="c-service-card phase2-revenue-only" onclick="citizenStartService('விதவைச் சான்றிதழ்')">
                             <div>
                                 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
                                     <div style="width: 38px; height: 38px; border-radius: 10px; background: #f3e8ff; color: #6b21a8; display: flex; align-items: center; justify-content: center; font-size: 20px;">
@@ -831,7 +831,7 @@
                         </div>
 
                         <!-- Card 6: Voter ID -->
-                        <div class="c-service-card" onclick="citizenStartService('புதிய வாக்காளர் அட்டை')">
+                        <div class="c-service-card phase2-revenue-only" onclick="citizenStartService('புதிய வாக்காளர் அட்டை')">
                             <div>
                                 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
                                     <div style="width: 38px; height: 38px; border-radius: 10px; background: #f3e8ff; color: #9333ea; display: flex; align-items: center; justify-content: center; font-size: 20px;">
@@ -861,25 +861,19 @@
                 </div>
 
                 <div class="citizen-chat-area">
-                    <!-- Application Number Banner (shown after submit) -->
-                    <div class="app-number-banner" id="appNumberBanner" style="display: none;">
-                        <div style="font-weight: 800; font-size: 13.5px; display: flex; align-items: center; justify-content: center; gap: 6px;">
-                            <i class="fa-solid fa-circle-check" style="color: #4ade80;"></i> TNPDS விண்ணப்பம் வெற்றிகரமாகச் சமர்ப்பிக்கப்பட்டது!
+                    <!-- Compact 1-Line Submitted Application PDF Bar (shown strictly ONLY after genuine human Final Submit + Ref No) -->
+                    <div class="app-number-banner app-number-banner--compact" id="appNumberBanner" style="display: none;">
+                        <div style="display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1;">
+                            <i class="fa-solid fa-circle-check" style="color: #16a34a; font-size: 14px; flex-shrink: 0;"></i>
+                            <span style="font-size: 12px; font-weight: 700; color: #166534; white-space: nowrap;">சமர்ப்பிக்கப்பட்டது</span>
+                            <span class="ref-no" id="appRefNoDisplay" style="font-size: 12px; font-weight: 800; letter-spacing: 0.5px; color: #0f172a; background: #ffffff; padding: 2px 8px; border-radius: 5px; border: 1px solid #bbf7d0; font-family: monospace;"></span>
                         </div>
-                        <div style="margin: 8px 0; display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap;">
-                            <span style="font-size: 11.5px; opacity: 0.95;">அரசு குறிப்பு எண் (Ref No):</span>
-                            <span class="ref-no" id="appRefNoDisplay" style="font-size: 16px; font-weight: 800; letter-spacing: 1px; color: #ffffff; background: rgba(0,0,0,0.35); padding: 4px 12px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.3);"></span>
-                        </div>
-                        <div style="margin-top: 8px; display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap;">
-                            <div style="display: flex; align-items: center; background: rgba(255,255,255,0.2); padding: 3px 6px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.35);">
-                                <input type="text" id="tnpdsRefDownloadInput" maxlength="20" placeholder="14-இலக்க குறிப்பு எண்..." style="height: 32px; width: 180px; border: none; background: white; color: #0f172a; padding: 0 10px; border-radius: 6px; font-size: 12px; font-weight: 700; outline: none; font-family: monospace;" onkeypress="if(event.key==='Enter')downloadTnpdsPdfFromInput()" />
-                                <button onclick="downloadTnpdsPdfFromInput()" id="btnDownloadTnpdsPdf" style="margin-left: 6px; height: 32px; padding: 0 14px; background: #ffffff; color: #166534; border: none; border-radius: 6px; font-size: 12px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 2px 6px rgba(0,0,0,0.25);">
-                                     <i class="fa-solid fa-file-pdf" style="color: #dc2626; font-size: 14px;"></i> PDF பதிவிறக்கு
-                                </button>
-                            </div>
-                            <button id="downloadAppPdfBtn" onclick="downloadTnpdsPdfFromInput()" style="display: none; align-items: center; gap: 6px; background: white; color: #166534; font-weight: 800; font-size: 12px; height: 32px; padding: 0 14px; border-radius: 6px; border: none; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.25);">
-                                <i class="fa-solid fa-file-pdf" style="color: #16a34a; font-size: 14px;"></i> 📥 விண்ணப்ப படிவம் (PDF)
+                        <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
+                            <input type="hidden" id="tnpdsRefDownloadInput" />
+                            <button id="downloadAppPdfBtn" onclick="downloadTnpdsPdfFromInput()" style="display: inline-flex; align-items: center; gap: 5px; background: #16a34a; color: #ffffff; font-weight: 700; font-size: 11.5px; height: 28px; padding: 0 11px; border-radius: 6px; border: none; cursor: pointer;">
+                                <i class="fa-solid fa-file-pdf" style="font-size: 12px;"></i> விண்ணப்பம் PDF
                             </button>
+                            <button onclick="const b=document.getElementById('appNumberBanner'); if(b){b.classList.remove('show'); b.style.display='none';}" title="மூடு" style="background: transparent; border: none; color: #166534; font-size: 13px; cursor: pointer; padding: 2px 5px; opacity: 0.75;">✕</button>
                         </div>
                     </div>
 
@@ -1102,7 +1096,7 @@
                             <button type="button" onclick="openOperatorDraftsModal()" style="width: 100%; height: 38px; background: #f8fafc; color: #1e293b; border: 1.5px solid #cbd5e1; border-radius: 8px; font-weight: 700; font-size: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;">
                                 <i class="fa-solid fa-folder-open" style="color: var(--accent);"></i> 📂 வாடிக்கையாளர் வரைவுகள் (Drafts Desk)
                             </button>
-                            <button type="button" onclick="openPortalVaultModal()" style="width: 100%; height: 38px; background: #eff6ff; color: #1d4ed8; border: 1.5px solid #bfdbfe; border-radius: 8px; font-weight: 700; font-size: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: all 0.2s;" title="TNeGA அரசு போர்ட்டல் லாகின் பெட்டகம்">
+                            <button type="button" class="phase2-revenue-only" onclick="openPortalVaultModal()" style="width: 100%; height: 38px; background: #eff6ff; color: #1d4ed8; border: 1.5px solid #bfdbfe; border-radius: 8px; font-weight: 700; font-size: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: all 0.2s;" title="TNeGA அரசு போர்ட்டல் லாகின் பெட்டகம்">
                                 <i class="fa-solid fa-key" style="color: #2563eb;"></i> 🔐 TNeGA லாகின் பெட்டகம் (Vault)
                             </button>
                         </div>
@@ -1306,7 +1300,7 @@
                         <!-- Big Download Button -->
                         <div style="margin-bottom: 20px;">
                             <a id="hubDownloadBtn" href="/api/download/desktop-app" download="eSevaDraft-Desktop-Setup.exe" style="display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 14px 32px; background: linear-gradient(135deg, #16a34a 0%, #15803d 100%); color: white; border-radius: 12px; font-weight: 800; font-size: 16px; text-decoration: none; box-shadow: 0 6px 18px rgba(22,163,74,0.35); transition: transform 0.2s;">
-                                <i class="fa-brands fa-windows" style="font-size: 20px;"></i> 📥 விண்டோஸ் ஆப் பதிவிறக்குக (Download App <span class="app-version-num">v1.1.61</span>)
+                                <i class="fa-brands fa-windows" style="font-size: 20px;"></i> 📥 விண்டோஸ் ஆப் பதிவிறக்குக (Download App <span class="app-version-num">v1.1.62</span>)
                             </a>
                         </div>
 
@@ -1350,7 +1344,7 @@
 
                 <!-- B. OPERATOR DESKTOP WORK AREA (When inside Electron Desktop App or Localhost) -->
                 <!-- B. OPERATOR DESKTOP WORK AREA (When inside Electron Desktop App or Localhost) -->
-                <div id="operatorDesktopWorkArea" style="max-width: 960px; margin: 0 auto; display: none;">
+                <div id="operatorDesktopWorkArea" style="max-width: 1240px; margin: 0 auto; display: none;">
                     <!-- Active Banner (Hidden for clean, distraction-free desktop view) -->
                     <div id="operatorDesktopAppActiveBanner" style="display: none;"></div>
 
@@ -1368,7 +1362,15 @@
                             <!-- Hidden elements for backward compatibility -->
                             <button id="btnDirectApplyDesk" onclick="startDirectApplyService()" style="display: none;"></button>
                             <button id="btnDemoTestKumaran" onclick="resumeCustomerSession('9790170026')" style="display: none;"></button>
-                            <button onclick="openPortalVaultModal()" style="height: 34px; padding: 0 12px; background: #eff6ff; border: 1.5px solid #bfdbfe; border-radius: 8px; font-size: 12px; font-weight: 700; color: #1d4ed8; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="TNeGA அரசு போர்ட்டல் லாகின் விவரங்களை சேமிக்கவும்">
+                            <div class="desk-view-toggle" role="group" aria-label="பார்வை முறை (View Mode)">
+                                <button type="button" class="desk-view-btn active" data-desk-view="list" onclick="setOperatorDeskViewMode('list')" title="வரிசையாகக் காட்டு (Compact List View)">
+                                    <i class="fa-solid fa-list"></i> பட்டியல்
+                                </button>
+                                <button type="button" class="desk-view-btn" data-desk-view="grid" onclick="setOperatorDeskViewMode('grid')" title="அட்டைகளாகக் காட்டு (Card Grid View)">
+                                    <i class="fa-solid fa-grip"></i> அட்டை
+                                </button>
+                            </div>
+                            <button class="phase2-revenue-only" onclick="openPortalVaultModal()" style="height: 34px; padding: 0 12px; background: #eff6ff; border: 1.5px solid #bfdbfe; border-radius: 8px; font-size: 12px; font-weight: 700; color: #1d4ed8; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="TNeGA அரசு போர்ட்டல் லாகின் விவரங்களை சேமிக்கவும்">
                                 <i class="fa-solid fa-key" style="color: #2563eb;"></i> TNeGA லாகின் பெட்டகம்
                             </button>
                             <button onclick="deleteAllOperatorDrafts()" style="height: 34px; padding: 0 12px; background: #fff1f2; border: 1.5px solid #fecdd3; border-radius: 8px; font-size: 12px; font-weight: 700; color: #e11d48; cursor: pointer; display: flex; align-items: center; gap: 6px;" title="அனைத்து வாடிக்கையாளர் வரைவுகளையும் நிரந்தரமாக நீக்கு">
@@ -2146,6 +2148,50 @@
                     <small style="color: #15803d; font-size: 11px; display: block; margin-top: 3px;">வாடிக்கையாளர் எண் மாற்றப்பட்டால் வரைவு தானாகவே இந்த புதிய எண்ணிற்கு மாற்றப்பட்டு சேமிக்கப்படும்.</small>
                 </div>
 
+                <!-- Application Status & Final Receipt / Certificate Storage Box -->
+                <div id="editAppStatusAndReceiptBox" style="grid-column: span 2; background: #f8fafc; padding: 12px 14px; border-radius: 10px; border: 1.5px solid #cbd5e1; display: flex; flex-direction: column; gap: 10px;">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end;">
+                        <div>
+                            <label for="editApplicationStatus" style="font-weight: 700; color: #0f172a; font-size: 12px; display: block; margin-bottom: 4px;">📌 விண்ணப்ப நிலை (Application Status):</label>
+                            <select id="editApplicationStatus" style="width: 100%; height: 34px; padding: 0 10px; border: 1.5px solid #cbd5e1; border-radius: 7px; font-size: 12px; font-weight: 700; background: #ffffff; color: #0f172a; outline: none;">
+                                <option value="DRAFT_SAVED">⏳ பாதியில் உள்ளது (In Progress / Draft)</option>
+                                <option value="SUBMITTED">✅ சமர்ப்பிக்கப்பட்டது (Submitted)</option>
+                                <option value="COMPLETED">🎉 முடிந்தது / சான்றிதழ் தயார் (Completed)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="editApplicationNumber" style="font-weight: 700; color: #0f172a; font-size: 12px; display: block; margin-bottom: 4px;">🔢 அரசு குறிப்பு எண் (Ref / Application No):</label>
+                            <input type="text" id="editApplicationNumber" placeholder="எ.கா: 352... / N26... (விருப்பத்தேர்வு)" style="width: 100%; height: 34px; padding: 0 10px; border: 1.5px solid #cbd5e1; border-radius: 7px; font-size: 12px; font-weight: 700; background: #ffffff; color: #0f172a; outline: none; box-sizing: border-box;">
+                        </div>
+                    </div>
+                    <div style="background: #ffffff; border: 1.5px solid #e2e8f0; border-radius: 9px; padding: 9px 10px; display: flex; gap: 12px; align-items: center;">
+                        <div style="width: 56px; height: 64px; border-radius: 7px; overflow: hidden; background: #ecfdf5; display: flex; align-items: center; justify-content: center; border: 1.5px solid #a7f3d0; flex-shrink: 0; position: relative;">
+                            <img id="editFinalPdfPreview" src="" style="width: 100%; height: 100%; object-fit: contain; background: #ffffff; display: none;">
+                            <i id="editFinalPdfPlaceholder" class="fa-solid fa-file-shield" style="font-size: 22px; color: #059669;"></i>
+                            <div id="editFinalPdfBadge" style="display: none; width: 100%; height: 100%; background: #ecfdf5; color: #047857; font-weight: 800; font-size: 11px; align-items: center; justify-content: center; flex-direction: column; gap: 2px;">
+                                <i class="fa-solid fa-file-pdf" style="font-size: 20px; color: #dc2626;"></i>
+                                <span>PDF</span>
+                            </div>
+                        </div>
+                        <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center;">
+                            <div style="font-weight: 700; font-size: 12px; color: #065f46; margin-bottom: 2px;">📄 இறுதி விண்ணப்ப ரசீது / அரசு சான்றிதழ் (Final Receipt / Certificate)</div>
+                            <div id="editFinalPdfStatus" style="font-size: 11px; color: #64748b; margin-bottom: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">சமர்ப்பித்த ரசீது அல்லது இறுதி சான்றிதழை இங்கே சேமித்து வைத்தால் எப்போதும் Desk-ல் பதிவிறக்கலாம்</div>
+                            <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+                                <input type="file" id="editFinalPdfInput" accept="application/pdf,image/*" style="display: none;" onchange="handleEditDocChosen('finalApplicationPdf', event)">
+                                <button type="button" onclick="document.getElementById('editFinalPdfInput').click()" style="height: 32px; padding: 0 11px; background: #ecfdf5; border: 1.5px solid #6ee7b7; color: #047857; border-radius: 7px; font-size: 11px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
+                                    <i class="fa-solid fa-file-arrow-up"></i> பதிவேற்று / மாற்று
+                                </button>
+                                <a id="editFinalPdfViewBtn" href="#" target="_blank" style="display: none; height: 32px; padding: 0 10px; background: #f8fafc; border: 1.5px solid #cbd5e1; color: #334155; border-radius: 7px; font-size: 11px; font-weight: 600; text-decoration: none; align-items: center; gap: 4px;">
+                                    <i class="fa-solid fa-eye"></i> பார்
+                                </a>
+                                <button type="button" id="editFinalPdfDeleteBtn" onclick="handleEditDocDelete('finalApplicationPdf')" style="display: none; height: 32px; padding: 0 9px; background: #fef2f2; border: 1.5px solid #fca5a5; color: #b91c1c; border-radius: 7px; font-size: 11px; font-weight: 700; cursor: pointer; align-items: center; gap: 4px;">
+                                    <i class="fa-solid fa-trash-can"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Comprehensive Documents & Photos Section -->
                 <div style="grid-column: span 2; background: #f8fafc; padding: 14px; border-radius: 12px; border: 1.5px solid #cbd5e1; margin-top: 2px; margin-bottom: 6px;">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; padding-bottom: 6px; border-bottom: 1px dashed #cbd5e1;">
@@ -2373,6 +2419,65 @@
                         </div>
                     </div>
 
+                    <!-- Dedicated Change Family Head Document Review Boxes -->
+                    <div id="editChangeHeadDocBoxesWrap" style="display: none; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 12px;">
+                        <!-- 1. New Family Head Passport Photo Box -->
+                        <div style="background: white; border: 1.5px solid #c7d2fe; border-radius: 10px; padding: 10px; display: flex; gap: 12px; align-items: center; box-shadow: 0 1px 3px rgba(79,70,229,0.08);">
+                            <div style="width: 80px; height: 96px; border-radius: 8px; overflow: hidden; background: #eef2ff; display: flex; align-items: center; justify-content: center; border: 1.5px solid #a5b4fc; flex-shrink: 0; position: relative;">
+                                <img id="editChangeHeadPhotoPreview" src="" style="width: 100%; height: 100%; object-fit: cover; background: #ffffff; display: none;">
+                                <i id="editChangeHeadPhotoPlaceholder" class="fa-solid fa-user-tie" style="font-size: 28px; color: #4f46e5;"></i>
+                                <div id="editChangeHeadPhotoPdfBadge" style="display: none; width: 100%; height: 100%; background: #fee2e2; color: #dc2626; font-weight: 800; font-size: 13px; align-items: center; justify-content: center; flex-direction: column; gap: 2px;">
+                                    <i class="fa-solid fa-file-pdf" style="font-size: 26px;"></i>
+                                    <span>PDF</span>
+                                </div>
+                            </div>
+                            <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center;">
+                                <div style="font-weight: 700; font-size: 12px; color: #312e81; margin-bottom: 2px;">📸 புதிய குடும்பத் தலைவர் புகைப்படம் (&lt; 1 MB)</div>
+                                <div id="editChangeHeadPhotoStatus" style="font-size: 11px; color: #64748b; margin-bottom: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600;">புகைப்படம் பதிவேற்றவும் (JPG/PNG)</div>
+                                <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+                                    <input type="file" id="editChangeHeadPhotoInput" accept="image/*" style="display: none;" onchange="handleEditDocChosen('newHeadPhoto', event)">
+                                    <button type="button" onclick="document.getElementById('editChangeHeadPhotoInput').click()" style="height: 34px; padding: 0 12px; background: #eef2ff; border: 1.5px solid #a5b4fc; color: #4338ca; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
+                                        <i class="fa-solid fa-file-arrow-up"></i> மாற்று
+                                    </button>
+                                    <a id="editChangeHeadPhotoViewBtn" href="#" target="_blank" style="display: none; height: 34px; padding: 0 12px; background: #f8fafc; border: 1.5px solid #cbd5e1; color: #334155; border-radius: 8px; font-size: 11.5px; font-weight: 600; text-decoration: none; align-items: center; gap: 4px;">
+                                        <i class="fa-solid fa-eye"></i> பார் (View)
+                                    </a>
+                                    <button type="button" id="editChangeHeadPhotoDeleteBtn" onclick="handleEditDocDelete('newHeadPhoto', 0)" style="display: none; height: 34px; padding: 0 10px; background: #fef2f2; border: 1.5px solid #fca5a5; color: #b91c1c; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer; align-items: center; gap: 4px;">
+                                        <i class="fa-solid fa-trash-can"></i> நீக்கு
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 2. Supporting Proof Document Box (Death Cert / Divorce / NOC / Aadhaar) -->
+                        <div style="background: white; border: 1.5px solid #a7f3d0; border-radius: 10px; padding: 10px; display: flex; gap: 12px; align-items: center; box-shadow: 0 1px 3px rgba(5,150,105,0.08);">
+                            <div style="width: 80px; height: 96px; border-radius: 8px; overflow: hidden; background: #ecfdf5; display: flex; align-items: center; justify-content: center; border: 1.5px solid #6ee7b7; flex-shrink: 0; position: relative;">
+                                <img id="editChangeHeadProofPreview" src="" style="width: 100%; height: 100%; object-fit: contain; background: #ffffff; display: none;">
+                                <i id="editChangeHeadProofPlaceholder" class="fa-solid fa-file-shield" style="font-size: 28px; color: #059669;"></i>
+                                <div id="editChangeHeadProofPdfBadge" style="display: none; width: 100%; height: 100%; background: #fee2e2; color: #dc2626; font-weight: 800; font-size: 13px; align-items: center; justify-content: center; flex-direction: column; gap: 2px;">
+                                    <i class="fa-solid fa-file-pdf" style="font-size: 26px;"></i>
+                                    <span>PDF</span>
+                                </div>
+                            </div>
+                            <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center;">
+                                <div id="editChangeHeadProofTitle" style="font-weight: 700; font-size: 12px; color: #065f46; margin-bottom: 2px;">📄 தலைவர் மாற்ற ஆதார ஆவணம் (&lt; 1 MB)</div>
+                                <div id="editChangeHeadProofStatus" style="font-size: 11px; color: #64748b; margin-bottom: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600;">சான்றிதழ் / தடையின்மை / ஆதார் பதிவேற்றவும்</div>
+                                <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+                                    <input type="file" id="editChangeHeadProofInput" accept="image/*,application/pdf" style="display: none;" onchange="handleEditDocChosen('changeHeadProof', event)">
+                                    <button type="button" onclick="document.getElementById('editChangeHeadProofInput').click()" style="height: 34px; padding: 0 12px; background: #ecfdf5; border: 1.5px solid #6ee7b7; color: #047857; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
+                                        <i class="fa-solid fa-file-arrow-up"></i> மாற்று
+                                    </button>
+                                    <a id="editChangeHeadProofViewBtn" href="#" target="_blank" style="display: none; height: 34px; padding: 0 12px; background: #f8fafc; border: 1.5px solid #cbd5e1; color: #334155; border-radius: 8px; font-size: 11.5px; font-weight: 600; text-decoration: none; align-items: center; gap: 4px;">
+                                        <i class="fa-solid fa-eye"></i> பார் (View)
+                                    </a>
+                                    <button type="button" id="editChangeHeadProofDeleteBtn" onclick="handleEditDocDelete('changeHeadProof', 0)" style="display: none; height: 34px; padding: 0 10px; background: #fef2f2; border: 1.5px solid #fca5a5; color: #b91c1c; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer; align-items: center; gap: 4px;">
+                                        <i class="fa-solid fa-trash-can"></i> நீக்கு
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- Dedicated Change Address Document Review Boxes -->
                     <div id="editChangeAddressDocBoxesWrap" style="display: none; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 12px;">
                         <!-- Address Proof / Gas Book / Rental Proof Box -->
@@ -2467,6 +2572,8 @@
                         <select id="editRemoveMemberReason" style="width: 100%; padding: 7px; border: 1.5px solid #cbd5e1; border-radius: 6px; font-weight: 700;">
                             <option value="இறப்பு (Death of Member)">இறப்பு (Death of Member)</option>
                             <option value="திருமணம் (Marriage)">திருமணம் (Marriage)</option>
+                            <option value="தத்தெடுப்பு (Adoption)">தத்தெடுப்பு (Adoption)</option>
+                            <option value="விவாகரத்து (Divorce)">விவாகரத்து (Divorce)</option>
                             <option value="தனி அட்டை பிரிப்பு (Separate Card)">தனி அட்டை பிரிப்பு (Separate Card)</option>
                             <option value="பிற காரணங்கள் (Other Reasons)">பிற காரணங்கள் (Other Reasons)</option>
                         </select>
@@ -2483,14 +2590,62 @@
                         <label>சான்றிதழ் / ஆவண வகை (Document Type):</label>
                         <select id="editRemoveMemberDocType" style="width: 100%; padding: 7px; border: 1.5px solid #cbd5e1; border-radius: 6px; font-weight: 700;">
                             <option value="இறப்புச் சான்றிதழ் (Death Certificate)">இறப்புச் சான்றிதழ் (Death Certificate)</option>
-                            <option value="திருமண அழைப்பிதழ் / சான்றிதழ் (Marriage Certificate)">திருமண அழைப்பிதழ் / சான்றிதழ் (Marriage Certificate / Invitation)</option>
-                            <option value="தனி அட்டை சான்று / வாடகை ஒப்பந்தம் (Split Proof)">தனி அட்டை சான்று / வாடகை ஒப்பந்தம் (Split Proof / Agreement)</option>
-                            <option value="இதர ஆவணம் (Other Document)">இதர ஆவணம் (Other Document)</option>
+                            <option value="திருமணச் சான்றிதழ் / திருமண அழைப்பிதழ் (Marriage Certificate / Invitation)">திருமணச் சான்றிதழ் / திருமண அழைப்பிதழ் (Marriage Certificate / Invitation)</option>
+                            <option value="தத்தெடுப்புச் சான்றிதழ் (Adoption Certificate)">தத்தெடுப்புச் சான்றிதழ் (Adoption Certificate)</option>
+                            <option value="விவாகரத்து ஆணை / சான்றிதழ் (Divorce Decree)">விவாகரத்து ஆணை / சான்றிதழ் (Divorce Decree)</option>
+                            <option value="தனி அட்டை சான்று / முகவரிச் சான்று (Split Proof / Supporting Document)">தனி அட்டை சான்று / முகவரிச் சான்று (Split Proof / Supporting Document)</option>
+                            <option value="இதர ஆதார ஆவணம் (Supporting Document)">இதர ஆதார ஆவணம் (Supporting Document)</option>
                         </select>
                     </div>
                     <div>
                         <label>உறுப்பினரின் ஆதார் எண் (விருப்பத்தேர்வு):</label>
                         <input type="text" id="editRemoveMemberAadhaar" placeholder="12-இலக்க ஆதார் எண்" maxlength="14" style="width: 100%; padding: 7px; border: 1.5px solid #cbd5e1; border-radius: 6px;">
+                    </div>
+                </div>
+
+                <!-- CHANGE FAMILY HEAD Form Fields Container (Dynamic Service View) -->
+                <div id="editChangeHeadFieldsWrap" style="display: none; grid-column: span 2; grid-template-columns: 1fr 1fr; gap: 12px;">
+                    <div style="grid-column: span 2; background: #eef2ff; border: 1.5px solid #c7d2fe; padding: 8px 12px; border-radius: 8px; font-size: 12px; color: #312e81; font-weight: 700;">
+                        👑 புதிய குடும்பத் தலைவர் மாற்ற விவரங்கள் (Family Head Change Details)
+                    </div>
+                    <div>
+                        <label>குடும்ப அட்டை எண் (Smart Card Number):</label>
+                        <input type="text" id="editChangeHeadCardNo" placeholder="எ.கா: 05G0387459" style="width: 100%; padding: 7px; border: 1.5px solid #cbd5e1; border-radius: 6px; font-weight: 700;">
+                    </div>
+                    <div>
+                        <label>மாற்றுவதற்கான காரணம் (Change Reason):</label>
+                        <select id="editChangeHeadReason" style="width: 100%; padding: 7px; border: 1.5px solid #cbd5e1; border-radius: 6px; font-weight: 700;">
+                            <option value="முந்தைய தலைவர் இறப்பு (Death of Family Head)">முந்தைய தலைவர் இறப்பு (Death of Family Head)</option>
+                            <option value="விவாகரத்து / சட்டப் பிரிவு (Divorce / Separation)">விவாகரத்து / சட்டப் பிரிவு (Divorce / Separation)</option>
+                            <option value="குடும்ப விருப்பம் / முதியவர் / இதர காரணம் (Mutual Consent / Others)">குடும்ப விருப்பம் / முதியவர் / இதர காரணம் (Mutual Consent / Others)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>புதிய குடும்பத் தலைவர் பெயர் (தமிழ்):</label>
+                        <input type="text" id="editChangeHeadNameTam" placeholder="எ.கா: சுமன் பூபாலன்" style="width: 100%; padding: 7px; border: 1.5px solid #cbd5e1; border-radius: 6px; font-weight: 700;">
+                    </div>
+                    <div>
+                        <label>New Family Head Name (English):</label>
+                        <input type="text" id="editChangeHeadNameEng" placeholder="e.g. Suman Boopalan" style="width: 100%; padding: 7px; border: 1.5px solid #cbd5e1; border-radius: 6px; font-weight: 700;">
+                    </div>
+                    <div>
+                        <label>ஆதார ஆவண வகை (Supporting Document Type):</label>
+                        <select id="editChangeHeadDocType" style="width: 100%; padding: 7px; border: 1.5px solid #cbd5e1; border-radius: 6px; font-weight: 700;">
+                            <option value="வருவாய் ஆய்வாளர் தடையின்மைச் சான்றிதழ் (No Objection Certificate from RI)">வருவாய் ஆய்வாளர் தடையின்மைச் சான்றிதழ் (RI NOC)</option>
+                            <option value="ஆதார் அட்டை (Aadhaar Card)">ஆதார் அட்டை (Aadhaar Card)</option>
+                            <option value="இறப்புச் சான்றிதழ் (Death Certificate)">இறப்புச் சான்றிதழ் (Death Certificate)</option>
+                            <option value="விவாகரத்து சான்றிதழ் (Divorce Certificate)">விவாகரத்து சான்றிதழ் (Divorce Certificate)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>முந்தைய தலைவரின் புதிய உறவுமுறை (Old Head New Relation):</label>
+                        <select id="editChangeHeadOldRelation" style="width: 100%; padding: 7px; border: 1.5px solid #cbd5e1; border-radius: 6px; font-weight: 700;">
+                            <option value="மனைவி">மனைவி (Wife)</option>
+                            <option value="கணவர்">கணவர் (Husband)</option>
+                            <option value="தாய்">தாய் (Mother)</option>
+                            <option value="தந்தை">தந்தை (Father)</option>
+                            <option value="மற்ற உறவுகள்">மற்ற உறவுகள் (Others)</option>
+                        </select>
                     </div>
                 </div>
 
@@ -2844,6 +2999,10 @@
                     </div>
 
                     <div id="gasFieldsWrap" style="grid-column: span 2; display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                        <div style="grid-column: span 2;">
+                            <label>கேஸ் இணைப்பு உள்ளவர் பெயர் (Gas Book Consumer Name):</label>
+                            <input type="text" id="editGasConsumerName" placeholder="கேஸ் புக்கில் உள்ள உறுப்பினர் பெயர் (குடும்பத் தலைவர் வேறு நபராக இருந்தாலும்)" style="width: 100%; padding: 5px; border: 1px solid #cbd5e1; border-radius: 6px;">
+                        </div>
                         <div>
                             <label>எண்ணெய் நிறுவனம் (Oil Company):</label>
                             <select id="editGasCompany" style="width: 100%; padding: 5px; border: 1px solid #cbd5e1; border-radius: 6px;">
@@ -3362,11 +3521,19 @@
                     <input type="text" id="operatorModalSearchInput" onkeyup="filterOperatorDrafts(this.value)" placeholder="🔍 வாடிக்கையாளர் பெயர், மொபைல் எண்..." style="width: 100%; padding: 7px 12px 7px 32px; border: 1.5px solid #cbd5e1; border-radius: 6px; font-size: 12px; outline: none; box-sizing: border-box;">
                     <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 10px; top: 9px; color: #94a3b8; font-size: 11px;"></i>
                 </div>
-                <div style="display: flex; gap: 6px; flex-wrap: wrap;" id="operatorFilterButtonsModal">
+                <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;" id="operatorFilterButtonsModal">
                     <button class="filter-pill active" onclick="setDraftFilter('ALL', this)"><i class="fa-solid fa-users" style="font-size: 11px;"></i> அனைத்தும் (<span class="countAllSpan">0</span>)</button>
                     <button class="filter-pill" onclick="setDraftFilter('SUBMITTED', this)"><i class="fa-solid fa-paper-plane" style="font-size: 11px;"></i> ✅ சமர்ப்பிக்கப்பட்டது (<span class="countSubmittedSpan">0</span>)</button>
                     <button class="filter-pill" onclick="setDraftFilter('COMPLETED', this)"><i class="fa-solid fa-certificate" style="font-size: 11px;"></i> 🎉 முடிந்தது / சான்றிதழ் தயார் (<span class="countCompletedSpan">0</span>)</button>
                     <button class="filter-pill" onclick="setDraftFilter('TRASH', this)" style="border-color: #fecaca; color: #dc2626;"><i class="fa-solid fa-trash-can" style="font-size: 11px;"></i> 🗑️ குப்பைத்தொட்டி (<span class="countTrashSpan">0</span>)</button>
+                    <div class="desk-view-toggle" style="margin-left: auto;" role="group" aria-label="பார்வை முறை">
+                        <button type="button" class="desk-view-btn active" data-desk-view="list" onclick="setOperatorDeskViewMode('list')" title="பட்டியல் பார்வை (List)">
+                            <i class="fa-solid fa-list"></i>
+                        </button>
+                        <button type="button" class="desk-view-btn" data-desk-view="grid" onclick="setOperatorDeskViewMode('grid')" title="அட்டை பார்வை (Grid)">
+                            <i class="fa-solid fa-grip"></i>
+                        </button>
+                    </div>
                 </div>
             </div>
             <!-- Cards Grid -->
@@ -3498,7 +3665,7 @@
 
             <div style="display: flex; flex-direction: column; gap: 10px;">
                 <a href="/api/download/desktop-app" download="eSevaDraft-Desktop-Setup.exe" style="display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 20px; background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; border-radius: 10px; font-weight: 800; font-size: 14px; text-decoration: none; box-shadow: 0 4px 14px rgba(16,185,129,0.35);">
-                    <i class="fa-brands fa-windows"></i> 📥 ஆப் டவுன்லோட் செய்க (Download App <span class="app-version-num">v1.1.61</span>)
+                    <i class="fa-brands fa-windows"></i> 📥 ஆப் டவுன்லோட் செய்க (Download App <span class="app-version-num">v1.1.62</span>)
                 </a>
                 <span style="font-size: 11px; color: #64748b; text-align: center;">
                     ஏற்கனவே இன்ஸ்டால் செய்திருந்தால்: உங்கள் கம்ப்யூட்டரில் உள்ள <b>eSevaDraft</b> ஆப்பைத் திறக்கவும்

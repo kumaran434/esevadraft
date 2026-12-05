@@ -1,6 +1,6 @@
 const fs = require('fs');
 const path = require('path');
-const { normalizeOilCompanyCode, applyExtractedGasDetails } = require('../../services/profile_helpers');
+const { normalizeOilCompanyCode, applyExtractedGasDetails, stripAppendedGuardianName } = require('../../services/profile_helpers');
 const { inspectAndExtractDocument } = require('../../../ai_document_extractor');
 const { produceCompliantDocument, produceDualSidedDocument } = require('../../../photo_studio');
 const { validateUploadedDocument } = require('../../services/document_validator');
@@ -119,6 +119,14 @@ async function processEditModalUpload({ sess, docType, uploadedFile, memberIndex
             if (targetMem) {
                 if (extractedMember.fullNameTam) targetMem.nameTam = extractedMember.fullNameTam;
                 if (extractedMember.fullNameEng) targetMem.nameEng = extractedMember.fullNameEng;
+                const mEngGuards = [extractedMember.fatherNameEng, extractedMember.spouseNameEng, extractedMember.birthFatherNameEng].filter(Boolean);
+                const mTamGuards = [extractedMember.fatherNameTam, extractedMember.spouseNameTam, extractedMember.birthFatherNameTam].filter(Boolean);
+                if (targetMem.nameEng && mEngGuards.length > 0) {
+                    targetMem.nameEng = stripAppendedGuardianName(targetMem.nameEng, mEngGuards);
+                }
+                if (targetMem.nameTam && mTamGuards.length > 0) {
+                    targetMem.nameTam = stripAppendedGuardianName(targetMem.nameTam, mTamGuards);
+                }
                 if (extractedMember.dob) targetMem.dob = extractedMember.dob;
                 if (extractedMember.gender) {
                     targetMem.gender = extractedMember.gender;

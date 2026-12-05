@@ -31,6 +31,12 @@ async function resolveDraftDocument(cleanMob, docType, req, res) {
     };
     let docPath = docs[docType] || (draft?.citizenProfile && draft.citizenProfile[docType]) || (sess?.citizenProfile && sess.citizenProfile[docType]);
     if (docType === 'profilePhoto' && !docPath) docPath = draft?.citizenProfile?.headPhotoPath || sess?.citizenProfile?.headPhotoPath;
+    if (docType === 'newHeadPhoto' && !docPath) {
+        docPath = docs.newHeadPhoto || sess?.subServiceData?.newHeadPhotoPath || sess?.subServiceData?.headPhoto || draft?.subServiceData?.newHeadPhotoPath || draft?.subServiceData?.headPhoto || draft?.citizenProfile?.subServiceData?.newHeadPhotoPath || draft?.citizenProfile?.subServiceData?.headPhoto || docs.profilePhoto || draft?.citizenProfile?.headPhotoPath || sess?.citizenProfile?.headPhotoPath;
+    }
+    if ((docType === 'changeHeadProof' || docType === 'headChangeProof') && !docPath) {
+        docPath = docs.changeHeadProof || docs.headChangeProof || sess?.subServiceData?.proofDocPath || sess?.subServiceData?.supportingDoc || sess?.subServiceData?.docPath || draft?.subServiceData?.proofDocPath || draft?.subServiceData?.supportingDoc || draft?.subServiceData?.docPath || draft?.citizenProfile?.subServiceData?.proofDocPath || draft?.citizenProfile?.subServiceData?.supportingDoc || draft?.citizenProfile?.subServiceData?.docPath;
+    }
     if (docType === 'headAadhaar' && !docPath) docPath = draft?.citizenProfile?.headAadhaarDocPath || sess?.citizenProfile?.headAadhaarDocPath || sess?.tempUploads?.headAadhaarFront;
     if ((docType === 'smartCard' || docType === 'rationCard') && !docPath) docPath = draft?.citizenProfile?.smartCardDocPath || draft?.citizenProfile?.rationCardDocPath || sess?.citizenProfile?.smartCardDocPath || sess?.tempUploads?.smartCard;
     if (docType === 'gasBook' && !docPath) docPath = draft?.citizenProfile?.gasDetails?.gasBookPath || sess?.citizenProfile?.gasDetails?.gasBookPath || docs.residenceProof || draft?.citizenProfile?.residenceProof?.docPath || sess?.citizenProfile?.residenceProof?.docPath;
@@ -454,6 +460,17 @@ async function removeDraftDocument(cleanMob, docType, memberIndex = 0) {
             delete target.removeProofBase64;
             delete target.removeProofName;
             delete target.removeProof;
+        } else if (docType === 'changeHeadProof' || docType === 'headChangeProof') {
+            delete target.changeHeadProofBase64;
+            delete target.changeHeadProofName;
+            delete target.changeHeadProof;
+            delete target.headChangeProofBase64;
+            delete target.headChangeProofName;
+            delete target.headChangeProof;
+        } else if (docType === 'newHeadPhoto') {
+            delete target.newHeadPhotoBase64;
+            delete target.newHeadPhotoName;
+            delete target.newHeadPhoto;
         }
         if (isCommunity) {
             delete target.communityProofBase64;
@@ -521,6 +538,13 @@ async function removeDraftDocument(cleanMob, docType, memberIndex = 0) {
         }
         if (docType === 'memberProof') delete docMap.relationshipProof;
         if (docType === 'removeProof') delete docMap.deathCertificate;
+        if (docType === 'changeHeadProof' || docType === 'headChangeProof') {
+            delete docMap.changeHeadProof;
+            delete docMap.headChangeProof;
+        }
+        if (docType === 'newHeadPhoto') {
+            delete docMap.newHeadPhoto;
+        }
         if (isCommunity) {
             delete docMap.communityProof;
             delete docMap.communityCertificate;
@@ -602,6 +626,15 @@ async function removeDraftDocument(cleanMob, docType, memberIndex = 0) {
         }
         if (docType === 'removeProof' && prof.subServiceData) {
             delete prof.subServiceData.deathCertDocPath;
+        }
+        if ((docType === 'changeHeadProof' || docType === 'headChangeProof') && prof.subServiceData) {
+            delete prof.subServiceData.proofDocPath;
+            delete prof.subServiceData.supportingDoc;
+            delete prof.subServiceData.docPath;
+        }
+        if (docType === 'newHeadPhoto' && prof.subServiceData) {
+            delete prof.subServiceData.headPhoto;
+            delete prof.subServiceData.newHeadPhotoPath;
         }
         if (isCommunity) {
             delete prof.communityProof;

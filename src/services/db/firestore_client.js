@@ -52,7 +52,91 @@ function getActiveUploadsDir() {
 // Ensure active drafts directory exists on boot
 getActiveDraftsDir();
 
-const _deletedDraftFence = new Map();
+// Persistent + Global Tombstone Ledger:
+// Shared on `global` so Electron app.asar & resources/src ALWAYS see the exact same delete state,
+// AND persisted atomically to `<activeDataDir>/deleted_drafts_tombstones.json` so restarts/offline deletes NEVER resurrect!
+const _deletedDraftFence = global.__esevaDeletedDraftFence || (global.__esevaDeletedDraftFence = new Map());
+
+function toTimestampMs(val) {
+    if (val === null || val === undefined || val === '') return 0;
+    if (typeof val === 'number' && Number.isFinite(val)) return val;
+    if (val instanceof Date) return val.getTime() || 0;
+    if (typeof val === 'object') {
+        if (typeof val.toMillis === 'function') {
+            try { return Number(val.toMillis()) || 0; } catch (_) {}
+        }
+        if (typeof val.seconds === 'number') return val.seconds * 1000;
+        if (typeof val._seconds === 'number') return val._seconds * 1000;
+    }
+    const parsed = Date.parse(String(val));
+    return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function shouldPersistTombstones() {
+    if (process.env.ESEVA_TEST_PERSIST_TOMBSTONES === '1') return true;
+    return !isTestEnv;
+}
+
+function getTombstoneFilePath() {
+    return path.join(getActiveDataDir(), 'deleted_drafts_tombstones.json');
+}
+
+function ensureTombstonesLoaded() {
+    if (!shouldPersistTombstones()) return;
+    const fp = getTombstoneFilePath();
+    if (global.__esevaTombstonesLoadedPath === fp) return;
+    global.__esevaTombstonesLoadedPath = fp;
+    try {
+        if (fs.existsSync(fp)) {
+            const raw = JSON.parse(fs.readFileSync(fp, 'utf8'));
+            if (raw && typeof raw === 'object') {
+                for (const [k, v] of Object.entries(raw)) {
+                    if (!k || !v) continue;
+                    const entry = (typeof v === 'number')
+                        ? { deletedAt: v, cloudDeleted: false }
+                        : {
+                            deletedAt: toTimestampMs(v.deletedAt) || Date.now(),
+                            cloudDeleted: Boolean(v.cloudDeleted),
+                            cloudDeletedAt: v.cloudDeletedAt ? toTimestampMs(v.cloudDeletedAt) : null,
+                            wipeAllSiblings: Boolean(v.wipeAllSiblings),
+                            preserveUploads: Boolean(v.preserveUploads),
+                            mobileNumber: v.mobileNumber || null
+                        };
+                    const existing = _deletedDraftFence.get(k);
+                    if (!existing || entry.deletedAt > existing.deletedAt) {
+                        _deletedDraftFence.set(k, entry);
+                    }
+                }
+            }
+        }
+    } catch (_) {}
+}
+
+function persistTombstonesToDisk() {
+    if (!shouldPersistTombstones()) return;
+    try {
+        const now = Date.now();
+        const RETENTION_MS = 7 * 24 * 60 * 60 * 1000; // keep confirmed tombstones 7 days; keep unconfirmed FOREVER until cloud confirms!
+        const obj = {};
+        for (const [k, v] of _deletedDraftFence.entries()) {
+            if (!v) continue;
+            if (v.cloudDeleted && (now - (v.deletedAt || 0)) > RETENTION_MS) {
+                _deletedDraftFence.delete(k);
+                continue;
+            }
+            obj[k] = v;
+        }
+        const fp = getTombstoneFilePath();
+        const tmp = `${fp}.tmp`;
+        fs.writeFileSync(tmp, JSON.stringify(obj, null, 2), 'utf8');
+        try {
+            fs.renameSync(tmp, fp);
+        } catch (_) {
+            fs.writeFileSync(fp, JSON.stringify(obj, null, 2), 'utf8');
+            try { fs.unlinkSync(tmp); } catch (__) {}
+        }
+    } catch (_) {}
+}
 
 function isSpecificDraftId(key) {
     return typeof key === 'string' && /^[0-9]{10}_[a-z0-9_-]+$/i.test(key.trim());
@@ -132,30 +216,105 @@ function normalizeFenceKeys(keyOrKeys) {
 }
 
 /**
- * Records deletion timestamp so any in-flight save/cloud-sync started before delete
- * cannot resurrect the draft on local disk or Firestore.
+ * Records deletion timestamp in global memory + persistent disk tombstone ledger
+ * so neither in-flight saves nor delayed/offline Firestore cloud syncs can EVER resurrect the draft.
  */
-function markDraftDeleted(keyOrKeys) {
+function markDraftDeleted(keyOrKeys, options = {}) {
+    ensureTombstonesLoaded();
     const now = Date.now();
     for (const k of normalizeFenceKeys(keyOrKeys)) {
-        _deletedDraftFence.set(k, now);
+        const cleanMob = extractMobileFromDraftKey(k);
+        _deletedDraftFence.set(k, {
+            deletedAt: now,
+            cloudDeleted: false,
+            cloudDeletedAt: null,
+            wipeAllSiblings: Boolean(options?.wipeAllSiblings),
+            preserveUploads: Boolean(options?.preserveUploads),
+            mobileNumber: cleanMob || null
+        });
     }
-    if (_deletedDraftFence.size > 500) {
-        const cutoff = now - 300000;
-        for (const [k, ts] of _deletedDraftFence.entries()) {
-            if (ts < cutoff) _deletedDraftFence.delete(k);
+    if (_deletedDraftFence.size > 1500) {
+        const cutoff = now - (7 * 24 * 60 * 60 * 1000);
+        for (const [k, entry] of _deletedDraftFence.entries()) {
+            if (entry && entry.cloudDeleted && (entry.deletedAt || 0) < cutoff) {
+                _deletedDraftFence.delete(k);
+            }
         }
     }
+    persistTombstonesToDisk();
     return now;
 }
 
+function markCloudDeleteConfirmed(keyOrKeys) {
+    ensureTombstonesLoaded();
+    let changed = false;
+    const now = Date.now();
+    for (const k of normalizeFenceKeys(keyOrKeys)) {
+        const entry = _deletedDraftFence.get(k);
+        if (entry && !entry.cloudDeleted) {
+            entry.cloudDeleted = true;
+            entry.cloudDeletedAt = now;
+            changed = true;
+        }
+    }
+    if (changed) persistTombstonesToDisk();
+    return changed;
+}
+
+function clearDraftDeleted(keyOrKeys) {
+    ensureTombstonesLoaded();
+    let changed = false;
+    for (const k of normalizeFenceKeys(keyOrKeys)) {
+        if (_deletedDraftFence.delete(k)) changed = true;
+    }
+    if (changed) persistTombstonesToDisk();
+    return changed;
+}
+
+function getPendingCloudDeletes() {
+    ensureTombstonesLoaded();
+    const pending = [];
+    for (const [key, entry] of _deletedDraftFence.entries()) {
+        if (entry && entry.cloudDeleted === false) {
+            pending.push({ key, ...entry });
+        }
+    }
+    return pending;
+}
+
 function isDraftStaleDueToDelete(mobileOrKey, operationStartedAtMs) {
-    if (!mobileOrKey || !operationStartedAtMs) return false;
+    ensureTombstonesLoaded();
+    const opTs = toTimestampMs(operationStartedAtMs);
+    if (!mobileOrKey || !opTs) return false;
     for (const k of normalizeFenceKeys(mobileOrKey)) {
-        const delTs = _deletedDraftFence.get(k);
-        if (delTs && operationStartedAtMs <= delTs) {
+        const entry = _deletedDraftFence.get(k);
+        const delTs = typeof entry === 'number' ? entry : (entry?.deletedAt || 0);
+        if (delTs && opTs <= delTs) {
             return true;
         }
+    }
+    return false;
+}
+
+/**
+ * Definitive Zero-Resurrection Gate for Firestore reads (`listApps` / `getApp`):
+ * - If a local delete tombstone exists and cloud deletion is NOT yet confirmed -> ALWAYS blocked!
+ * - If a specific unique `draftId` was deleted -> ALWAYS blocked (unique timestamp IDs are never reused)!
+ * - If a plain mobile key was deleted -> blocked unless cloud doc was genuinely modified strictly AFTER delete (+5s clock skew guard).
+ */
+function isCloudDocDeleted(keyOrKeys, docLastUpdated = null) {
+    ensureTombstonesLoaded();
+    if (!keyOrKeys) return false;
+    const keys = normalizeFenceKeys(keyOrKeys);
+    const docTs = toTimestampMs(docLastUpdated);
+    for (const k of keys) {
+        const entry = _deletedDraftFence.get(k);
+        if (!entry) continue;
+        const delTs = typeof entry === 'number' ? entry : (entry.deletedAt || 0);
+        const cloudConfirmed = typeof entry === 'object' ? Boolean(entry.cloudDeleted) : false;
+        if (!cloudConfirmed) return true;
+        if (isSpecificDraftId(k)) return true;
+        if (!docTs || docTs <= delTs + 5000) return true;
     }
     return false;
 }
@@ -203,11 +362,22 @@ if (!isTestEnv && !process.env.GOOGLE_APPLICATION_CREDENTIALS) {
 }
 
 let _cloudInitDone = false;
+const _cloudReadyListeners = global.__esevaCloudReadyListeners || (global.__esevaCloudReadyListeners = []);
+
+function onCloudClientsReady(cb) {
+    if (typeof cb !== 'function') return;
+    if (firestoreAvailable && firestoreInstance) {
+        setImmediate(() => { try { cb(); } catch (_) {} });
+    } else {
+        _cloudReadyListeners.push(cb);
+    }
+}
+
 function initCloudClients() {
-    if (_cloudInitDone || isTestEnv) return;
+    if (_cloudInitDone || isTestEnv) return firestoreAvailable;
     if (!(process.env.K_SERVICE || process.env.GOOGLE_APPLICATION_CREDENTIALS || process.env.GAE_SERVICE)) {
         _cloudInitDone = true;
-        return;
+        return false;
     }
     _cloudInitDone = true;
     try {
@@ -229,6 +399,19 @@ function initCloudClients() {
         console.warn('⚠️ Storage init failed:', e.message);
         storageAvailable = false;
     }
+
+    if (firestoreAvailable && _cloudReadyListeners.length > 0) {
+        const listeners = _cloudReadyListeners.splice(0, _cloudReadyListeners.length);
+        for (const fn of listeners) {
+            setImmediate(() => { try { fn(); } catch (_) {} });
+        }
+    }
+    return firestoreAvailable;
+}
+
+function ensureCloudClientsInitialized() {
+    if (firestoreAvailable && firestoreInstance) return true;
+    return initCloudClients();
 }
 
 if (!isTestEnv && (process.env.K_SERVICE || process.env.GAE_SERVICE)) {
@@ -357,7 +540,14 @@ module.exports = {
     getActiveDraftIdForMobile,
     clearActiveDraftId,
     markDraftDeleted,
+    markCloudDeleteConfirmed,
+    clearDraftDeleted,
+    getPendingCloudDeletes,
     isDraftStaleDueToDelete,
+    isCloudDocDeleted,
+    toTimestampMs,
+    ensureCloudClientsInitialized,
+    onCloudClientsReady,
     deleteStoragePrefix,
     uploadDocToStorage,
     downloadDocFromStorage,

@@ -2,6 +2,39 @@
 
         let allOperatorDrafts = [];
         let currentDraftFilter = 'ALL';
+        let __draftFetchSeq = 0;
+        const __locallyDeletedDraftKeys = new Map();
+
+        function markUiDraftDeleted(key) {
+            if (!key) return;
+            __locallyDeletedDraftKeys.set(String(key).trim(), Date.now());
+            __draftFetchSeq++;
+        }
+
+        function isUiDraftRecentlyDeleted(draft) {
+            if (!draft) return false;
+            const now = Date.now();
+            for (const [k, ts] of __locallyDeletedDraftKeys.entries()) {
+                if (now - ts > 60000) __locallyDeletedDraftKeys.delete(k);
+            }
+            const k1 = String(draft.draftId || '').trim();
+            const k2 = String(draft.mobileNumber || '').trim();
+            return Boolean((k1 && __locallyDeletedDraftKeys.has(k1)) || (k2 && !k1 && __locallyDeletedDraftKeys.has(k2)));
+        }
+
+        let currentDeskViewMode = (function () {
+            try { return localStorage.getItem('eseva_desk_view_mode') || 'list'; } catch (_) { return 'list'; }
+        })();
+
+        function setOperatorDeskViewMode(mode) {
+            currentDeskViewMode = (mode === 'grid') ? 'grid' : 'list';
+            try { localStorage.setItem('eseva_desk_view_mode', currentDeskViewMode); } catch (_) {}
+            document.querySelectorAll('.desk-view-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.getAttribute('data-desk-view') === currentDeskViewMode);
+            });
+            renderOperatorDrafts();
+        }
+        window.setOperatorDeskViewMode = setOperatorDeskViewMode;
 
         async function fetchOperatorDrafts() {
             const authScreen = document.getElementById('authScreen');
@@ -9,13 +42,16 @@
             const role = localStorage.getItem('eseva_user_role') || '';
             if (role !== 'operator' && !isRunningInDesktopApp()) return;
 
+            const mySeq = ++__draftFetchSeq;
             try {
                 const opUid = localStorage.getItem('eseva_operator_uid') || '';
                 const url = opUid ? `/api/drafts?operatorUid=${encodeURIComponent(opUid)}` : '/api/drafts';
                 const headers = opUid ? { 'x-operator-uid': opUid } : {};
-                const res = await fetch(url, { headers });
+                const res = await fetch(url, { headers, cache: 'no-store' });
                 const data = await res.json();
-                allOperatorDrafts = data.drafts || [];
+                // Discard stale in-flight response if a newer fetch or a delete occurred after this request began
+                if (mySeq !== __draftFetchSeq) return;
+                allOperatorDrafts = (data.drafts || []).filter(d => !isUiDraftRecentlyDeleted(d));
                 window.allOperatorDrafts = allOperatorDrafts;
                 renderOperatorDrafts();
             } catch (e) {
@@ -153,7 +189,10 @@
                         <p style="font-size: 12px; margin: 6px 0 0 0; color: #64748b;">${emptySubMsg}</p>
                     </div>
                 `;
-                grids.forEach(g => g.innerHTML = emptyHtml);
+                grids.forEach(g => {
+                    g.classList.remove('desk-list-mode');
+                    g.innerHTML = emptyHtml;
+                });
                 return;
             }
 
@@ -199,16 +238,16 @@
                     `;
 
                     if (isCompleted) {
-                        statusBadge = `<span style="background: #fdf4ff; color: #a21caf; border: 1px solid #f0abfc; padding: 3px 8px; border-radius: 8px; font-size: 11px; font-weight: 700;">🎉 சான்றிதழ் தயார்</span>`;
+                        statusBadge = `<span style="background: #fdf4ff; color: #a21caf; border: 1px solid #f0abfc; padding: 3px 8px; border-radius: 8px; font-size: 11px; font-weight: 700;">🎉 முடிந்தது</span>`;
                         actionBtn = `
                             ${compactEditBtn}
-                            <button onclick="downloadCustomerApplicationForm('${safeCardKey}', '${d.applicationNumber || ''}')" title="சான்றிதழைப் பதிவிறக்கு (Download Certificate)" style="height: 34px; padding: 0 12px; background: #9333ea; color: white; border: none; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px; box-shadow: 0 1px 3px rgba(147,51,234,0.25);"><i class="fa-solid fa-certificate"></i> சான்றிதழ்</button>
+                            <button onclick="downloadCustomerApplicationForm('${safeCardKey}', '${d.applicationNumber || ''}')" title="📥 சேமித்த சான்றிதழ் / இறுதி விண்ணப்ப PDF பதிவிறக்கு" style="height: 34px; padding: 0 12px; background: #9333ea; color: white; border: none; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px; box-shadow: 0 1px 3px rgba(147,51,234,0.25);"><i class="fa-solid fa-download"></i> சான்றிதழ்</button>
                         `;
                     } else if (d.status === 'SUBMITTED' || d.applicationNumber) {
                         statusBadge = `<span style="background: #dcfce7; color: #15803d; border: 1px solid #86efac; padding: 3px 8px; border-radius: 8px; font-size: 11px; font-weight: 700;">✅ சமர்ப்பிக்கப்பட்டது</span>`;
                         actionBtn = `
                             ${compactEditBtn}
-                            <button onclick="downloadTnpdsPdfFromInput('${d.applicationNumber || ''}')" title="விண்ணப்ப PDF பதிவிறக்கு (Download PDF)" style="height: 34px; padding: 0 12px; background: #16a34a; color: white; border: none; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px; box-shadow: 0 1px 3px rgba(22,163,74,0.25);"><i class="fa-solid fa-file-pdf"></i> PDF</button>
+                            <button onclick="downloadCustomerApplicationForm('${safeCardKey}', '${d.applicationNumber || ''}')" title="📥 சமர்ப்பித்த விண்ணப்ப ரசீது PDF பதிவிறக்கு (Download Application PDF)" style="height: 34px; padding: 0 12px; background: #16a34a; color: white; border: none; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px; box-shadow: 0 1px 3px rgba(22,163,74,0.25);"><i class="fa-solid fa-file-pdf"></i> ரசீது PDF</button>
                         `;
                     } else if (d.status === 'WAITING_FOR_OTP_CALL') {
                         statusBadge = `<span style="background: #fef9c3; color: #854d0e; border: 1px solid #fde047; padding: 3px 8px; border-radius: 8px; font-size: 11px; font-weight: 700;">📞 OTP அழைப்பு</span>`;
@@ -272,6 +311,63 @@
                 }
 
                 const badgeStyle = 'background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0;';
+                const hasDedicatedPdfBtn = Boolean(!isItemTrashed && (d.status === 'COMPLETED' || d.certificateReady === true || d.status === 'SUBMITTED' || d.applicationNumber));
+                const dlBtnBg = d.hasFinalPdf ? '#059669' : '#ecfdf5';
+                const dlBtnColor = d.hasFinalPdf ? '#ffffff' : '#059669';
+                const dlBtnBorder = d.hasFinalPdf ? '#047857' : '#a7f3d0';
+                const dlBtnTitle = d.hasFinalPdf
+                    ? '📥 சேமித்த இறுதி விண்ணப்ப PDF / சான்றிதழைப் பதிவிறக்கு'
+                    : '📥 வாடிக்கையாளர் விவர சுருக்க PDF பதிவிறக்கு (Application Summary PDF)';
+                const trailingBtns = !isItemTrashed ? `
+                    ${!hasDedicatedPdfBtn ? `<button onclick="downloadCustomerApplicationForm('${safeCardKey}', '${d.applicationNumber || ''}')" 
+                            title="${dlBtnTitle}" 
+                            style="height: 34px; width: 34px; padding: 0; background: ${dlBtnBg}; color: ${dlBtnColor}; border: 1.5px solid ${dlBtnBorder}; border-radius: 8px; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); box-shadow: 0 1px 2px rgba(16,185,129,0.12);" 
+                            onmouseover="this.style.transform='scale(1.05)';" 
+                            onmouseout="this.style.transform='none';">
+                        <i class="fa-solid fa-download"></i>
+                    </button>` : ''}
+                    <button onclick="trashCustomerDraft('${safeCardKey}', '${(d.name || 'வாடிக்கையாளர்').replace(/'/g, "\\'")}', '${safeDisplayMob}')" 
+                            title="🗑️ நிரந்தரமாக நீக்கு (Delete Draft)" 
+                            style="height: 34px; width: 34px; padding: 0; background: #fef2f2; color: #dc2626; border: 1.5px solid #fecaca; border-radius: 8px; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); box-shadow: 0 1px 2px rgba(220,38,38,0.12);" 
+                            onmouseover="this.style.background='#fee2e2'; this.style.borderColor='#ef4444'; this.style.transform='scale(1.05)';" 
+                            onmouseout="this.style.background='#fef2f2'; this.style.borderColor='#fecaca'; this.style.transform='none';">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                ` : '';
+
+                if (currentDeskViewMode === 'list') {
+                    const locLabel = [d.taluk, d.district].filter(Boolean).join(', ');
+                    const metaBits = [
+                        d.headAadhaar ? `<span>🪪 ${d.headAadhaar.replace(/(\d{4})/g, '$1 ').trim()}</span>` : '',
+                        `<span>👥 ${d.membersCount || 1} நபர்</span>`,
+                        locLabel ? `<span>🏛️ ${locLabel}</span>` : '',
+                        d.canNumber ? `<span style="background:#ecfeff;color:#0e7490;padding:1px 6px;border-radius:5px;font-weight:700;border:1px solid #a5f3fc;">CAN: ${d.canNumber}</span>` : '',
+                        d.applicationNumber ? `<span style="color:#166534;font-weight:700;">#${d.applicationNumber}</span>` : ''
+                    ].filter(Boolean).join('<span style="color:#cbd5e1;">•</span>');
+
+                    return `
+                        <div class="desk-list-row${isItemTrashed ? ' is-trashed' : ''}">
+                            <div class="desk-col-customer">
+                                <div class="desk-customer-top">
+                                    <h4 title="${d.name}">${d.name}</h4>
+                                    <span class="desk-customer-phone">📱 +91 ${d.mobileNumber}</span>
+                                </div>
+                                <div class="desk-customer-meta">${metaBits}</div>
+                            </div>
+                            <div class="desk-col-service">
+                                <span style="display: inline-flex; align-items: center; gap: 4px; ${badgeStyle} padding: 3px 8px; border-radius: 6px; font-weight: 700; font-size: 11px;">${serviceTitle}</span>
+                            </div>
+                            <div class="desk-col-status">
+                                ${statusBadge}
+                                <span class="desk-col-time">${timeStr}</span>
+                            </div>
+                            <div class="desk-col-actions">
+                                ${actionBtn}
+                                ${trailingBtns}
+                            </div>
+                        </div>
+                    `;
+                }
 
                 return `
                     <div style="background: white; border-radius: 10px; padding: 14px; border: 1px solid ${isItemTrashed ? '#fca5a5' : '#e2e8f0'}; box-shadow: 0 1px 4px rgba(0,0,0,0.05); display: flex; flex-direction: column; justify-content: space-between;">
@@ -296,28 +392,31 @@
                             <span style="font-size: 10px; color: #94a3b8;">${timeStr}</span>
                             <div style="display: flex; gap: 6px; flex: 1; justify-content: flex-end; align-items: center;">
                                 ${actionBtn}
-                                ${!isItemTrashed ? `
-                                <button onclick="downloadCustomerApplicationForm('${safeCardKey}', '${d.applicationNumber || ''}')" 
-                                        title="📥 விண்ணப்பப் படிவம் / சான்றிதழ் / ஆவணங்களைப் பதிவிறக்கு (Download)" 
-                                        style="height: 34px; width: 34px; padding: 0; background: #ecfdf5; color: #059669; border: 1.5px solid #a7f3d0; border-radius: 8px; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); box-shadow: 0 1px 2px rgba(16,185,129,0.12);" 
-                                        onmouseover="this.style.background='#d1fae5'; this.style.borderColor='#10b981'; this.style.transform='scale(1.05)';" 
-                                        onmouseout="this.style.background='#ecfdf5'; this.style.borderColor='#a7f3d0'; this.style.transform='none';">
-                                    <i class="fa-solid fa-download"></i>
-                                </button>
-                                <button onclick="trashCustomerDraft('${safeCardKey}', '${(d.name || 'வாடிக்கையாளர்').replace(/'/g, "\\'")}', '${safeDisplayMob}')" 
-                                        title="🗑️ குப்பைத்தொட்டிக்கு நகர்த்து (Move to Trash)" 
-                                        style="height: 34px; width: 34px; padding: 0; background: #fef2f2; color: #dc2626; border: 1.5px solid #fecaca; border-radius: 8px; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); box-shadow: 0 1px 2px rgba(220,38,38,0.12);" 
-                                        onmouseover="this.style.background='#fee2e2'; this.style.borderColor='#ef4444'; this.style.transform='scale(1.05)';" 
-                                        onmouseout="this.style.background='#fef2f2'; this.style.borderColor='#fecaca'; this.style.transform='none';">
-                                    <i class="fa-solid fa-trash-can"></i>
-                                </button>
-                                ` : ''}
+                                ${trailingBtns}
                             </div>
                         </div>
                     </div>
                 `;
             }).join('');
-            grids.forEach(g => g.innerHTML = cardsHtml);
+
+            const isListMode = currentDeskViewMode === 'list';
+            const listHeaderHtml = isListMode ? `
+                <div class="desk-list-header">
+                    <span>வாடிக்கையாளர் &amp; மொபைல்</span>
+                    <span>அரசு சேவை</span>
+                    <span>நிலை &amp; நேரம்</span>
+                    <span style="text-align: right;">நடவடிக்கைகள்</span>
+                </div>
+            ` : '';
+
+            document.querySelectorAll('.desk-view-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.getAttribute('data-desk-view') === currentDeskViewMode);
+            });
+
+            grids.forEach(g => {
+                g.classList.toggle('desk-list-mode', isListMode);
+                g.innerHTML = listHeaderHtml + cardsHtml;
+            });
         }
 
 
@@ -391,6 +490,8 @@
             const isDeletingActive = (activeDraftId && activeDraftId === targetKey) || (!activeDraftId && activeMob && activeMob === shownMob);
 
             // Instant Optimistic UI Removal (0ms perceived delay — card vanishes immediately upon confirm!)
+            // Also invalidate any in-flight GET /api/drafts request so it can NEVER paint stale pre-delete data back!
+            markUiDraftDeleted(targetKey);
             allOperatorDrafts = prevDraftsSnapshot.filter(d => (d.draftId || d.mobileNumber) !== targetKey);
             window.allOperatorDrafts = allOperatorDrafts;
             renderOperatorDrafts();
@@ -431,12 +532,14 @@
                 if (data.success) {
                     showInAppToast('🗑️ விண்ணப்ப வரைவு முழுமையாக அழிக்கப்பட்டது.');
                 } else {
+                    __locallyDeletedDraftKeys.delete(targetKey);
                     allOperatorDrafts = prevDraftsSnapshot;
                     window.allOperatorDrafts = allOperatorDrafts;
                     renderOperatorDrafts();
                     showInAppToast('பிழை: ' + (data.error || 'நிரந்தரமாக நீக்க முடியவில்லை'), true);
                 }
             } catch (e) {
+                __locallyDeletedDraftKeys.delete(targetKey);
                 allOperatorDrafts = prevDraftsSnapshot;
                 window.allOperatorDrafts = allOperatorDrafts;
                 renderOperatorDrafts();
@@ -468,6 +571,7 @@
                 const opUid = localStorage.getItem('eseva_operator_uid') || '';
                 for (const d of [...allOperatorDrafts]) {
                     const delKey = d.draftId || d.mobileNumber;
+                    markUiDraftDeleted(delKey);
                     await fetch(`/api/drafts/${encodeURIComponent(delKey)}?permanent=true`, {
                         method: 'DELETE',
                         headers: opUid ? { 'x-operator-uid': opUid } : {}
@@ -651,6 +755,19 @@
             const targetDraftId = isSpecificKey ? rawKey : (knownDraft?.draftId || rawKey);
             if (!mobileClean) return;
 
+            // Snapshot Home screen's current active customer so inspecting/editing from Customer Desk
+            // NEVER hijacks Home's chat session! Only clicking "Continue" should load a customer into Home.
+            if (!window.__deskEditRestoreSnapshot) {
+                window.__deskEditRestoreSnapshot = {
+                    mobile: localStorage.getItem('eseva_active_customer_mobile') || '',
+                    draftId: localStorage.getItem('eseva_active_draft_id') || '',
+                    name: localStorage.getItem('eseva_active_customer_name') || '',
+                    citizenData: typeof currentCitizenData !== 'undefined' ? currentCitizenData : (window.currentCitizenData || null),
+                    lastSubService: window.lastSubService || null,
+                    lastSubServiceData: window.lastSubServiceData || null
+                };
+            }
+
             window.lastSubService = null;
             window.lastSubServiceData = null;
             localStorage.setItem('eseva_active_customer_mobile', mobileClean);
@@ -679,16 +796,6 @@
                         members: profile.members,
                         documents: data.draft.documents
                     });
-                    const custName = (typeof resolveCustomerDisplayName === 'function')
-                        ? resolveCustomerDisplayName(profile, knownName || '')
-                        : (profile.fullNameTam || profile.fullNameEng || knownName || 'வாடிக்கையாளர்');
-                    localStorage.setItem('eseva_active_customer_name', custName);
-                    if (typeof renderActiveCustomerHeader === 'function') {
-                        renderActiveCustomerHeader(custName, mobileClean);
-                    }
-                    if (typeof updateSidebar === 'function') {
-                        updateSidebar({ citizenProfile: currentCitizenData, documents: data.draft.documents });
-                    }
                 }
                 if (typeof openEditModal === 'function') {
                     await openEditModal(targetDraftId, false);
@@ -820,16 +927,35 @@
             const rawKey = String(draftKeyOrMob || '').trim();
             const isDraftKey = /^[0-9]{10}_[a-z0-9_-]+$/i.test(rawKey);
             const cleanMob = isDraftKey ? rawKey : rawKey.replace(/\D/g, '').slice(-10);
+            const knownDraft = (allOperatorDrafts || []).find(d => (d.draftId || d.mobileNumber) === rawKey);
 
-            // 1. If TNPDS Application Number exists (10-18 digits), download official receipt
+            // 1. If a Final Application Receipt / Certificate PDF is already saved inside the app, serve it instantly!
+            const opUid = localStorage.getItem('eseva_operator_uid') || '';
+            const opQuery = opUid ? `?operatorUid=${encodeURIComponent(opUid)}` : '';
+            if (knownDraft?.hasFinalPdf) {
+                const url = `/api/drafts/${encodeURIComponent(cleanMob)}/application-pdf${opQuery}`;
+                const safeName = `Final_Application_${appNo || cleanMob}.pdf`;
+                if (typeof window.triggerDownloadUrl === 'function') {
+                    return window.triggerDownloadUrl(url, safeName);
+                }
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = safeName;
+                document.body.appendChild(a);
+                a.click();
+                setTimeout(() => a.remove(), 500);
+                return;
+            }
+
+            // 2. If live TNPDS Reference Number exists without a local saved PDF yet, fetch official receipt from TNPDS
             if (appNo && /^\d{10,18}$/.test(String(appNo).trim())) {
                 if (typeof window.downloadTnpdsPdfFromInput === 'function') {
                     return window.downloadTnpdsPdfFromInput(appNo);
                 }
             }
 
-            // 2. Drafted Application Summary PDF
-            const url = `/api/drafts/${encodeURIComponent(cleanMob)}/application-pdf`;
+            // 3. Fallback: Crisp Tamil-Unicode Customer Application Summary PDF
+            const url = `/api/drafts/${encodeURIComponent(cleanMob)}/application-pdf${opQuery}`;
             const safeName = `Application_Draft_${cleanMob}${appNo ? '_' + appNo : ''}.pdf`;
             if (typeof window.triggerDownloadUrl === 'function') {
                 return window.triggerDownloadUrl(url, safeName);

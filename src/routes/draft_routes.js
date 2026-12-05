@@ -193,6 +193,11 @@ router.get('/api/drafts/:mobileNumber', async (req, res) => {
             if (isTrashed && req.query.includeTrashed !== 'true') {
                 return res.status(404).json({ success: false, error: 'வரைவு குப்பைத்தொட்டியில் உள்ளது.' });
             }
+            try {
+                const { normalizeSubServiceBilingualNames } = require('../utils/bilingual_helper');
+                if (draft.subServiceData) normalizeSubServiceBilingualNames(draft.subServiceData);
+                if (draft.citizenProfile?.subServiceData) normalizeSubServiceBilingualNames(draft.citizenProfile.subServiceData);
+            } catch (_) {}
             return res.json({ success: true, draft, isTrashed });
         }
         return res.status(404).json({ success: false, error: 'வரைவு கிடைக்கவில்லை.' });
@@ -215,26 +220,68 @@ router.get('/api/drafts/:mobileNumber/doc/:docType', async (req, res) => {
     }
 });
 
-// 3.5. GET /api/drafts/:mobileNumber/application-pdf — Official Application Form / Summary PDF
+// 3.5. GET /api/drafts/:mobileNumber/application-pdf — Smart Download: Saved Final Receipt/Certificate First, Else Tamil Summary PDF
 router.get('/api/drafts/:mobileNumber/application-pdf', async (req, res) => {
     const rawKey = String(req.params.mobileNumber || '').trim();
     const { isSpecificDraftId, extractMobileFromDraftKey } = require('../services/db/firestore_client');
+    const { extractServiceLabel } = require('../services/app_store');
     const lookupKey = isSpecificDraftId(rawKey) ? rawKey : extractMobileFromDraftKey(rawKey);
     const cleanMob = extractMobileFromDraftKey(rawKey);
     if (!lookupKey) return res.status(400).send('Mobile number required');
 
     const opUid = req.query.operatorUid || req.headers['x-operator-uid'] || null;
+    const forceSummary = req.query.summary === '1' || req.query.summary === 'true';
     try {
         let draft = await getCitizenDraft(lookupKey, opUid).catch(() => null);
         const { getCitizenProfile } = require('../../database');
         let prof = (draft && draft.citizenProfile) || (getCitizenProfile ? getCitizenProfile(lookupKey) : {}) || {};
 
+        // 1. Priority: Serve permanently saved Final Application Receipt / Official Certificate if present!
+        if (!forceSummary && draft) {
+            const candidatePaths = [
+                draft.documents?.finalApplicationPdf,
+                prof.documents?.finalApplicationPdf,
+                prof.finalApplicationPdfPath,
+                draft.certificateUrl,
+                prof.certificateUrl,
+                draft.applicationPdfUrl,
+                prof.applicationPdfUrl
+            ].filter(p => typeof p === 'string' && p.trim());
+
+            for (const cand of candidatePaths) {
+                let resolved = null;
+                if (fs.existsSync(cand)) {
+                    resolved = cand;
+                } else if (cand.startsWith('/receipts/') || cand.startsWith('receipts/')) {
+                    const rel = cand.replace(/^\/+/, '');
+                    const p1 = path.join(__dirname, '..', '..', 'public', rel);
+                    const p2 = path.join(os.tmpdir(), 'esevadraft', rel);
+                    if (fs.existsSync(p1)) resolved = p1;
+                    else if (fs.existsSync(p2)) resolved = p2;
+                }
+                if (resolved && fs.existsSync(resolved) && fs.statSync(resolved).size > 100) {
+                    const ext = path.extname(resolved).toLowerCase() || '.pdf';
+                    const mimeMap = { '.pdf': 'application/pdf', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp' };
+                    const dlName = `Final_Application_${draft.applicationNumber || cleanMob || lookupKey}${ext}`;
+                    res.setHeader('Content-Type', mimeMap[ext] || 'application/octet-stream');
+                    res.setHeader('Content-Disposition', `attachment; filename="${dlName}"`);
+                    return fs.createReadStream(resolved).pipe(res);
+                }
+            }
+        }
+
+        // 2. Fallback: Generate clean Tamil-Unicode Customer Application Summary PDF
+        const resolvedServiceLabel = (typeof extractServiceLabel === 'function' && draft)
+            ? extractServiceLabel(draft)
+            : (draft?.serviceName || draft?.service || prof?.service || 'புதிய குடும்ப அட்டை');
         const tmpPath = path.join(os.tmpdir(), `Application_Draft_${cleanMob || lookupKey}_${Date.now()}.pdf`);
         await generateDraftApplicationPdf(tmpPath, {
             ...prof,
             mobileNumber: cleanMob || lookupKey,
-            applicationNumber: draft?.applicationNumber || null,
-            service: draft?.service || prof?.service || 'புதிய ரேஷன் கார்டு',
+            applicationNumber: draft?.applicationNumber || prof?.applicationNumber || null,
+            status: draft?.status || (draft?.applicationNumber ? 'SUBMITTED' : 'DRAFT_SAVED'),
+            service: resolvedServiceLabel,
+            serviceName: resolvedServiceLabel,
             members: prof?.members || []
         });
 
@@ -652,6 +699,10 @@ router.post('/api/drafts/upload-document', upload.single('file'), async (req, re
         const displayMobile = extractMobileFromDraftKey(saveKey);
         sess.draftId = saveKey;
         saveCitizenProfile(saveKey, sess.citizenProfile);
+        const existingBeforeUp = await getCitizenDraft(saveKey, opUid).catch(() => null);
+        const preservedUpStatus = existingBeforeUp?.status === 'COMPLETED'
+            ? 'COMPLETED'
+            : ((sess.applicationNumber || existingBeforeUp?.status === 'SUBMITTED') ? 'SUBMITTED' : 'DRAFT_SAVED');
         await saveCitizenDraft(saveKey, {
             draftId: saveKey,
             mobileNumber: displayMobile,
@@ -664,7 +715,7 @@ router.post('/api/drafts/upload-document', upload.single('file'), async (req, re
             chatHistory: sess.chatHistory || [],
             intakeState: sess.intakeState || 'COMPLETED',
             step: sess.step || 'draft',
-            status: sess.applicationNumber ? 'SUBMITTED' : 'DRAFT_SAVED'
+            status: preservedUpStatus
         });
         persistSessions();
 

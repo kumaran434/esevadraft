@@ -9,6 +9,7 @@ module.exports = {
     ownedStates: [
         'RATION_REMOVE_MEMBER',
         'RATION_REMOVE_MEMBER_REASON',
+        'RATION_REMOVE_MEMBER_NAME',
         'RATION_REMOVE_MEMBER_DOC'
     ],
     schema: {

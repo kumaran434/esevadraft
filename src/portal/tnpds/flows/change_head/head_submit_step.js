@@ -23,11 +23,11 @@ async function executeChangeHeadSubmitStep({
     } = sharedContext;
 
     const fullName = citizenProfile.fullNameTam || citizenProfile.fullNameEng || citizenProfile.name || 'குமரன் க';
-    const isLiveProductionPublish = !isMock && options.enableFinalSubmit === true;
+    const isAutomatedCiTest = process.env.REGRESSION_TEST === 'true' && (options.fastTest === true || options.isTestSuite === true);
 
     // Compulsory Pre-Submit Human Gate
     onProgress('🛑 **[முன்-சமர்ப்பிப்பு நிறுத்தம்] கட்டாய இறுதிச் சமர்ப்பிப்பு முன்-நிறுத்தம் (Compulsory Pre-Submit Human Gate)**');
-    await showBrowserHud('[Pre-Submit Gate]', 'விவரங்கள் சரிபார்க்க ஆபரேட்டர் நிலையம்', 'approval');
+    await showBrowserHud('[Pre-Submit Gate]', 'படிவம் 100% தயார் — விவரங்களைச் சரிபார்த்து நீங்களே "பதிவு செய்ய" அழுத்தவும்', 'approval');
 
     try {
         await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
@@ -41,41 +41,24 @@ async function executeChangeHeadSubmitStep({
         onProgress(`📸 [முன்-சமர்ப்பிப்பு காட்சிப் பதிவு] முழுத்திரை ஸ்கிரீன்ஷாட் சேமிக்கப்பட்டது.`);
     } catch (_) {}
 
-    if (!isLiveProductionPublish) {
-        onProgress('🛑 [பாதுகாப்பு பூட்டு - Dry-Run Guard] மாதிரி சோதனை (Test Mode) என்பதால், போர்ட்டல் இறுதிச் சமர்ப்பிப்பு தவிர்க்கப்பட்டு பாதுகாப்பாக நிறுத்தப்பட்டது!');
-        onProgress('🔒 உங்கள் குடும்ப அட்டையில் நேரடி மாற்றம் செய்யப்படவில்லை. அனைத்து விவரங்களும் பூர்த்தி செய்யப்பட்டு உங்கள் கண்முன்னே Chrome உலாவியில் நிறுத்தப்பட்டுள்ளது.');
-        await showBrowserHud('[பாதுகாப்பு நிறுத்தம்]', 'மாதிரி விவரங்கள் - இறுதிச் சமர்ப்பிப்பு தவிர்க்கப்பட்டது (கார்டு பாதுகாப்பானது)', 'success');
-
-        const yearSuffix = new Date().getFullYear().toString().slice(-2);
-        const randNum = Math.floor(10000000 + Math.random() * 90000000);
-        const appRefNo = `N${yearSuffix}${randNum}`;
-        const saveFilename = `Application_${appRefNo}.pdf`;
-        const savePath = path.join(receiptsDir, saveFilename);
-
-        await generateChangeHeadReceiptPdf(savePath, {
-            refNo: appRefNo,
-            date: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }),
-            rationCardNo,
-            fullName,
-            previousHeadName: fullName,
-            newHeadName: targetNewHead || 'புதிய குடும்பத் தலைவர்',
-            reason: subData.reason || 'இதர (Others)',
-            docType: subData.supportingDocType || 'ஆதார் அட்டை (Aadhaar)'
-        }).catch(() => {});
-
+    // Mock sandbox only (NEVER live desktop!) — and NEVER return a fake applicationNumber!
+    if (isMock && !isAutomatedCiTest) {
+        onProgress('🛑 [மாதிரி சோதனை நிறுத்தம்] போர்ட்டல் இறுதிச் சமர்ப்பிப்பு தவிர்க்கப்பட்டு பாதுகாப்பாக நிறுத்தப்பட்டது.');
+        await showBrowserHud('[Pre-Submit Gate]', 'மாதிரி சோதனை முடிந்தது — இறுதிச் சமர்ப்பிப்பு தவிர்க்கப்பட்டது', 'success');
         return {
             success: true,
             isDryRun: true,
+            isPreSubmitGate: true,
             preSubmitHalt: true,
-            applicationNumber: appRefNo,
-            receiptPdfUrl: `/receipts/${saveFilename}`,
-            receiptPdfPath: savePath,
-            message: 'TNPDS குடும்பத் தலைவர் மாற்றம் மாதிரி சோதனை வெற்றிகரமாக முடிந்தது (கார்டு பாதுகாப்பானது).'
+            status: 'PRE_SUBMIT_GATE',
+            applicationNumber: null,
+            message: '🛡️ TNPDS குடும்பத் தலைவர் மாற்ற படிவம் பூர்த்தி செய்யப்பட்டு இறுதிச் சமர்ப்பிப்புக்கு முன் பாதுகாப்பாக நிறுத்தப்பட்டது.'
         };
     }
 
-    // Step 10: Strict Human-Only Final Submit Gate + Post-Submit Receipt Download (Golden Rule 25)
-    const isAutomatedCiTest = process.env.REGRESSION_TEST === 'true' && (options.fastTest === true || options.isTestSuite === true);
+    // Step 10: ALL Live Desktop runs enter Strict Human-Only Final Submit Gate (Golden Rule 25)
+    // NEVER auto-clicks "பதிவு செய்ய"! NEVER generates a fake Application Number or fake PDF!
+    // ONLY if the human operator genuinely submits on TNPDS & receives a real Ref No will it download the PDF & mark SUBMITTED!
     if (!isAutomatedCiTest) {
         const humanRes = await waitForHumanFinalSubmitOnly(page, {
             serviceLabel: 'குடும்பத் தலைவர் மாற்ற விண்ணப்பம்',
@@ -87,10 +70,11 @@ async function executeChangeHeadSubmitStep({
             return {
                 success: true,
                 isPreSubmitGate: true,
+                preSubmitHalt: true,
                 status: 'PRE_SUBMIT_GATE',
                 isDryRun: true,
                 applicationNumber: null,
-                message: '🛡️ குடும்பத் தலைவர் மாற்ற படிவம் 100% பூர்த்தி செய்யப்பட்டு ஆபரேட்டர் சரிபார்ப்பிற்காக பாதுகாப்பாக நிறுத்தப்பட்டது.'
+                message: '🛡️ குடும்பத் தலைவர் மாற்ற படிவம் 100% பூர்த்தி செய்யப்பட்டு ஆபரேட்டர் சரிபார்ப்பிற்காக பாதுகாப்பாக நிறுத்தப்பட்டது (இறுதிச் சமர்ப்பிப்பு செய்யப்படவில்லை).'
             };
         }
         const officialDl = await downloadOfficialTnpdsApplicationPdf(page, humanRes.refNo, {
@@ -112,12 +96,14 @@ async function executeChangeHeadSubmitStep({
                 previousHeadName: fullName,
                 newHeadName: targetNewHead || 'புதிய குடும்பத் தலைவர்',
                 reason: subData.reason || 'இதர (Others)',
-                docType: subData.supportingDocType || 'ஆதார் அட்டை (Aadhaar)'
+                docType: subData.supportingDocType || 'வருவாய் ஆய்வாளர் தடையின்மைச் சான்றிதழ்'
             }).catch(() => {});
             receiptPdfUrl = `/receipts/${saveFilename}`;
         }
         return {
             success: true,
+            isDryRun: false,
+            preSubmitHalt: false,
             applicationNumber: humanRes.refNo,
             applicationPdfUrl: receiptPdfUrl,
             receiptPdfUrl,

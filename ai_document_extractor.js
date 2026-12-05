@@ -161,13 +161,15 @@ Extract ONLY the fields actually visible on the uploaded image and classify the 
 - District, Taluk, Pincode (6 digits — MUST come from the CUSTOMER residential address, NOT the distributor/agency office footer).${learnedHintsBlock}
 - If Gas Book / LPG Receipt / Subscription Voucher (SV) / Gas Passbook / Refill Cash Memo:
   * Set "documentType": "GAS_BOOK", "residenceProofCategory": "GAS_BOOK", and "gasDetails.hasGas": true ALWAYS when ANY Gas / LPG document is detected.
+  * Extract the EXACT Registered Consumer Name printed on the Gas Book / LPG Bill into "gasDetails.consumerNameEng" and "gasDetails.consumerNameTam" (and also "gasDetails.consumerName"). Strip prefixes like "Mr.", "Mrs.", "Smt.", "Shri", "M/s", "A/C", "TNCS". Do NOT substitute another person's name — extract the exact person named on the Gas Book!
   * Extract LPG Consumer Number (look for Consumer No / Cons. No / Reg. No / Subscription Voucher No / BP No / 10-digit Consumer No / 17-digit LPG ID) into "gasDetails.consumerNumber" (do not confuse distributor phone number with Consumer No).
   * Normalize "gasDetails.oilCompany" strictly to "IOC" (Indane / IndianOil / IOCL), "HPC" (HP Gas / Hindustan Petroleum / HPCL), or "BPC" (Bharat Gas / Bharat Petroleum / BPCL), and set "gasDetails.oilCompanyDisplay" to "Indane Gas (IOCL)", "HP Gas (HPC)", or "Bharat Gas (BPCL)".
   * Extract Distributor / Gas Agency Name into "gasDetails.agencyName" (e.g. "RAJAM GAS AGENCY"), and cylinder count ("1" or "2") into "gasDetails.cylinders".
   * Note: On Gas Books, the customer address is under NAME/ADDRESS and the distributor's office address is under DISTRIBUTOR'S NAME/ADDRESS—always extract ONLY the CUSTOMER'S residential address (excluding customer name line / A/C label / consumer number) for doorNo/street/area/village/pincode, and the DISTRIBUTOR'S name for agencyName!
 - If EB Bill / Electricity Bill / Property Tax Receipt:
   * Extract ONLY the residential service address (Door No, Street, Area/Village, Pincode) — NEVER put the 12-digit EB Service Connection No / Assessment No or Consumer Name into "doorNo" or "streetEng"!
-- Face / Passport Portrait Detection & Exact Document Boundary Detection:
+- Document Orientation & Face / Exact Boundary Detection:
+  * "rotationDegrees": integer strictly one of 0, 90, 180, or 270 — the clockwise rotation angle needed to make the document text upright and readable normally left-to-right! (0 if already upright; 90 if rotated 90° counter-clockwise / top of card is on the left; 270 if rotated 90° clockwise / top of card is on the right; 180 if upside-down).
   * "documentBoundingBox": [ymin, xmin, ymax, xmax] (normalized integers from 0 to 1000 tightly bounding the full physical document page/card edges, excluding only outer table/desk background. Never crop inside the document page!).
   * If this document contains a person's photo / face portrait (such as on an Aadhaar front card or e-Aadhaar):
     "faceDetected": true,
@@ -184,6 +186,7 @@ Respond strictly in JSON format (use null for fields not present in the image):
   "isFullAadhaar": true,
   "isFullSmartCard": false,
   "hasAddress": true,
+  "rotationDegrees": 0,
   "documentBoundingBox": [20, 20, 980, 980],
   "faceDetected": true,
   "faceBoundingBox": [430, 140, 560, 310],
@@ -232,6 +235,9 @@ Respond strictly in JSON format (use null for fields not present in the image):
   "motherAlive": null,
   "gasDetails": {
     "hasGas": false,
+    "consumerName": "",
+    "consumerNameEng": "",
+    "consumerNameTam": "",
     "consumerNumber": "",
     "oilCompany": "",
     "oilCompanyDisplay": "",
@@ -317,6 +323,28 @@ Respond strictly in JSON format (use null for fields not present in the image):
                 result.spouseNameTam = normalizeTamilInitialsFromEnglish(result.spouseNameEng, result.spouseNameTam);
             } else if (result.spouseNameEng && !result.spouseNameTam) {
                 result.spouseNameTam = ensureBilingualPair(result.spouseNameEng, '').tam;
+            }
+            if (result.gasDetails && typeof result.gasDetails === 'object') {
+                const rawGasNameEng = String(result.gasDetails.consumerNameEng || result.gasDetails.consumerName || result.fullNameEng || '').trim();
+                const rawGasNameTam = String(result.gasDetails.consumerNameTam || result.fullNameTam || '').trim();
+                if (rawGasNameEng || rawGasNameTam) {
+                    const gPair = ensureBilingualPair(rawGasNameEng, rawGasNameTam);
+                    result.gasDetails.consumerNameEng = gPair.eng || rawGasNameEng;
+                    result.gasDetails.consumerNameTam = gPair.tam || rawGasNameTam;
+                    result.gasDetails.consumerName = result.gasDetails.consumerNameTam || result.gasDetails.consumerNameEng;
+                }
+            }
+            // Safely strip trailing Father/Husband name from Aadhaar fullName ONLY when it matches extracted Back-side guardian
+            if (String(result.documentType || '').toUpperCase().includes('AADHAAR')) {
+                const { stripAppendedGuardianName } = require('./src/services/profile_helpers');
+                const engGuards = [result.fatherNameEng, result.spouseNameEng, result.birthFatherNameEng].filter(Boolean);
+                const tamGuards = [result.fatherNameTam, result.spouseNameTam, result.birthFatherNameTam].filter(Boolean);
+                if (result.fullNameEng && engGuards.length > 0) {
+                    result.fullNameEng = stripAppendedGuardianName(result.fullNameEng, engGuards);
+                }
+                if (result.fullNameTam && tamGuards.length > 0) {
+                    result.fullNameTam = stripAppendedGuardianName(result.fullNameTam, tamGuards);
+                }
             }
             if (Array.isArray(result.smartCardMembers)) {
                 result.smartCardMembers = result.smartCardMembers
@@ -589,8 +617,117 @@ function sanitizeAadhaarAddressFields(result) {
     return result;
 }
 
+/**
+ * Extracts ALL person names visible on a supporting certificate / document
+ * (Marriage Certificate, Death Certificate, Adoption Certificate, Divorce Decree, Aadhaar, Smart Card, etc.)
+ * so operators can pick the target member with 1 click (Zero Typing / Zero Spelling Mistakes).
+ */
+async function extractDocumentPersonNames(filePath, options = {}) {
+    if (!filePath || !fs.existsSync(filePath)) {
+        return { docTypeDetected: null, candidates: [] };
+    }
+    if (process.env.REGRESSION_TEST === 'true' && !options.forceLiveTest) {
+        return { docTypeDetected: null, candidates: [] };
+    }
+    const ai = getAiClient(options);
+    if (!ai) {
+        return { docTypeDetected: null, candidates: [] };
+    }
+
+    try {
+        let imageBuffer = fs.readFileSync(filePath);
+        const ext = path.extname(filePath).toLowerCase();
+        let mimeType = 'image/jpeg';
+        if (ext === '.png') mimeType = 'image/png';
+        else if (ext === '.webp') mimeType = 'image/webp';
+        else if (ext === '.pdf') mimeType = 'application/pdf';
+
+        if (ext !== '.pdf' && imageBuffer.length > 250 * 1024) {
+            try {
+                const sharp = require('sharp');
+                imageBuffer = await sharp(imageBuffer)
+                    .rotate()
+                    .resize({ width: 1280, height: 1280, fit: 'inside', withoutEnlargement: true })
+                    .jpeg({ quality: 84 })
+                    .toBuffer();
+                mimeType = 'image/jpeg';
+            } catch (_) {}
+        }
+
+        const reasonHint = String(options.reasonHint || '').trim();
+        const prompt = `You are a Tamil Nadu Government Certificate OCR Specialist.
+Extract EVERY person's name printed on this document (up to 12 people).
+${reasonHint ? `Context: Reason for removal is "${reasonHint}".` : ''}
+
+Priority order of people in the JSON array:
+- For Marriage Certificate / Invitation: Bride FIRST, Groom SECOND, then parents if printed.
+- For Death Certificate: Deceased person FIRST, then Father/Husband/Mother if printed.
+- For Adoption / Divorce / Split / Ration Card / Aadhaar: Main subject(s) FIRST, then other listed family members.
+- NEVER include officials, registrars, witnesses, marriage halls, or place names as people.
+
+Return ONLY valid raw JSON (no markdown fences):
+{
+  "docTypeDetected": "Marriage Certificate | Death Certificate | Adoption Certificate | Divorce Decree | Aadhaar Card | Smart Card | Supporting Document",
+  "candidates": [
+    {
+      "nameEng": "Exact English name (Title Case)",
+      "nameTam": "Exact Tamil Unicode name (transliterate cleanly if only English is printed)",
+      "roleTam": "Short Tamil role label e.g. மணமகள் | மணமகன் | இறந்தவர் | உறுப்பினர் | தந்தை | தாய் | கணவர் | மனைவி",
+      "aadhaarNumber": "12-digit Aadhaar if printed else empty string"
+    }
+  ]
+}`;
+
+        const response = await ai.models.generateContent({
+            model: 'gemini-flash-latest',
+            contents: [
+                { text: prompt },
+                { inlineData: { mimeType, data: imageBuffer.toString('base64') } }
+            ],
+            config: { temperature: 0.1 }
+        });
+
+        const rawText = String(response?.text || '').trim().replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```\s*$/i, '').trim();
+        const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+        if (!jsonMatch) return { docTypeDetected: null, candidates: [] };
+        const parsed = JSON.parse(jsonMatch[0]);
+
+        const { ensureBilingualPair } = require('./src/utils/bilingual_helper');
+        const rawList = Array.isArray(parsed.candidates) ? parsed.candidates : [];
+        const seen = new Set();
+        const candidates = [];
+        for (const item of rawList) {
+            if (!item) continue;
+            const rawEng = String(item.nameEng || '').trim();
+            const rawTam = String(item.nameTam || '').trim();
+            if (!rawEng && !rawTam) continue;
+            const pair = ensureBilingualPair(rawEng || rawTam, rawTam || rawEng);
+            const normKey = `${pair.eng.toLowerCase().replace(/[^a-z0-9]/g, '')}|${pair.tam.replace(/\s+/g, '')}`;
+            if (!pair.eng && !pair.tam) continue;
+            if (seen.has(normKey)) continue;
+            seen.add(normKey);
+            candidates.push({
+                nameEng: pair.eng || rawEng || rawTam,
+                nameTam: pair.tam || rawTam || rawEng,
+                roleTam: String(item.roleTam || '').trim(),
+                aadhaarNumber: String(item.aadhaarNumber || '').replace(/\D/g, '').slice(0, 12)
+            });
+            if (candidates.length >= 10) break;
+        }
+
+        return {
+            docTypeDetected: parsed.docTypeDetected ? String(parsed.docTypeDetected).trim() : null,
+            candidates
+        };
+    } catch (err) {
+        console.warn('⚠️ [extractDocumentPersonNames] warning:', err.message);
+        return { docTypeDetected: null, candidates: [] };
+    }
+}
+
 module.exports = {
     inspectAndExtractDocument,
+    extractDocumentPersonNames,
     sanitizeUtilityAddressFields,
     sanitizeAadhaarAddressFields
 };

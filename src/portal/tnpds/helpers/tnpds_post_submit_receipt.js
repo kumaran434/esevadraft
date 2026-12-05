@@ -48,8 +48,15 @@ async function extractTnpdsReferenceNumber(page) {
             const hud = document.getElementById('esevadraft-browser-hud');
             const hudText = hud ? (hud.innerText || '') : '';
             const bodyText = (document.body ? document.body.innerText : '').replace(hudText, '');
-            const refEl = document.querySelector('span.ref-number, .app-no, .swal2-html-container, .alert-success, .modal.show .modal-body');
-            const refElText = refEl ? (refEl.innerText || '') : '';
+            const refSelectors = [
+                'span.ref-number', '.app-no', '.swal2-html-container', '.swal2-title',
+                '.alert-success', '.toast-success', '.toast-message',
+                '.modal.show .modal-body', '.card-body strong', '.card-body b'
+            ];
+            const refElText = Array.from(document.querySelectorAll(refSelectors.join(', ')))
+                .map(el => (el.innerText || '').trim())
+                .filter(Boolean)
+                .join(' ');
             return { bodyText, refElText };
         }).catch(() => ({ bodyText: '', refElText: '' }));
 
@@ -169,22 +176,70 @@ async function downloadOfficialTnpdsApplicationPdf(page, appRefNo, {
             'button:has-text("விண்ணப்ப பதிவிறக்கம்")',
             'a:has-text("விண்ணப்பத்தைப் பதிவிறக்க")',
             'button:has-text("விண்ணப்பத்தைப் பதிவிறக்க")',
+            'a:has-text("விண்ணப்பப் படிவம்")',
+            'button:has-text("விண்ணப்பப் படிவம்")',
             'a:has-text("பதிவிறக்கம்")',
             'button:has-text("பதிவிறக்கம்")',
+            'a:has-text("PDF")',
+            'button:has-text("PDF")',
             'button:has-text("Download")',
             'a:has-text("Download")'
         ].join(', ')).first();
 
         if (await dlBtn.count().catch(() => 0) > 0 && await dlBtn.isVisible().catch(() => false)) {
-            const [download] = await Promise.all([
-                page.waitForEvent('download', { timeout: 15000 }).catch(() => null),
-                dlBtn.click({ force: true }).catch(() => {})
-            ]);
+            const ctx = typeof page.context === 'function' ? page.context() : null;
+            const downloadPromise = page.waitForEvent('download', { timeout: 15000 }).catch(() => null);
+            const popupPromise = ctx ? ctx.waitForEvent('page', { timeout: 12000 }).catch(() => null) : Promise.resolve(null);
+            await dlBtn.click({ force: true }).catch(() => {});
+
+            const download = await downloadPromise;
             if (download) {
                 await download.saveAs(savePath);
                 if (fs.existsSync(savePath) && fs.statSync(savePath).size > 200) {
                     return true;
                 }
+            }
+
+            // Handle case where TNPDS opens official PDF / Printable Application in a new tab
+            const popupPage = await popupPromise;
+            if (popupPage && !popupPage.isClosed()) {
+                try {
+                    await popupPage.waitForLoadState('domcontentloaded', { timeout: 12000 }).catch(() => {});
+                    await popupPage.waitForTimeout(1500).catch(() => {});
+                    const popUrl = popupPage.url() || '';
+                    if (/\.pdf($|\?)|blob:|application\/pdf/i.test(popUrl)) {
+                        const pdfBytes = await popupPage.evaluate(async (u) => {
+                            try {
+                                const r = await fetch(u);
+                                const ab = await r.arrayBuffer();
+                                return Array.from(new Uint8Array(ab));
+                            } catch (_) { return null; }
+                        }, popUrl).catch(() => null);
+                        if (Array.isArray(pdfBytes) && pdfBytes.length > 200) {
+                            fs.writeFileSync(savePath, Buffer.from(pdfBytes));
+                            await popupPage.close().catch(() => {});
+                            return true;
+                        }
+                    }
+                    // Render printable tab cleanly to PDF (via screenshot -> PDFKit so it works in headed Chrome too)
+                    const pngBuf = await popupPage.screenshot({ fullPage: true }).catch(() => null);
+                    if (pngBuf && pngBuf.length > 500) {
+                        const PDFDocument = require('pdfkit');
+                        await new Promise((resolve) => {
+                            const doc = new PDFDocument({ size: 'A4', margin: 20 });
+                            const ws = fs.createWriteStream(savePath);
+                            doc.pipe(ws);
+                            doc.image(pngBuf, 20, 20, { fit: [555, 800], align: 'center', valign: 'top' });
+                            doc.end();
+                            ws.on('finish', resolve);
+                            ws.on('error', resolve);
+                        });
+                        if (fs.existsSync(savePath) && fs.statSync(savePath).size > 500) {
+                            await popupPage.close().catch(() => {});
+                            return true;
+                        }
+                    }
+                } catch (_) {}
             }
         }
         return false;
@@ -197,7 +252,7 @@ async function downloadOfficialTnpdsApplicationPdf(page, appRefNo, {
         // Fast path: direct download button on confirmation page
         if (await tryClickDownloadButton()) {
             onProgress(`✅ **அதிகாரப்பூர்வ TNPDS விண்ணப்ப PDF (${saveFilename}) நேரடியாகப் பதிவிறக்கப்பட்டது!** 📄`);
-            await showBrowserHud('✅ விண்ணப்ப PDF பதிவிறக்கம் முடிந்தது!', `குறிப்பு எண்: ${cleanRef} • கோப்பு சேமிக்கப்பட்டது`, 'success', page).catch(() => {});
+            await showBrowserHud('✅ விண்ணப்ப PDF பதிவிறக்கம் முடிந்தது!', `குறிப்பு எண்: ${cleanRef} • கோப்பு ஆப்பில் சேமிக்கப்பட்டது`, 'success', page).catch(() => {});
             return { downloaded: true, pdfUrl: `/receipts/${saveFilename}`, pdfPath: savePath };
         }
 
@@ -243,16 +298,37 @@ async function downloadOfficialTnpdsApplicationPdf(page, appRefNo, {
             await refInput.dispatchEvent('change').catch(() => {});
             await page.waitForTimeout(500).catch(() => {});
 
-            const checkBtn = page.locator('button:has-text("பதிவு செய்ய"), button:has-text("சமர்ப்பி"), button:has-text("Submit"), button[type="submit"]').first();
-            if (await checkBtn.count().catch(() => 0) > 0) {
-                await checkBtn.click({ force: true }).catch(() => {});
-                await page.waitForTimeout(4000).catch(() => {});
-            }
+            // Co-Pilot Guard: if Status page shows a Captcha input, allow operator up to 45s to enter it OR auto-click Submit if no captcha
+            const captchaInp = page.locator('input[formcontrolname*="captcha" i], input[name*="captcha" i], input[placeholder*="captcha" i], input[placeholder*="குறியீடு"]').first();
+            const hasStatusCaptcha = await captchaInp.count().catch(() => 0) > 0 && await captchaInp.isVisible().catch(() => false);
+            if (hasStatusCaptcha) {
+                onProgress('🧩 [Co-Pilot] நிலைப் பக்கத்தில் Captcha இருந்தால் உள்ளிட்டு சமர்ப்பி அழுத்தவும் — உடனே விண்ணப்ப PDF ஆப்பில் சேமிக்கப்படும்!');
+                await showBrowserHud('🧩 Status Captcha — Co-Pilot', `குறிப்பு எண் ${cleanRef} நிரப்பப்பட்டது • Captcha உள்ளிட்டு "பதிவு செய்ய" அழுத்தவும்`, 'warning', page).catch(() => {});
+                const capDeadline = Date.now() + 45000;
+                while (Date.now() < capDeadline && !page.isClosed()) {
+                    if (await tryClickDownloadButton()) {
+                        onProgress(`✅ **அதிகாரப்பூர்வ TNPDS விண்ணப்பப் படிவம் (${saveFilename}) வெற்றிகரமாகப் பதிவிறக்கப்பட்டது!** 📄`);
+                        await showBrowserHud('✅ விண்ணப்ப PDF பதிவிறக்கம் முடிந்தது!', `குறிப்பு எண்: ${cleanRef} • கோப்பு ஆப்பில் சேமிக்கப்பட்டது`, 'success', page).catch(() => {});
+                        return { downloaded: true, pdfUrl: `/receipts/${saveFilename}`, pdfPath: savePath };
+                    }
+                    await page.waitForTimeout(600).catch(() => {});
+                }
+            } else {
+                const checkBtn = page.locator('button:has-text("பதிவு செய்ய"), button:has-text("சமர்ப்பி"), button:has-text("Submit"), button[type="submit"]').first();
+                if (await checkBtn.count().catch(() => 0) > 0) {
+                    await checkBtn.click({ force: true }).catch(() => {});
+                    await page.waitForTimeout(3500).catch(() => {});
+                }
 
-            if (await tryClickDownloadButton()) {
-                onProgress(`✅ **அதிகாரப்பூர்வ TNPDS விண்ணப்பப் படிவம் (${saveFilename}) வெற்றிகரமாகப் பதிவிறக்கப்பட்டது!** 📄`);
-                await showBrowserHud('✅ விண்ணப்ப PDF பதிவிறக்கம் முடிந்தது!', `குறிப்பு எண்: ${cleanRef} • கோப்பு சேமிக்கப்பட்டது`, 'success', page).catch(() => {});
-                return { downloaded: true, pdfUrl: `/receipts/${saveFilename}`, pdfPath: savePath };
+                // Poll up to 8s for Download Application button to appear after status lookup
+                for (let attempt = 0; attempt < 4; attempt++) {
+                    if (await tryClickDownloadButton()) {
+                        onProgress(`✅ **அதிகாரப்பூர்வ TNPDS விண்ணப்பப் படிவம் (${saveFilename}) வெற்றிகரமாகப் பதிவிறக்கப்பட்டது!** 📄`);
+                        await showBrowserHud('✅ விண்ணப்ப PDF பதிவிறக்கம் முடிந்தது!', `குறிப்பு எண்: ${cleanRef} • கோப்பு ஆப்பில் சேமிக்கப்பட்டது`, 'success', page).catch(() => {});
+                        return { downloaded: true, pdfUrl: `/receipts/${saveFilename}`, pdfPath: savePath };
+                    }
+                    await page.waitForTimeout(1500).catch(() => {});
+                }
             }
         }
     } catch (dlErr) {

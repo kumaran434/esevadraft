@@ -295,6 +295,27 @@ const GALLERY_ITEM_METADATA = {
         category: 'RATION',
         badge: 'Ration Card',
         docType: 'gasBook'
+    },
+    '14_marriage_certificate_sindhu.jpg': {
+        title: 'திருமணப் பதிவுச் சான்றிதழ் — சிந்து (Sindhu)',
+        titleEng: 'Marriage Certificate — Sindhu (Remove Member Test)',
+        category: 'RATION',
+        badge: 'Remove Member',
+        docType: 'removeProof'
+    },
+    '15_head_change_noc_suman.jpg': {
+        title: 'தலைவர் மாற்ற சம்மத / தடையின்மைக் கடிதம் — சுமன் பூபாலன்',
+        titleEng: 'Family Head Change NOC / Consent — Suman Boopalan',
+        category: 'RATION',
+        badge: 'Head Change',
+        docType: 'changeHeadProof'
+    },
+    '16_new_head_photo_suman.jpg': {
+        title: 'புதிய குடும்பத் தலைவர் புகைப்படம் — சுமன் பூபாலன்',
+        titleEng: 'New Family Head Passport Photo — Suman Boopalan',
+        category: 'RATION',
+        badge: 'Head Photo',
+        docType: 'profilePhoto'
     }
 };
 
@@ -339,9 +360,10 @@ function scanGoldenGalleryItems(opUid) {
                 badge: folderLabel || 'Sample',
                 docType: ent.name.toLowerCase().includes('photo') ? 'profilePhoto' :
                          (ent.name.toLowerCase().includes('aadhaar') ? 'headAadhaar' :
+                         (ent.name.toLowerCase().includes('marriage') || ent.name.toLowerCase().includes('death') || ent.name.toLowerCase().includes('remove') ? 'removeProof' :
                          (ent.name.toLowerCase().includes('community') ? 'communityCertificate' :
                          (ent.name.toLowerCase().includes('income_tax') || ent.name.toLowerCase().includes('itr') ? 'incomeTaxReturn' :
-                         (ent.name.toLowerCase().includes('income') || ent.name.toLowerCase().includes('salary') ? 'incomeProof' : 'other'))))
+                         (ent.name.toLowerCase().includes('income') || ent.name.toLowerCase().includes('salary') ? 'incomeProof' : 'other')))))
             };
             items.push({
                 id: rel,
@@ -360,13 +382,11 @@ function scanGoldenGalleryItems(opUid) {
         }
     };
 
-    scanDir(KUMARAN_GALLERY_DIR, 'kumaran_gallery');
-    const topEntries = fs.readdirSync(FOUNDER_GOLDEN_ROOT, { withFileTypes: true });
-    for (const ent of topEntries) {
-        if (ent.isDirectory() && ent.name !== 'kumaran_gallery') {
-            scanDir(path.join(FOUNDER_GOLDEN_ROOT, ent.name), ent.name);
-        }
+    // Scan ONLY the single clean Gallery folder (kumaran_gallery) — zero hidden/duplicate subfolder clutter
+    if (!fs.existsSync(KUMARAN_GALLERY_DIR)) {
+        try { fs.mkdirSync(KUMARAN_GALLERY_DIR, { recursive: true }); } catch (_) {}
     }
+    scanDir(KUMARAN_GALLERY_DIR, 'kumaran_gallery');
     return items;
 }
 
@@ -405,9 +425,58 @@ router.post('/api/dev/golden-gallery/open-folder', (req, res) => {
         return res.status(403).json({ success: false, error: 'Access denied' });
     }
     try {
-        const target = fs.existsSync(KUMARAN_GALLERY_DIR) ? KUMARAN_GALLERY_DIR : FOUNDER_GOLDEN_ROOT;
-        require('child_process').spawn('explorer.exe', [target], { detached: true, stdio: 'ignore' }).unref();
-        return res.json({ success: true, folderPath: target });
+        if (!fs.existsSync(KUMARAN_GALLERY_DIR)) fs.mkdirSync(KUMARAN_GALLERY_DIR, { recursive: true });
+        require('child_process').spawn('explorer.exe', [KUMARAN_GALLERY_DIR], { detached: true, stdio: 'ignore' }).unref();
+        return res.json({ success: true, folderPath: KUMARAN_GALLERY_DIR });
+    } catch (e) {
+        return res.status(500).json({ success: false, error: e.message });
+    }
+});
+
+// 12. DELETE /api/dev/golden-gallery/file — Permanently remove a single sample file from Gallery
+router.delete('/api/dev/golden-gallery/file', (req, res) => {
+    if (!isFounderGalleryAuthorized(req)) {
+        return res.status(403).json({ success: false, error: 'Access denied' });
+    }
+    try {
+        const rel = String(req.query.rel || req.body?.rel || '').trim();
+        if (!rel || rel.includes('..')) {
+            return res.status(400).json({ success: false, error: 'Invalid file path' });
+        }
+        const resolved = path.resolve(FOUNDER_GOLDEN_ROOT, rel);
+        const allowedBase = path.resolve(KUMARAN_GALLERY_DIR);
+        if (!resolved.startsWith(allowedBase + path.sep) && !resolved.startsWith(FOUNDER_GOLDEN_ROOT + path.sep)) {
+            return res.status(403).json({ success: false, error: 'Path outside gallery root' });
+        }
+        if (!fs.existsSync(resolved) || fs.statSync(resolved).isDirectory()) {
+            return res.status(404).json({ success: false, error: 'File not found' });
+        }
+        fs.unlinkSync(resolved);
+        return res.json({ success: true, deleted: rel });
+    } catch (e) {
+        return res.status(500).json({ success: false, error: e.message });
+    }
+});
+
+// 13. DELETE /api/dev/golden-gallery/all — Clear all demo documents inside Gallery folder
+router.delete('/api/dev/golden-gallery/all', (req, res) => {
+    if (!isFounderGalleryAuthorized(req)) {
+        return res.status(403).json({ success: false, error: 'Access denied' });
+    }
+    try {
+        let deletedCount = 0;
+        if (fs.existsSync(KUMARAN_GALLERY_DIR)) {
+            const entries = fs.readdirSync(KUMARAN_GALLERY_DIR, { withFileTypes: true });
+            for (const ent of entries) {
+                if (ent.isFile() && /\.(jpg|jpeg|png|webp|pdf)$/i.test(ent.name)) {
+                    try {
+                        fs.unlinkSync(path.join(KUMARAN_GALLERY_DIR, ent.name));
+                        deletedCount++;
+                    } catch (_) {}
+                }
+            }
+        }
+        return res.json({ success: true, deletedCount });
     } catch (e) {
         return res.status(500).json({ success: false, error: e.message });
     }

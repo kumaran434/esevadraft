@@ -14,6 +14,7 @@
 
             const isAddMem = curSub === 'ADD_MEMBER' || curState.startsWith('RATION_ADD_MEMBER') || svcName.includes('உறுப்பினர் சேர்க்கை') || svcName.includes('ADD_MEMBER');
             const isRemMem = curSub === 'REMOVE_MEMBER' || curState.startsWith('RATION_REMOVE_MEMBER') || svcName.includes('உறுப்பினர் நீக்க') || svcName.includes('REMOVE_MEMBER');
+            const isChangeHead = curSub === 'CHANGE_HEAD' || curState.startsWith('RATION_CHANGE_HEAD') || svcName.includes('குடும்பத் தலைவர் மாற்ற') || svcName.includes('CHANGE_HEAD');
             const isAddrChange = curSub === 'CHANGE_ADDRESS' || curState.startsWith('RATION_CHANGE_ADDRESS') || svcName.includes('முகவரி மாற்றம்') || svcName.includes('CHANGE_ADDRESS');
             const isUpdateMob = curSub === 'UPDATE_MOBILE' || curSub === 'CHANGE_MOBILE' || curState.startsWith('RATION_CHANGE_MOBILE');
 
@@ -42,6 +43,17 @@
                 if (remDoc) filteredDocs.push(remDoc);
                 const smartCardDoc = rawList.find(d => d.type === 'smartCard');
                 if (smartCardDoc) filteredDocs.push(smartCardDoc);
+
+            } else if (isChangeHead) {
+                // CHANGE_HEAD: New Family Head Photo + Supporting Proof + optional Smart Card / Application PDF
+                const headPhotoDoc = rawList.find(d => d.type === 'newHeadPhoto' || d.type === 'profilePhoto');
+                if (headPhotoDoc) filteredDocs.push(headPhotoDoc);
+                const headProofDoc = rawList.find(d => d.type === 'changeHeadProof' || d.type === 'deathCertificate');
+                if (headProofDoc) filteredDocs.push(headProofDoc);
+                const smartCardDoc = rawList.find(d => d.type === 'smartCard' || d.type === 'rationCard');
+                if (smartCardDoc) filteredDocs.push(smartCardDoc);
+                const appPdfDoc = rawList.find(d => d.type === 'applicationPdf');
+                if (appPdfDoc) filteredDocs.push(appPdfDoc);
 
             } else if (isAddrChange) {
                 // CHANGE_ADDRESS: Only new address proof (or explicitly confirmed address proof) and smart card

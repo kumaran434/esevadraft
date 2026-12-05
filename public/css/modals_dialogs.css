@@ -146,19 +146,21 @@
         .apb-track { background: #e2e8f0; border-radius: 20px; height: 7px; overflow: hidden; }
         .apb-fill { background: linear-gradient(90deg, #16a34a, #0d5c3a); height: 100%; border-radius: 20px; transition: width 0.6s ease; width: 0%; }
 
-        /* Application number banner */
+        /* Compact 1-line Submitted Application PDF bar */
         .app-number-banner {
             display: none;
-            background: linear-gradient(135deg, #16a34a, #0d5c3a);
-            color: white;
-            padding: 10px 14px;
-            text-align: center;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            background: #ecfdf5;
+            color: #166534;
+            padding: 6px 14px;
             font-weight: 700;
-            font-size: 13px;
-            border-bottom: 2px solid #15803d;
+            font-size: 12px;
+            border-bottom: 1.5px solid #86efac;
         }
-        .app-number-banner.show { display: block; }
-        .app-number-banner .ref-no { font-size: 18px; letter-spacing: 2px; display: block; margin-top: 2px; }
+        .app-number-banner.show { display: flex; }
+        .app-number-banner .ref-no { font-size: 12px; letter-spacing: 0.5px; display: inline-block; }
 
         /* Resume banner */
         .resume-banner {

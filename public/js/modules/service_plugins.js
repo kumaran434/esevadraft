@@ -214,12 +214,13 @@
             ownedStates: [
                 'RATION_CHANGE_HEAD',
                 'RATION_CHANGE_HEAD_REASON',
+                'RATION_CHANGE_HEAD_PHOTO',
                 'RATION_CHANGE_HEAD_NAME',
                 'RATION_CHANGE_HEAD_DOC',
                 'RATION_CHANGE_HEAD_VERIFY'
             ],
             preSubmit: { requireSmartCard: false, requirePhoto: false, requiredDocGroups: [] },
-            editModal: { layoutMode: 'NEW_CARD', isRationHead: true }
+            editModal: { layoutMode: 'CHANGE_HEAD', isRationHead: true, customWrapMode: 'changeHead' }
         },
 
         // =====================================================================

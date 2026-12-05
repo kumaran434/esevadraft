@@ -934,6 +934,33 @@ window.getActiveDraftKey = window.getActiveDraftKey || function() {
                     icon: 'fa-file-shield'
                 });
             }
+            const isChangeHeadLocal = String(prof.subService || window.lastSubService || '').toUpperCase() === 'CHANGE_HEAD' ||
+                String(prof.intakeState || '').startsWith('RATION_CHANGE_HEAD');
+            const chPhotoSrc = dMap.newHeadPhoto || (isChangeHeadLocal ? (sData?.newHeadPhotoPath || sData?.headPhoto || dMap.profilePhoto || prof.headPhotoPath) : '');
+            if (isChangeHeadLocal && (chPhotoSrc || b64Map.newHeadPhotoBase64 || b64Map.profilePhotoBase64)) {
+                docs.push({
+                    type: 'newHeadPhoto',
+                    title: 'புதிய குடும்பத் தலைவர் புகைப்படம்',
+                    titleEng: 'New Family Head Photo',
+                    downloadUrl: `/api/drafts/${encodeURIComponent(cleanMob)}/doc/newHeadPhoto?download=1&_t=${cacheBust}`,
+                    previewUrl: `/api/drafts/${encodeURIComponent(cleanMob)}/doc/newHeadPhoto?_t=${cacheBust}`,
+                    icon: 'fa-user-tie',
+                    isPdf: false
+                });
+            }
+            const chProofSrc = dMap.changeHeadProof || dMap.headChangeProof || (isChangeHeadLocal ? (sData?.proofDocPath || sData?.supportingDoc || sData?.docPath) : '');
+            if (chProofSrc || b64Map.changeHeadProofBase64 || b64Map.headChangeProofBase64) {
+                const isChPdf = String(chProofSrc || '').toLowerCase().endsWith('.pdf');
+                docs.push({
+                    type: 'changeHeadProof',
+                    title: 'தலைவர் மாற்ற சான்றிதழ் / ஆவணம்',
+                    titleEng: 'Family Head Change Proof',
+                    downloadUrl: `/api/drafts/${encodeURIComponent(cleanMob)}/doc/changeHeadProof?download=1&_t=${cacheBust}`,
+                    previewUrl: `/api/drafts/${encodeURIComponent(cleanMob)}/doc/changeHeadProof?_t=${cacheBust}`,
+                    icon: 'fa-file-shield',
+                    isPdf: isChPdf
+                });
+            }
             const isNewAddrDuplicate = Boolean(
                 ((prof.gasDetails?.gasBookPath || dMap.gasBook) && dMap.newAddressProof && (
                     (prof.gasDetails?.gasBookPath && String(prof.gasDetails.gasBookPath).split(/[\\/]/).pop() === String(dMap.newAddressProof).split(/[\\/]/).pop()) ||

@@ -103,6 +103,35 @@
             listEl.innerHTML = html;
         };
 
+        function buildDocDownloadHref(rawUrl) {
+            if (!rawUrl || rawUrl === '#') return '#';
+            if (rawUrl.startsWith('data:') || rawUrl.startsWith('blob:')) return rawUrl;
+            return rawUrl + (rawUrl.includes('?') ? '&' : '?') + 'download=1';
+        }
+
+        function syncDocDownloadButton(vbEl, docUrl) {
+            if (!vbEl || !vbEl.id || !vbEl.parentNode) return;
+            const dlId = `${vbEl.id}_dl`;
+            let dlEl = document.getElementById(dlId);
+            if (!docUrl) {
+                if (dlEl) dlEl.style.display = 'none';
+                return;
+            }
+            if (!dlEl) {
+                dlEl = document.createElement('a');
+                dlEl.id = dlId;
+                dlEl.setAttribute('download', '');
+                dlEl.title = '📥 ஆவணத்தைப் பதிவிறக்கு (Download)';
+                dlEl.setAttribute('aria-label', 'ஆவணத்தைப் பதிவிறக்கு');
+                dlEl.style.cssText = 'display: inline-flex; height: 32px; width: 32px; padding: 0; background: #ecfdf5; border: 1.5px solid #a7f3d0; color: #059669; border-radius: 7px; font-size: 12px; font-weight: 700; text-decoration: none; align-items: center; justify-content: center; cursor: pointer; transition: all 0.15s;';
+                dlEl.innerHTML = '<i class="fa-solid fa-download"></i>';
+                vbEl.insertAdjacentElement('afterend', dlEl);
+            }
+            dlEl.href = buildDocDownloadHref(docUrl);
+            dlEl.style.display = 'inline-flex';
+        }
+        window.syncDocDownloadButton = syncDocDownloadButton;
+
         function renderDocPreview(docPath, imgId, phId, pdfId, statusId, viewBtnId, defaultPrompt, deleteBtnId = null, forcedIsPdf = false) {
             if (typeof window.renderDocPreview === 'function' && window.renderDocPreview !== renderDocPreview) {
                 return window.renderDocPreview(docPath, imgId, phId, pdfId, statusId, viewBtnId, defaultPrompt, deleteBtnId, forcedIsPdf);
@@ -150,14 +179,21 @@
                     }
                     stEl.style.color = '#16a34a';
                 }
-                if (vbEl) { vbEl.href = url; vbEl.style.display = 'inline-flex'; }
+                if (vbEl) {
+                    vbEl.href = url;
+                    vbEl.style.display = 'inline-flex';
+                    syncDocDownloadButton(vbEl, url);
+                }
                 if (delEl) delEl.style.display = 'inline-flex';
             } else {
                 if (imgEl) imgEl.style.display = 'none';
                 if (phEl) phEl.style.display = 'block';
                 if (pdfEl) pdfEl.style.display = 'none';
                 if (stEl) { stEl.innerText = defaultPrompt; stEl.style.color = '#64748b'; }
-                if (vbEl) vbEl.style.display = 'none';
+                if (vbEl) {
+                    vbEl.style.display = 'none';
+                    syncDocDownloadButton(vbEl, '');
+                }
                 if (delEl) delEl.style.display = 'none';
             }
         }
@@ -301,6 +337,27 @@
                 statusId = 'editRemoveMemberProofStatus';
                 viewBtnId = 'editRemoveMemberProofViewBtn';
                 delBtnId = 'editRemoveMemberProofDeleteBtn';
+            } else if (baseType === 'changeHeadProof') {
+                imgId = 'editChangeHeadProofPreview';
+                phId = 'editChangeHeadProofPlaceholder';
+                pdfId = 'editChangeHeadProofPdfBadge';
+                statusId = 'editChangeHeadProofStatus';
+                viewBtnId = 'editChangeHeadProofViewBtn';
+                delBtnId = 'editChangeHeadProofDeleteBtn';
+            } else if (baseType === 'newHeadPhoto') {
+                imgId = 'editChangeHeadPhotoPreview';
+                phId = 'editChangeHeadPhotoPlaceholder';
+                pdfId = 'editChangeHeadPhotoPdfBadge';
+                statusId = 'editChangeHeadPhotoStatus';
+                viewBtnId = 'editChangeHeadPhotoViewBtn';
+                delBtnId = 'editChangeHeadPhotoDeleteBtn';
+            } else if (baseType === 'finalApplicationPdf') {
+                imgId = 'editFinalPdfPreview';
+                phId = 'editFinalPdfPlaceholder';
+                pdfId = 'editFinalPdfBadge';
+                statusId = 'editFinalPdfStatus';
+                viewBtnId = 'editFinalPdfViewBtn';
+                delBtnId = 'editFinalPdfDeleteBtn';
             } else {
                 imgId = `editDocPreview_${baseType}`;
                 phId = `editDocPlaceholder_${baseType}`;
@@ -398,6 +455,7 @@
                     if (vbEl) {
                         vbEl.href = finalUrl;
                         vbEl.style.display = 'inline-flex';
+                        syncDocDownloadButton(vbEl, finalUrl);
                     }
                     const sizeText = upData.fileSizeKB ? ` (${upData.fileSizeKB} KB)` : '';
                     if (stEl) {
@@ -428,7 +486,9 @@
                     }
                     if (upData.citizenProfile) {
                         syncEditModalInputsFromProfile(upData.citizenProfile, baseType, memberIndex);
-                        updateSidebar({ citizenProfile: upData.citizenProfile });
+                        if (!window.__deskEditRestoreSnapshot) {
+                            updateSidebar({ citizenProfile: upData.citizenProfile });
+                        }
                     }
                     fetchOperatorDrafts();
                 } else {
@@ -529,6 +589,7 @@
                         coEl.value = mappedCo;
                         flash(coEl);
                     }
+                    setVal('editGasConsumerName', gas.consumerName || gas.consumerNameTam || gas.consumerNameEng || '');
                     setVal('editGasNo', gas.consumerNumber);
                     setVal('editGasAgency', gas.agencyName);
                     setVal('editGasCyl', gas.cylinders || '1');
@@ -723,7 +784,10 @@
                     if (phEl) phEl.style.display = 'block';
                     if (pdfEl) pdfEl.style.display = 'none';
                     if (stEl) { stEl.innerText = 'ஆதார் அட்டை தேவை'; stEl.style.color = '#64748b'; stEl.style.fontWeight = 'normal'; }
-                    if (vbEl) vbEl.style.display = 'none';
+                    if (vbEl) {
+                        vbEl.style.display = 'none';
+                        syncDocDownloadButton(vbEl, '');
+                    }
                     if (currentCitizenData && currentCitizenData.members && currentCitizenData.members[memberIndex]) {
                         delete currentCitizenData.members[memberIndex].docPath;
                         delete currentCitizenData.members[memberIndex].birthCertificatePath;
@@ -747,6 +811,31 @@
                 if (fin) fin.value = '';
                 if (currentCitizenData && currentCitizenData.subServiceData) {
                     delete currentCitizenData.subServiceData.deathCertDocPath;
+                }
+            } else if (docType === 'changeHeadProof') {
+                renderDocPreview('', 'editChangeHeadProofPreview', 'editChangeHeadProofPlaceholder', 'editChangeHeadProofPdfBadge', 'editChangeHeadProofStatus', 'editChangeHeadProofViewBtn', 'ஆதார ஆவணம் தேவை', 'editChangeHeadProofDeleteBtn');
+                const fin = document.getElementById('editChangeHeadProofInput');
+                if (fin) fin.value = '';
+                if (currentCitizenData && currentCitizenData.subServiceData) {
+                    delete currentCitizenData.subServiceData.proofDocPath;
+                    delete currentCitizenData.subServiceData.supportingDoc;
+                    delete currentCitizenData.subServiceData.docPath;
+                }
+            } else if (docType === 'newHeadPhoto') {
+                renderDocPreview('', 'editChangeHeadPhotoPreview', 'editChangeHeadPhotoPlaceholder', 'editChangeHeadPhotoPdfBadge', 'editChangeHeadPhotoStatus', 'editChangeHeadPhotoViewBtn', 'புதிய தலைவர் புகைப்படம் தேவை', 'editChangeHeadPhotoDeleteBtn');
+                const fin = document.getElementById('editChangeHeadPhotoInput');
+                if (fin) fin.value = '';
+                if (currentCitizenData && currentCitizenData.subServiceData) {
+                    delete currentCitizenData.subServiceData.headPhoto;
+                    delete currentCitizenData.subServiceData.newHeadPhotoPath;
+                }
+            } else if (docType === 'finalApplicationPdf') {
+                renderDocPreview('', 'editFinalPdfPreview', 'editFinalPdfPlaceholder', 'editFinalPdfBadge', 'editFinalPdfStatus', 'editFinalPdfViewBtn', 'சமர்ப்பித்த ரசீது அல்லது இறுதி சான்றிதழை இங்கே சேமித்து வைத்தால் எப்போதும் Desk-ல் பதிவிறக்கலாம்', 'editFinalPdfDeleteBtn');
+                const fin = document.getElementById('editFinalPdfInput');
+                if (fin) fin.value = '';
+                if (currentCitizenData) {
+                    if (currentCitizenData.documents) delete currentCitizenData.documents.finalApplicationPdf;
+                    delete currentCitizenData.finalApplicationPdfPath;
                 }
             } else {
                 renderDocPreview('', `editDocPreview_${docType}`, `editDocPlaceholder_${docType}`, `editDocPdfBadge_${docType}`, `editDocStatus_${docType}`, `editDocViewBtn_${docType}`, 'ஆவணம் தேவை', `editDocDeleteBtn_${docType}`);
@@ -805,20 +894,22 @@
                             showEsevaToast('🗑️ ஆவணம் வெற்றிகரமாக நீக்கப்பட்டது!', 'success');
                         }
                         if (typeof clearCustomerDocCache === 'function') clearCustomerDocCache(activeDraftId || activeCustMob);
-                        if (typeof resetSidebarDocsCache === 'function') resetSidebarDocsCache();
-                        if (typeof fetchSidebarDocuments === 'function') await fetchSidebarDocuments(activeDraftId || activeCustMob);
-                        if (typeof updateSidebar === 'function') updateSidebar({ citizenProfile: d.citizenProfile || currentCitizenData });
                         if (typeof fetchOperatorDrafts === 'function') fetchOperatorDrafts();
-                        if (d.chatHistory && typeof renderMessages === 'function') {
-                            renderMessages(d.chatHistory, true);
-                        } else {
-                            try {
-                                const chatRes = await fetch(`/api/chat/history?mobile=${encodeURIComponent(activeCustMob)}${activeDraftId ? `&draftId=${encodeURIComponent(activeDraftId)}` : ''}`);
-                                const chatData = await chatRes.json();
-                                if (chatData && chatData.chatHistory && typeof renderMessages === 'function') {
-                                    renderMessages(chatData.chatHistory, true);
-                                }
-                            } catch (_) {}
+                        if (!window.__deskEditRestoreSnapshot) {
+                            if (typeof resetSidebarDocsCache === 'function') resetSidebarDocsCache();
+                            if (typeof fetchSidebarDocuments === 'function') await fetchSidebarDocuments(activeDraftId || activeCustMob);
+                            if (typeof updateSidebar === 'function') updateSidebar({ citizenProfile: d.citizenProfile || currentCitizenData });
+                            if (d.chatHistory && typeof renderMessages === 'function') {
+                                renderMessages(d.chatHistory, true);
+                            } else {
+                                try {
+                                    const chatRes = await fetch(`/api/chat/history?mobile=${encodeURIComponent(activeCustMob)}${activeDraftId ? `&draftId=${encodeURIComponent(activeDraftId)}` : ''}`);
+                                    const chatData = await chatRes.json();
+                                    if (chatData && chatData.chatHistory && typeof renderMessages === 'function') {
+                                        renderMessages(chatData.chatHistory, true);
+                                    }
+                                } catch (_) {}
+                            }
                         }
                     }
                 } catch (e) {
@@ -887,7 +978,7 @@
                             documents: dJson.draft.documents || data.documents
                         });
                         currentCitizenData = data;
-                        if (typeof updateSidebar === 'function') {
+                        if (!window.__deskEditRestoreSnapshot && typeof updateSidebar === 'function') {
                             updateSidebar({ citizenProfile: data, documents: dJson.draft.documents });
                         }
                     }
@@ -947,10 +1038,12 @@
             setWrap('editNewCardDocBoxesWrap', wrapMode === 'newCard' ? 'grid' : 'none');
             setWrap('editAddMemberDocBoxesWrap', wrapMode === 'addMember' ? 'grid' : 'none');
             setWrap('editRemoveMemberDocBoxesWrap', wrapMode === 'removeMember' ? 'grid' : 'none');
+            setWrap('editChangeHeadDocBoxesWrap', wrapMode === 'changeHead' ? 'grid' : 'none');
             setWrap('editChangeAddressDocBoxesWrap', wrapMode === 'changeAddress' ? 'grid' : 'none');
             setWrap('editNewCardFieldsWrap', wrapMode === 'newCard' ? 'contents' : 'none');
             setWrap('editAddMemberFieldsWrap', wrapMode === 'addMember' ? 'grid' : 'none');
             setWrap('editRemoveMemberFieldsWrap', wrapMode === 'removeMember' ? 'grid' : 'none');
+            setWrap('editChangeHeadFieldsWrap', wrapMode === 'changeHead' ? 'grid' : 'none');
             setWrap('editChangeAddressFieldsWrap', wrapMode === 'changeAddress' ? 'grid' : 'none');
             setWrap('editUpdateMobileFieldsWrap', wrapMode === 'updateMobile' ? 'grid' : 'none');
             const isRationFieldsVisible = (wrapMode === 'newCard') && (forceMasterProfile || Boolean(modalCfg.showGasToggle));
@@ -1059,12 +1152,43 @@
                 }
             }
 
+            // 0. Application Status, Reference Number & Final Receipt/Certificate PDF
+            const statusSelEl = document.getElementById('editApplicationStatus');
+            const appNoInputEl = document.getElementById('editApplicationNumber');
+            const currentAppNo = String(data.applicationNumber || currentCitizenData?.applicationNumber || '').trim();
+            const currentStatusRaw = String(data.status || currentCitizenData?.status || '').trim().toUpperCase();
+            const resolvedModalStatus = (currentStatusRaw === 'COMPLETED' || data.certificateReady === true)
+                ? 'COMPLETED'
+                : ((currentStatusRaw === 'SUBMITTED' || currentAppNo) ? 'SUBMITTED' : 'DRAFT_SAVED');
+            if (statusSelEl) statusSelEl.value = resolvedModalStatus;
+            if (appNoInputEl) appNoInputEl.value = currentAppNo;
+
+            const dMap = Object.assign({}, currentCitizenData?.documents || {}, data?.documents || {});
+            const foundFinalPdf = getVerifiedDoc('finalApplicationPdf');
+            const finalPdfFallback = dMap.finalApplicationPdf || data?.finalApplicationPdfPath || currentCitizenData?.finalApplicationPdfPath || data?.applicationPdfUrl || '';
+            const finalPdfUrl = foundFinalPdf
+                ? foundFinalPdf.previewUrl
+                : (finalPdfFallback
+                    ? (String(finalPdfFallback).startsWith('/receipts/') ? finalPdfFallback : `/api/drafts/${encodeURIComponent(activeDraftKey || activeCustMob)}/doc/finalApplicationPdf`)
+                    : '');
+            const finalPdfIsPdf = foundFinalPdf ? foundFinalPdf.isPdf : Boolean(String(finalPdfFallback || '').toLowerCase().endsWith('.pdf'));
+            renderDocPreview(
+                finalPdfUrl,
+                'editFinalPdfPreview',
+                'editFinalPdfPlaceholder',
+                'editFinalPdfBadge',
+                'editFinalPdfStatus',
+                'editFinalPdfViewBtn',
+                'சமர்ப்பித்த ரசீது அல்லது இறுதி சான்றிதழை இங்கே சேமித்து வைத்தால் எப்போதும் Desk-ல் பதிவிறக்கலாம்',
+                'editFinalPdfDeleteBtn',
+                finalPdfIsPdf
+            );
+
             // 1. Photo (Strict Physical Disk Verification)
             const foundPhoto = getVerifiedDoc('profilePhoto') || getVerifiedDoc('headPhoto');
             renderDocPreview(foundPhoto ? foundPhoto.previewUrl : '', 'editPhotoPreview', 'editPhotoPlaceholder', null, 'editPhotoStatus', 'editPhotoViewBtn', 'பாஸ்போர்ட் புகைப்படம் தேவை', 'editPhotoDeleteBtn', foundPhoto ? foundPhoto.isPdf : false);
 
             // 2. Aadhaar (Strict Physical Disk Verification)
-            const dMap = Object.assign({}, currentCitizenData?.documents || {}, data?.documents || {});
             const foundHeadAadh = getVerifiedDoc('headAadhaar');
             const headAadhFallbackPath = dMap.headAadhaar || data?.headAadhaarDocPath || currentCitizenData?.headAadhaarDocPath || data?.members?.[0]?.docPath || dMap.headAadhaarFront;
             const fallbackAadhUrl = headAadhFallbackPath ? `/api/drafts/${encodeURIComponent(activeCustMob)}/doc/headAadhaar` : '';
@@ -1099,7 +1223,7 @@
                 const dynamicDocTypesToShow = forceMasterProfile ? [] : [...(modalCfg.dynamicDocs || [])];
 
                 if (forceMasterProfile) {
-                    const standardTypes = new Set(['profilePhoto', 'headPhoto', 'headAadhaar', 'residenceProof', 'gasBook', 'smartCard', 'rationCard', 'applicationPdf']);
+                    const standardTypes = new Set(['profilePhoto', 'headPhoto', 'headAadhaar', 'residenceProof', 'gasBook', 'smartCard', 'rationCard', 'applicationPdf', 'finalApplicationPdf']);
                     for (const vDoc of verifiedPhysicalDocs) {
                         if (!standardTypes.has(vDoc.type) && !vDoc.type.startsWith('memberAadhaar')) {
                             if (!dynamicDocTypesToShow.some(d => d.type === vDoc.type)) {
@@ -1146,6 +1270,9 @@
                                 </button>
                                 <a id="editDocViewBtn_${docType}" href="${hasDoc ? docUrl : '#'}" target="_blank" style="display: ${hasDoc ? 'inline-flex' : 'none'}; height: 32px; padding: 0 10px; background: #f8fafc; border: 1.5px solid #cbd5e1; color: #334155; border-radius: 7px; font-size: 11px; font-weight: 600; text-decoration: none; align-items: center; gap: 4px;">
                                     <i class="fa-solid fa-eye"></i> பார்
+                                </a>
+                                <a id="editDocViewBtn_${docType}_dl" href="${hasDoc ? buildDocDownloadHref(docUrl) : '#'}" download title="📥 ஆவணத்தைப் பதிவிறக்கு (Download)" style="display: ${hasDoc ? 'inline-flex' : 'none'}; height: 32px; width: 32px; padding: 0; background: #ecfdf5; border: 1.5px solid #a7f3d0; color: #059669; border-radius: 7px; font-size: 12px; font-weight: 700; text-decoration: none; align-items: center; justify-content: center;">
+                                    <i class="fa-solid fa-download"></i>
                                 </a>
                                 <button type="button" id="editDocDeleteBtn_${docType}" onclick="handleEditDocDelete('${docType}')" style="display: ${hasDoc ? 'inline-flex' : 'none'}; height: 32px; padding: 0 9px; background: #fef2f2; border: 1.5px solid #fca5a5; color: #b91c1c; border-radius: 7px; font-size: 11px; font-weight: 700; cursor: pointer; align-items: center; gap: 4px;">
                                     <i class="fa-solid fa-trash-can"></i>
@@ -1203,6 +1330,9 @@
                                             </button>
                                             <a id="editMemberAadhaarViewBtn_${mIdx}" href="${mUrl || '#'}" target="_blank" style="display: ${mDoc ? 'inline-flex' : 'none'}; height: 32px; padding: 0 9px; background: #f8fafc; border: 1.5px solid #cbd5e1; color: #334155; border-radius: 6px; font-size: 11px; font-weight: 600; text-decoration: none; align-items: center; gap: 4px;">
                                                 <i class="fa-solid fa-eye"></i> பார்
+                                            </a>
+                                            <a id="editMemberAadhaarViewBtn_${mIdx}_dl" href="${mUrl ? buildDocDownloadHref(mUrl) : '#'}" download title="📥 ஆவணத்தைப் பதிவிறக்கு (Download)" style="display: ${mDoc ? 'inline-flex' : 'none'}; height: 32px; width: 32px; padding: 0; background: #ecfdf5; border: 1.5px solid #a7f3d0; color: #059669; border-radius: 6px; font-size: 12px; font-weight: 700; text-decoration: none; align-items: center; justify-content: center;">
+                                                <i class="fa-solid fa-download"></i>
                                             </a>
                                             <button type="button" onclick="handleEditDocDelete('memberAadhaar', ${mIdx})" style="display: ${mDoc ? 'inline-flex' : 'none'}; height: 32px; padding: 0 9px; background: #fef2f2; border: 1.5px solid #fca5a5; color: #b91c1c; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; align-items: center; gap: 4px;">
                                                 <i class="fa-solid fa-trash-can"></i>
@@ -1343,6 +1473,7 @@
                 if (/\bhp\b|hp\s*gas|hindustan|hpcl|\bhpc\b/.test(rawOpenCo)) mappedOpenCo = 'HPC';
                 else if (/bharat|bpcl|\bbpc\b/.test(rawOpenCo)) mappedOpenCo = 'BPC';
                 safeSetVal('editGasCompany', mappedOpenCo);
+                safeSetVal('editGasConsumerName', data.gasDetails?.consumerName || data.gasDetails?.consumerNameTam || data.gasDetails?.consumerNameEng || '');
                 safeSetVal('editGasNo', data.gasDetails?.consumerNumber || '');
                 safeSetVal('editGasAgency', data.gasDetails?.agencyName || '');
                 safeSetVal('editGasCyl', data.gasDetails?.cylinders || '1');
@@ -1442,6 +1573,10 @@
                         targetEl = document.getElementById('editAddMemberAadhaarPreview').closest('div[style*="border"]');
                     } else if (document.getElementById('editRemoveMemberProofPreview')?.offsetParent) {
                         targetEl = document.getElementById('editRemoveMemberProofPreview').closest('div[style*="border"]');
+                    } else if (document.getElementById('editChangeHeadProofPreview')?.offsetParent) {
+                        targetEl = (docType === 'profilePhoto' || docType === 'newHeadPhoto')
+                            ? document.getElementById('editChangeHeadPhotoPreview').closest('div[style*="border"]')
+                            : document.getElementById('editChangeHeadProofPreview').closest('div[style*="border"]');
                     }
                 }
 
@@ -1469,6 +1604,27 @@
             if (modalEl) modalEl.style.display = 'none';
             currentEditModalIsMasterProfile = false;
             window.forceMasterProfile = false;
+
+            // If Edit Modal was opened from Customer Desk, restore Home's previous session cleanly
+            // so inspecting/editing a card on Desk NEVER loads that customer onto the Home screen!
+            const deskSnap = window.__deskEditRestoreSnapshot || null;
+            if (deskSnap) {
+                window.__deskEditRestoreSnapshot = null;
+                if (!opts || !opts.keepEditedCustomerActive) {
+                    if (deskSnap.mobile) localStorage.setItem('eseva_active_customer_mobile', deskSnap.mobile);
+                    else localStorage.removeItem('eseva_active_customer_mobile');
+                    if (deskSnap.draftId) localStorage.setItem('eseva_active_draft_id', deskSnap.draftId);
+                    else localStorage.removeItem('eseva_active_draft_id');
+                    if (deskSnap.name) localStorage.setItem('eseva_active_customer_name', deskSnap.name);
+                    else localStorage.removeItem('eseva_active_customer_name');
+                    currentCitizenData = deskSnap.citizenData || null;
+                    window.currentCitizenData = deskSnap.citizenData || null;
+                    window.lastSubService = deskSnap.lastSubService || null;
+                    window.lastSubServiceData = deskSnap.lastSubServiceData || null;
+                    return;
+                }
+            }
+
             if (opts && opts.skipHistoryRefresh) return;
             const activeCustMob = localStorage.getItem('eseva_active_customer_mobile') || (currentCitizenData && currentCitizenData.mobileNumber) || '';
             const activeDraftId = (localStorage.getItem('eseva_active_draft_id') || '').trim();
@@ -1497,7 +1653,7 @@
                 const wasMasterOnly = Boolean(currentEditModalIsMasterProfile && !currentCitizenData?.subService);
                 // 1. Save all edited fields & pending uploads silently (without re-thrashing chat DOM before submit)
                 await saveEditedProfile(true);
-                closeEditModal({ skipHistoryRefresh: true });
+                closeEditModal({ skipHistoryRefresh: true, keepEditedCustomerActive: !wasMasterOnly });
 
                 if (wasMasterOnly) {
                     if (typeof showEsevaToast === 'function') {
@@ -1737,6 +1893,7 @@
                         ? {
                             ...(currentCitizenData ? currentCitizenData.gasDetails : {}),
                             hasGas: hasGas,
+                            consumerName: hasGas ? (document.getElementById('editGasConsumerName')?.value.trim() || currentCitizenData?.gasDetails?.consumerName || '') : '',
                             oilCompany: hasGas ? gasCo : '',
                             oilCompanyDisplay: hasGas ? gasCoDisplay : '',
                             consumerNumber: hasGas ? document.getElementById('editGasNo').value.trim() : '',
@@ -1757,6 +1914,9 @@
             });
 
             const safeIncVal = updated?.annualIncome || currentCitizenData?.annualIncome || '';
+            const modalStatusVal = document.getElementById('editApplicationStatus')?.value || undefined;
+            const modalAppNoEl = document.getElementById('editApplicationNumber');
+            const modalAppNoVal = modalAppNoEl ? modalAppNoEl.value.trim() : undefined;
             try {
                 const editDraftId = localStorage.getItem('eseva_active_draft_id') || '';
                 const res = await fetch('/api/profile/update', {
@@ -1769,7 +1929,9 @@
                         'x-operator-uid': opUid
                     },
                     body: JSON.stringify({ 
-                        ...updated, 
+                        ...updated,
+                        ...(modalStatusVal ? { status: modalStatusVal, certificateReady: modalStatusVal === 'COMPLETED' } : {}),
+                        ...(modalAppNoVal !== undefined ? { applicationNumber: modalAppNoVal } : {}), 
                         headPhotoPath: currentCitizenData?.headPhotoPath || currentCitizenData?.documents?.profilePhoto || currentCitizenData?.documents?.headPhoto || null,
                         profilePhoto: currentCitizenData?.headPhotoPath || currentCitizenData?.documents?.profilePhoto || currentCitizenData?.documents?.headPhoto || null,
                         incomeProof: (currentCitizenData?.incomeProof || currentCitizenData?.salaryCertificatePath || currentCitizenData?.documents?.incomeProof || currentCitizenData?.documents?.salaryCertificate || (safeIncVal ? 'SELF_DECLARATION' : null)),
@@ -1791,28 +1953,34 @@
                 if (!res.ok || data.success === false) {
                     throw new Error(data.error || 'விவரங்களைச் சேமிப்பதில் பிழை ஏற்பட்டது. மீண்டும் முயற்சிக்கவும்.');
                 }
+                const wasOpenedFromDesk = Boolean(window.__deskEditRestoreSnapshot);
                 window.__lastEditModalSaveAt = Date.now();
                 if (!silent) {
                     closeEditModal({ skipHistoryRefresh: true });
                 }
-                if (data.updatedMobile) {
-                    localStorage.setItem('eseva_active_customer_mobile', data.updatedMobile);
-                    originalEditingMobile = data.updatedMobile;
-                    const titleEl = document.getElementById('activeCustomerTitle');
-                    if (titleEl) {
-                        titleEl.innerHTML = `<i class="fa-solid fa-user-check" style="color: #16a34a;"></i> வாடிக்கையாளர்: <b>+91 ${data.updatedMobile}</b>`;
+                if (!wasOpenedFromDesk) {
+                    if (data.updatedMobile) {
+                        localStorage.setItem('eseva_active_customer_mobile', data.updatedMobile);
+                        originalEditingMobile = data.updatedMobile;
+                        const titleEl = document.getElementById('activeCustomerTitle');
+                        if (titleEl) {
+                            titleEl.innerHTML = `<i class="fa-solid fa-user-check" style="color: #16a34a;"></i> வாடிக்கையாளர்: <b>+91 ${data.updatedMobile}</b>`;
+                        }
                     }
-                }
-                // Do not spam chat interface with duplicate confirmation prompts
-                if (data.citizenProfile) {
+                    // Do not spam chat interface with duplicate confirmation prompts
+                    if (data.citizenProfile) {
+                        currentCitizenData = data.citizenProfile;
+                        window.currentCitizenData = data.citizenProfile;
+                        if (data.subService !== undefined) window.lastSubService = data.subService;
+                        if (data.subServiceData !== undefined) window.lastSubServiceData = data.subServiceData;
+                        updateSidebar(data);
+                    }
+                    if (!silent && data.chatHistory && typeof renderMessages === 'function') {
+                        renderMessages(data.chatHistory, true);
+                    }
+                } else if (silent && data.citizenProfile) {
                     currentCitizenData = data.citizenProfile;
                     window.currentCitizenData = data.citizenProfile;
-                    if (data.subService !== undefined) window.lastSubService = data.subService;
-                    if (data.subServiceData !== undefined) window.lastSubServiceData = data.subServiceData;
-                    updateSidebar(data);
-                }
-                if (!silent && data.chatHistory && typeof renderMessages === 'function') {
-                    renderMessages(data.chatHistory, true);
                 }
                 fetchOperatorDrafts();
                 if (!silent) {

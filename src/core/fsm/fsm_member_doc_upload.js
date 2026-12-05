@@ -648,6 +648,20 @@ async function completeSubserviceAadhaarBack({ text, sess, uploadedDoc, extracte
             sess.subServiceData.fatherNameTam = extractedDoc.fatherNameTam || sess.subServiceData.fatherNameTam || '';
             sess.subServiceData.fatherNameEng = extractedDoc.fatherNameEng || sess.subServiceData.fatherNameEng || '';
         }
+        try {
+            const { stripAppendedGuardianName } = require('../../services/profile_helpers');
+            const gEng = [extractedDoc.fatherNameEng, extractedDoc.spouseNameEng, sess.subServiceData.fatherNameEng].filter(Boolean);
+            const gTam = [extractedDoc.fatherNameTam, extractedDoc.spouseNameTam, sess.subServiceData.fatherNameTam].filter(Boolean);
+            if (sess.subServiceData.memberNameEng && gEng.length > 0) {
+                sess.subServiceData.memberNameEng = stripAppendedGuardianName(sess.subServiceData.memberNameEng, gEng);
+            }
+            if (sess.subServiceData.memberNameTam && gTam.length > 0) {
+                sess.subServiceData.memberNameTam = stripAppendedGuardianName(sess.subServiceData.memberNameTam, gTam);
+            }
+            if (sess.subServiceData.memberName) {
+                sess.subServiceData.memberName = stripAppendedGuardianName(sess.subServiceData.memberName, [...gTam, ...gEng]);
+            }
+        } catch (_) {}
         if (extractedDoc.address || extractedDoc.doorNo || extractedDoc.pincode) {
             sess.subServiceData.address = extractedDoc.address || `${extractedDoc.doorNo || ''}, ${extractedDoc.streetTam || extractedDoc.streetEng || ''}, ${extractedDoc.pincode || ''}`.trim();
         }

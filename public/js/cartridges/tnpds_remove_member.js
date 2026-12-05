@@ -26,7 +26,7 @@
         },
         renderCustomView: async function (ctx) {
             const { data, sData, renderDocPreview } = ctx;
-            const proofPath = sData.docPath || sData.removeProofDocPath || data.documents?.removeProof || '';
+            const proofPath = sData.proofDocPath || sData.docPath || sData.removeProofDocPath || data.documents?.removeProof || '';
             renderDocPreview(proofPath, 'editRemoveMemberProofPreview', 'editRemoveMemberProofPlaceholder', 'editRemoveMemberProofPdfBadge', 'editRemoveMemberProofStatus', 'editRemoveMemberProofViewBtn', 'நீக்கல் சான்றிதழ் தேவை', 'editRemoveMemberProofDeleteBtn');
 
             const proofTitle = document.getElementById('editRemoveMemberProofTitle');

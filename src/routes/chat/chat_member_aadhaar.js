@@ -266,7 +266,8 @@ async function handleMemberAadhaar(ctx, req, res) {
                     null,
                     {
                         frontBoundingBox: sess.tempUploads.currentMemberFrontBoundingBox || null,
-                        backBoundingBox: backRawExtracted?.documentBoundingBox || null
+                        backBoundingBox: backRawExtracted?.documentBoundingBox || null,
+                        backRotation: backRawExtracted?.rotationDegrees ?? null
                     }
                 );
             } catch (_) {}
@@ -282,6 +283,18 @@ async function handleMemberAadhaar(ctx, req, res) {
         const prevNameTam = sess.tempMember.nameTam && !sess.tempMember.nameTam.startsWith('உறுப்பினர் ') ? sess.tempMember.nameTam : '';
         if (!prevNameEng && mergedExtracted.fullNameEng) sess.tempMember.nameEng = mergedExtracted.fullNameEng;
         if (!prevNameTam && mergedExtracted.fullNameTam) sess.tempMember.nameTam = mergedExtracted.fullNameTam;
+        // Strip appended Father/Husband name once Back-side guardian name is known
+        try {
+            const { stripAppendedGuardianName } = require('../../services/profile_helpers');
+            const mEngGuards = [mergedExtracted.fatherNameEng, mergedExtracted.spouseNameEng, mergedExtracted.birthFatherNameEng].filter(Boolean);
+            const mTamGuards = [mergedExtracted.fatherNameTam, mergedExtracted.spouseNameTam, mergedExtracted.birthFatherNameTam].filter(Boolean);
+            if (sess.tempMember.nameEng && mEngGuards.length > 0) {
+                sess.tempMember.nameEng = stripAppendedGuardianName(sess.tempMember.nameEng, mEngGuards);
+            }
+            if (sess.tempMember.nameTam && mTamGuards.length > 0) {
+                sess.tempMember.nameTam = stripAppendedGuardianName(sess.tempMember.nameTam, mTamGuards);
+            }
+        } catch (_) {}
         if (!sess.tempMember.dob && mergedExtracted.dob) sess.tempMember.dob = mergedExtracted.dob;
         if (!sess.tempMember.gender && mergedExtracted.gender) {
             sess.tempMember.gender = mergedExtracted.gender;

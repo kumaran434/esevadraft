@@ -185,8 +185,9 @@ async function executeCommoditiesAndGasSteps(page, citizenProfile, docPrep, opti
             await page.waitForTimeout(2500);
         }
 
-        const gasPerson = citizenProfile.gasDetails?.consumerName || citizenProfile.fullNameTam || citizenProfile.fullNameEng || 'தலைவர்';
-        onProgress(`📍 [படி 42/51] கேஸ் இணைப்பு பதிவு செய்யப்பட்ட நபர் (${gasPerson}) தேர்ந்தெடுக்கப்படுகிறார்...`);
+        // Step 42: STRICT GAS BOOK CONSUMER NAME PRIORITY (NEVER blindly pick Family Head when Gas Book is in another member's name!)
+        const gasConsumerDisplay = citizenProfile.gasDetails?.consumerName || citizenProfile.gasDetails?.consumerNameTam || citizenProfile.gasDetails?.consumerNameEng || citizenProfile.fullNameTam || citizenProfile.fullNameEng || 'தலைவர்';
+        onProgress(`📍 [படி 42/51] கேஸ் புக்கில் உள்ள நுகர்வோர் பெயர் (${gasConsumerDisplay}) தேர்ந்தெடுக்கப்படுகிறார்...`);
         const pSel = page.locator('select[formcontrolname="nameGasConnectionIsRegistered1"], select[name="applicantName1"], select[formcontrolname="applicantName1"], tr:has-text("இணைப்பு பதிவு") select').first();
         if (await pSel.count() > 0) {
             await page.waitForFunction(() => {
@@ -194,26 +195,16 @@ async function executeCommoditiesAndGasSteps(page, citizenProfile, docPrep, opti
                 return sel && sel.options.length > 1;
             }, { timeout: 15000 }).catch(() => {});
 
-            const matchedPerson = await pSel.evaluate((sel, targetNames) => {
-                const clean = (str) => (str || '').replace(/\s+/g, '').toLowerCase();
-                for (let i = 1; i < sel.options.length; i++) {
-                    const opt = clean(sel.options[i].text);
-                    for (const name of targetNames) {
-                        const t = clean(name);
-                        if (t && (opt.includes(t) || t.includes(opt))) {
-                            sel.selectedIndex = i;
-                            sel.dispatchEvent(new Event('change', { bubbles: true }));
-                            return true;
-                        }
-                    }
-                }
-                if (sel.options.length > 1) {
-                    sel.selectedIndex = 1;
+            const optionTexts = await pSel.evaluate(sel => Array.from(sel.options).map(o => (o.text || '').trim())).catch(() => []);
+            const resolvedGas = resolveGasRegisteredOptionIndex(optionTexts, citizenProfile);
+            if (resolvedGas.index >= 1 && resolvedGas.index < optionTexts.length) {
+                await pSel.evaluate((sel, idx) => {
+                    sel.selectedIndex = idx;
+                    sel.dispatchEvent(new Event('input', { bubbles: true }));
                     sel.dispatchEvent(new Event('change', { bubbles: true }));
-                    return true;
-                }
-                return false;
-            }, [citizenProfile.fullNameTam, citizenProfile.fullNameEng, citizenProfile.gasDetails?.consumerName, 'தலைவர்']).catch(() => false);
+                }, resolvedGas.index).catch(() => {});
+                onProgress(`✅ [படி 42/51] கேஸ் இணைப்பு நுகர்வோர் தேர்வு (${resolvedGas.source}): "${resolvedGas.selectedText}"`);
+            }
 
             await pSel.dispatchEvent('change').catch(() => {});
             await page.waitForTimeout(500);
@@ -274,6 +265,161 @@ async function executeCommoditiesAndGasSteps(page, citizenProfile, docPrep, opti
     return { success: true };
 }
 
+function normalizeGasPersonName(str) {
+    return String(str || '')
+        .toLowerCase()
+        .replace(/^\s*(mr\.?|mrs\.?|ms\.?|smt\.?|shri\.?|m\/s\.?|tncs\s*a\/c|a\/c)\s+/i, '')
+        .replace(/[.,_/-]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
+function gasPhoneticKey(str) {
+    return normalizeGasPersonName(str)
+        .replace(/[^a-z ]/g, '')
+        .replace(/dh|th|t|d/g, 't')
+        .replace(/bh|ph|p|b/g, 'p')
+        .replace(/kh|gh|k|g|c/g, 'k')
+        .replace(/sh|ch|s|z/g, 's')
+        .replace(/v|w/g, 'v')
+        .replace(/ee|ea|y|i/g, 'i')
+        .replace(/oo|ou|u/g, 'u')
+        .replace(/([a-z])\1+/g, '$1')
+        .replace(/[aeiou]/g, '')
+        .trim();
+}
+
+function scoreNamePair(optionText, candidateName) {
+    const optNorm = normalizeGasPersonName(optionText);
+    const candNorm = normalizeGasPersonName(candidateName);
+    if (!optNorm || !candNorm) return 0;
+
+    const optCompact = optNorm.replace(/\s+/g, '');
+    const candCompact = candNorm.replace(/\s+/g, '');
+    if (optCompact === candCompact) return 100;
+    if (optCompact.length >= 3 && candCompact.length >= 3 && (optCompact.includes(candCompact) || candCompact.includes(optCompact))) {
+        return 85;
+    }
+
+    const optTokens = optNorm.split(' ').filter(t => t.length >= 3);
+    const candTokens = candNorm.split(' ').filter(t => t.length >= 3);
+    let tokenScore = 0;
+    for (const ct of candTokens) {
+        if (optTokens.some(ot => ot === ct || ot.includes(ct) || ct.includes(ot))) {
+            tokenScore = Math.max(tokenScore, 70);
+        }
+    }
+    if (tokenScore > 0) return tokenScore;
+
+    // Phonetic skeleton match (e.g. Boopalan <-> Bupalan, Sindhu <-> Sinthu)
+    const optPhons = optTokens.map(gasPhoneticKey).filter(p => p.length >= 3);
+    const candPhons = candTokens.map(gasPhoneticKey).filter(p => p.length >= 3);
+    for (const cp of candPhons) {
+        if (optPhons.some(op => op === cp || op.startsWith(cp) || cp.startsWith(op))) {
+            return 55;
+        }
+    }
+    return 0;
+}
+
+/**
+ * Resolves the exact dropdown option index for TNPDS New Card Gas Connection Registered Person:
+ *   1. ALWAYS prioritizes the exact Consumer Name printed on the Gas Book (matching both English & Tamil
+ *      directly AND cross-resolving against citizenProfile.members so an English Gas Book name like "SUMAN"
+ *      matches a Tamil TNPDS dropdown entry like "சுமன்"!).
+ *   2. ONLY falls back to Family Head if Gas Book Consumer Name is empty or does not match any dropdown option.
+ */
+function resolveGasRegisteredOptionIndex(optionTexts = [], citizenProfile = {}) {
+    const opts = Array.isArray(optionTexts) ? optionTexts : [];
+    if (opts.length <= 1) return { index: -1, selectedText: '', source: 'NONE' };
+
+    const gas = citizenProfile?.gasDetails || {};
+    const rawGasTargets = [gas.consumerNameTam, gas.consumerName, gas.consumerNameEng]
+        .map(v => String(v || '').trim())
+        .filter(Boolean);
+
+    // Build bilingual equivalents via ensureBilingualPair & cross-match against family members list!
+    const gasTargets = new Set(rawGasTargets);
+    try {
+        const { ensureBilingualPair } = require('../../../../utils/bilingual_helper');
+        for (const t of rawGasTargets) {
+            const pair = ensureBilingualPair(t, t);
+            if (pair.eng) gasTargets.add(pair.eng);
+            if (pair.tam) gasTargets.add(pair.tam);
+        }
+    } catch (_) {}
+
+    // Cross-match Gas Book name against citizenProfile.members (and Head) so English Gas Book name maps to member's Tamil name!
+    const allFamilyRoster = [];
+    if (citizenProfile?.fullNameTam || citizenProfile?.fullNameEng) {
+        allFamilyRoster.push({ nameTam: citizenProfile.fullNameTam || '', nameEng: citizenProfile.fullNameEng || '' });
+    }
+    if (Array.isArray(citizenProfile?.members)) {
+        for (const m of citizenProfile.members) {
+            if (!m) continue;
+            allFamilyRoster.push({
+                nameTam: m.nameTam || m.fullNameTam || m.memberNameTam || '',
+                nameEng: m.nameEng || m.fullNameEng || m.memberNameEng || m.name || ''
+            });
+        }
+    }
+    if (rawGasTargets.length > 0) {
+        let bestMember = null;
+        let bestMemScore = 0;
+        for (const m of allFamilyRoster) {
+            for (const gt of gasTargets) {
+                const s = Math.max(scoreNamePair(m.nameTam, gt), scoreNamePair(m.nameEng, gt));
+                if (s > bestMemScore) {
+                    bestMemScore = s;
+                    bestMember = m;
+                }
+            }
+        }
+        if (bestMember && bestMemScore >= 55) {
+            if (bestMember.nameTam) gasTargets.add(bestMember.nameTam);
+            if (bestMember.nameEng) gasTargets.add(bestMember.nameEng);
+        }
+    }
+
+    // PASS 1: Strictly match Gas Book Consumer Name across ALL dropdown options first!
+    if (gasTargets.size > 0) {
+        let bestIdx = -1;
+        let bestScore = 0;
+        for (let i = 1; i < opts.length; i++) {
+            for (const gt of gasTargets) {
+                const s = scoreNamePair(opts[i], gt);
+                if (s > bestScore) {
+                    bestScore = s;
+                    bestIdx = i;
+                }
+            }
+        }
+        if (bestIdx >= 1 && bestScore >= 55) {
+            return { index: bestIdx, selectedText: opts[bestIdx], source: 'GAS_BOOK_CONSUMER', score: bestScore };
+        }
+    }
+
+    // PASS 2: Fallback to Family Head ONLY if Gas Book consumer name wasn't present or matched nobody
+    const headFallbacks = [citizenProfile?.fullNameTam, citizenProfile?.fullNameEng, 'தலைவர்'].filter(Boolean);
+    for (const hf of headFallbacks) {
+        let bestIdx = -1;
+        let bestScore = 0;
+        for (let i = 1; i < opts.length; i++) {
+            const s = scoreNamePair(opts[i], hf);
+            if (s > bestScore) {
+                bestScore = s;
+                bestIdx = i;
+            }
+        }
+        if (bestIdx >= 1 && bestScore >= 55) {
+            return { index: bestIdx, selectedText: opts[bestIdx], source: 'FAMILY_HEAD_FALLBACK', score: bestScore };
+        }
+    }
+
+    return { index: 1, selectedText: opts[1], source: 'DEFAULT_FIRST_OPTION', score: 0 };
+}
+
 module.exports = {
-    executeCommoditiesAndGasSteps
+    executeCommoditiesAndGasSteps,
+    resolveGasRegisteredOptionIndex
 };

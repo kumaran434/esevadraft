@@ -21,6 +21,7 @@
         { v: 'incomeTaxReturn', t: '💼 ITR / வருமான வரி சான்று (OBC REV-115)' },
         { v: 'residenceProof', t: '🏠 இருப்பிட ஆதாரம் / EB Bill (REV-102)' },
         { v: 'smartCard', t: '💳 குடும்ப ஸ்மார்ட் கார்டு (Smart Card)' },
+        { v: 'removeProof', t: '➖ உறுப்பினர் நீக்கல் சான்று (Death / Marriage Proof)' },
         { v: 'applicantEducationProof', t: '🎓 மாணவர் 12th TC (REV-104)' },
         { v: 'fatherEducationProof', t: '👨 தந்தை பள்ளி TC (REV-104)' },
         { v: 'motherEducationProof', t: '👩 தாய் பள்ளி TC (REV-104)' },
@@ -84,11 +85,16 @@
                         </div>
                         <div id="founderGalleryFolderDisplay" style="font-size: 11px; color: #cbd5e1; margin-top: 3px; font-family: monospace;"></div>
                     </div>
-                    <div style="display: flex; align-items: center; gap: 8px;">
+                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                         <button type="button" id="btnOpenGoldenFolder" style="height: 32px; padding: 0 12px; background: #0284c7; color: white; border: none; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer;">📂 Open Folder</button>
+                        <button type="button" id="btnDeleteAllGoldenGallery" style="height: 32px; padding: 0 12px; background: #dc2626; color: white; border: none; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer;">🗑️ அனைத்தையும் நீக்கு</button>
                         <button type="button" id="btnRefreshGoldenGallery" style="height: 32px; padding: 0 12px; background: #334155; color: #f8fafc; border: 1px solid #475569; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer;">🔄 Refresh</button>
                         <button type="button" id="btnCloseFounderGallery" style="height: 32px; width: 32px; background: #ef4444; color: white; border: none; border-radius: 8px; font-size: 14px; font-weight: 800; cursor: pointer;">✕</button>
                     </div>
+                </div>
+                <div style="padding: 8px 18px; background: #fffbeb; border-bottom: 1px solid #fde68a; font-size: 11.5px; color: #78350f; display: flex; flex-wrap: wrap; gap: 14px; align-items: center;">
+                    <span><b>💬 Chat-ல் அனுப்பு:</b> இப்போது Chat-ல் ஆப் கேட்கும் ஆவண இடத்தில் நேரடியாக Upload செய்யும்.</span>
+                    <span><b>⚡ Profile-ல் இணை:</b> மேலே Dropdown-ல் தேர்வு செய்த Slot-ல் தற்போதைய வாடிக்கையாளர் Profile / Edit Modal-ல் சேமிக்கும்.</span>
                 </div>
                 <div id="founderGalleryFilterBar" style="padding: 10px 18px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; display: flex; gap: 6px; flex-wrap: wrap;"></div>
                 <div id="founderGalleryGrid" style="padding: 16px 18px; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; background: #f1f5f9;"></div>
@@ -108,6 +114,26 @@
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'x-operator-uid': uid }
             }).catch(() => {});
+        };
+        document.getElementById('btnDeleteAllGoldenGallery').onclick = async () => {
+            if (!galleryItems.length) return;
+            if (!confirm(`கேலரியில் உள்ள அனைத்து ${galleryItems.length} மாதிரி ஆவணங்களையும் நிரந்தரமாக நீக்கவா?`)) return;
+            const uid = getFounderUid();
+            try {
+                const res = await fetch('/api/dev/golden-gallery/all', {
+                    method: 'DELETE',
+                    headers: { 'x-operator-uid': uid }
+                });
+                const data = await res.json();
+                if (!res.ok || !data.success) throw new Error(data.error || 'Delete all failed');
+                await checkFounderGalleryAccess();
+                renderGalleryContents();
+                if (typeof showEsevaToast === 'function') {
+                    showEsevaToast(`🗑️ ${data.deletedCount || 0} கேலரி ஆவணங்கள் நீக்கப்பட்டன!`, 'success');
+                }
+            } catch (e) {
+                alert('❌ நீக்குவதில் பிழை: ' + e.message);
+            }
         };
         return modal;
     }
@@ -171,13 +197,15 @@
                     ${optionsHtml}
                 </select>
                 <div style="display: flex; gap: 6px; margin-top: auto;">
-                    <button type="button" data-action="attach" style="flex: 1; height: 30px; background: #16a34a; color: white; border: none; border-radius: 7px; font-size: 11px; font-weight: 700; cursor: pointer;">⚡ Profile-ல் இணை</button>
-                    <button type="button" data-action="chat" style="flex: 1; height: 30px; background: #2563eb; color: white; border: none; border-radius: 7px; font-size: 11px; font-weight: 700; cursor: pointer;">💬 Chat-ல் அனுப்பு</button>
+                    <button type="button" data-action="chat" style="flex: 1; height: 30px; background: #2563eb; color: white; border: none; border-radius: 7px; font-size: 11px; font-weight: 700; cursor: pointer;" title="இப்போது Chat-ல் கேட்கும் ஆவணமாக நேரடியாக அனுப்பு">💬 Chat-ல் அனுப்பு</button>
+                    <button type="button" data-action="attach" style="flex: 1; height: 30px; background: #16a34a; color: white; border: none; border-radius: 7px; font-size: 11px; font-weight: 700; cursor: pointer;" title="மேலே தேர்வு செய்த Slot-ல் தற்போதைய வாடிக்கையாளர் Profile-ல் இணை">⚡ Profile-ல் இணை</button>
+                    <button type="button" data-action="delete" style="width: 30px; height: 30px; background: #fef2f2; color: #dc2626; border: 1.5px solid #fecaca; border-radius: 7px; font-size: 12px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;" title="இந்த ஆவணத்தை கேலரியிலிருந்து நீக்கு (Delete)">🗑️</button>
                 </div>
             `;
 
             const attachBtn = card.querySelector('button[data-action="attach"]');
             const chatBtn = card.querySelector('button[data-action="chat"]');
+            const deleteBtn = card.querySelector('button[data-action="delete"]');
 
             attachBtn.onclick = async () => {
                 const slotVal = document.getElementById(slotSelectId)?.value || item.docType || 'other';
@@ -186,9 +214,37 @@
             chatBtn.onclick = async () => {
                 await sendSampleDirectlyToChat(item, chatBtn);
             };
+            deleteBtn.onclick = async () => {
+                await deleteGallerySampleItem(item, deleteBtn);
+            };
 
             grid.appendChild(card);
         });
+    }
+
+    async function deleteGallerySampleItem(item, btnEl) {
+        if (!confirm(`"${item.title}" (${item.fileName}) ஆவணத்தை கேலரியிலிருந்து நிரந்தரமாக நீக்கவா?`)) return;
+        const uid = getFounderUid();
+        const orig = btnEl.innerHTML;
+        btnEl.disabled = true;
+        btnEl.innerHTML = '⏳';
+        try {
+            const res = await fetch(`/api/dev/golden-gallery/file?rel=${encodeURIComponent(item.relPath)}`, {
+                method: 'DELETE',
+                headers: { 'x-operator-uid': uid }
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) throw new Error(data.error || 'Delete failed');
+            galleryItems = galleryItems.filter(it => it.relPath !== item.relPath);
+            renderGalleryContents();
+            if (typeof showEsevaToast === 'function') {
+                showEsevaToast(`🗑️ ${item.fileName} நீக்கப்பட்டது!`, 'success');
+            }
+        } catch (e) {
+            alert('❌ நீக்குவதில் பிழை: ' + e.message);
+            btnEl.disabled = false;
+            btnEl.innerHTML = orig;
+        }
     }
 
     async function fetchSampleFileObject(item) {

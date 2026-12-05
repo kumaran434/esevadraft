@@ -101,6 +101,11 @@ router.post('/api/profile/update', async (req, res) => {
         }
 
         applyProfileUpdates(sess, updated);
+        try {
+            const { normalizeSubServiceBilingualNames } = require('../utils/bilingual_helper');
+            if (sess.subServiceData) normalizeSubServiceBilingualNames(sess.subServiceData);
+            if (sess.citizenProfile?.subServiceData) normalizeSubServiceBilingualNames(sess.citizenProfile.subServiceData);
+        } catch (_) {}
 
         const is10Digit = cleanNewMobile.length === 10 && ['6', '7', '8', '9'].includes(cleanNewMobile[0]);
         let activeCustKey = is10Digit ? cleanNewMobile : currentTarget;
@@ -386,6 +391,18 @@ router.post('/api/profile/update', async (req, res) => {
                 if (activeCustKey && saveKey !== activeCustKey && typeof setActiveDraftIdForMobile === 'function') {
                     setActiveDraftIdForMobile(activeCustKey, saveKey, opUid || sess.operatorUid || null);
                 }
+                const validStatuses = new Set(['DRAFT_SAVED', 'SUBMITTED', 'COMPLETED', 'WAITING_FOR_OTP_CALL']);
+                const reqStatusRaw = typeof req.body.status === 'string' ? req.body.status.trim().toUpperCase() : '';
+                if (req.body.applicationNumber !== undefined) {
+                    const cleanRefVal = String(req.body.applicationNumber || '').trim() || null;
+                    sess.applicationNumber = cleanRefVal;
+                    if (sess.citizenProfile) sess.citizenProfile.applicationNumber = cleanRefVal;
+                }
+                const resolvedStatus = validStatuses.has(reqStatusRaw)
+                    ? reqStatusRaw
+                    : (existingDraft?.status === 'COMPLETED' ? 'COMPLETED' : (sess.applicationNumber ? 'SUBMITTED' : (existingDraft?.status || 'DRAFT_SAVED')));
+                const resolvedCertReady = resolvedStatus === 'COMPLETED' || Boolean(req.body.certificateReady === true);
+
                 const savedDraftRes = await saveCitizenDraft(saveKey, {
                     draftId: saveKey,
                     mobileNumber: activeCustKey,
@@ -400,8 +417,10 @@ router.post('/api/profile/update', async (req, res) => {
                     base64Docs: base64Docs,
                     chatHistory: sess.chatHistory,
                     intakeState: sess.intakeState,
-                    step: sess.step || 'draft',
-                    status: sess.applicationNumber ? 'SUBMITTED' : 'DRAFT_SAVED'
+                    step: resolvedStatus === 'SUBMITTED' || resolvedStatus === 'COMPLETED' ? 'submitted' : (sess.step || 'draft'),
+                    status: resolvedStatus,
+                    certificateReady: resolvedCertReady,
+                    applicationNumber: sess.applicationNumber !== undefined ? sess.applicationNumber : (existingDraft?.applicationNumber || null)
                 }, { fromEditModal: Boolean(req.body.fromEditModal) });
                 if (savedDraftRes) savedViaDraftStore = true;
             } catch (e) {

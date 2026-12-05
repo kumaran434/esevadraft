@@ -408,6 +408,53 @@ async function cropDocumentToExactBoundary(inputPath, options = {}) {
     }
 }
 
+/**
+ * Normalizes any cropped ID card (Aadhaar / Smart Card / Voter ID) to guaranteed
+ * upright HORIZONTAL LANDSCAPE orientation (width > height, readable left-to-right),
+ * regardless of whether the user photographed it sideways (90°/270°) or upside-down (180°).
+ */
+async function orientCardHorizontally(inputPath, aiRotationDegrees = 0, { forceHorizontal = true } = {}) {
+    const sharp = getSharp();
+    if (!inputPath || !fs.existsSync(inputPath) || !sharp) return inputPath;
+    if (String(inputPath).toLowerCase().endsWith('.pdf')) return inputPath;
+
+    try {
+        const rawAngle = Number(aiRotationDegrees || 0);
+        let appliedAngle = Number.isFinite(rawAngle) ? (((Math.round(rawAngle / 90) * 90) % 360) + 360) % 360 : 0;
+
+        // Measure post-EXIF dimensions
+        const baseBuf = await sharp(inputPath).rotate().toBuffer();
+        const baseMeta = await sharp(baseBuf).metadata();
+        const bw = baseMeta.width || 0;
+        const bh = baseMeta.height || 0;
+
+        // Calculate effective dimensions after AI rotation
+        const effW = (appliedAngle === 90 || appliedAngle === 270) ? bh : bw;
+        const effH = (appliedAngle === 90 || appliedAngle === 270) ? bw : bh;
+
+        // Deterministic Landscape Guarantee: ID cards (Aadhaar / Smart Card) are ALWAYS wider than tall (~1.58:1).
+        // If still portrait (height > width * 1.12) after EXIF + AI angle, rotate +90° clockwise into true horizontal!
+        if (forceHorizontal && effW > 0 && effH > effW * 1.12) {
+            appliedAngle = (appliedAngle + 90) % 360;
+        }
+
+        if (appliedAngle === 0) return inputPath;
+
+        const outPath = path.join(studioDir, `oriented_${Date.now()}_${Math.random().toString(36).slice(2, 7)}.jpeg`);
+        await sharp(baseBuf)
+            .rotate(appliedAngle)
+            .flatten({ background: { r: 255, g: 255, b: 255 } })
+            .jpeg({ quality: 95 })
+            .toFile(outPath);
+
+        console.log(`🔄 [AutoOrient] Rotated card +${appliedAngle}° to upright Horizontal Landscape (${bw}x${bh}): ${path.basename(inputPath)}`);
+        return outPath;
+    } catch (e) {
+        console.warn('Auto-orient fallback notice:', e.message);
+        return inputPath;
+    }
+}
+
 async function produceDualSidedDocument(frontPath, backPath, produceCompliantDocFallback, options = {}) {
     if (!fs.existsSync(frontPath)) return null;
     if (!backPath || !fs.existsSync(backPath)) {
@@ -417,32 +464,44 @@ async function produceDualSidedDocument(frontPath, backPath, produceCompliantDoc
 
     const policy = resolveServiceDocumentPolicy(options);
     const targetMaxKb = Number(options?.maxKb || policy.maxSizeKB || 850);
-    const sideMaxW = Number(policy.dualSideWidth || (targetMaxKb >= 400 ? 1400 : 1000));
-    const sideMaxH = Number(policy.dualSideHeight || (targetMaxKb >= 400 ? 950 : 680));
+    const sideMaxW = Number(policy.dualSideWidth || (targetMaxKb >= 400 ? 1200 : 900));
+    const sideMaxH = Number(policy.dualSideHeight || (targetMaxKb >= 400 ? 800 : 600));
     const initialQuality = Number(policy.jpegQualityTarget || (targetMaxKb >= 400 ? 90 : 82));
     const retryQualities = targetMaxKb >= 400 ? [82, 72, 60, 48] : [68, 54, 42];
 
     let frontBox = options?.frontBoundingBox || options?.boundingBox || null;
     let backBox = options?.backBoundingBox || null;
+    let frontRotation = options?.frontRotation ?? options?.rotationDegrees ?? null;
+    let backRotation = options?.backRotation ?? null;
 
-    // Autonomous AI Document Boundary Auto-Resolution if not explicitly supplied
-    if (!frontBox || !backBox) {
+    // Autonomous AI Document Boundary & Orientation Auto-Resolution if not explicitly supplied
+    if (!frontBox || !backBox || frontRotation === null || backRotation === null) {
         try {
             const { inspectAndExtractDocument } = require('../../ai_document_extractor');
-            if (!frontBox && fs.existsSync(frontPath)) {
+            if ((!frontBox || frontRotation === null) && fs.existsSync(frontPath)) {
                 const exf = await inspectAndExtractDocument(frontPath).catch(() => null);
-                if (exf && exf.documentBoundingBox) frontBox = exf.documentBoundingBox;
+                if (exf) {
+                    if (!frontBox && exf.documentBoundingBox) frontBox = exf.documentBoundingBox;
+                    if (frontRotation === null && typeof exf.rotationDegrees === 'number') frontRotation = exf.rotationDegrees;
+                }
             }
-            if (!backBox && fs.existsSync(backPath)) {
+            if ((!backBox || backRotation === null) && fs.existsSync(backPath)) {
                 const exb = await inspectAndExtractDocument(backPath, { skipFaceExtraction: true }).catch(() => null);
-                if (exb && exb.documentBoundingBox) backBox = exb.documentBoundingBox;
+                if (exb) {
+                    if (!backBox && exb.documentBoundingBox) backBox = exb.documentBoundingBox;
+                    if (backRotation === null && typeof exb.rotationDegrees === 'number') backRotation = exb.rotationDegrees;
+                }
             }
         } catch (_) {}
     }
 
-    // Universal Exact Document Boundary Auto-Crop BEFORE merging Front + Back
+    // 1. Universal Exact Document Boundary Auto-Crop BEFORE rotating/merging Front + Back
     const croppedFrontPath = await cropDocumentToExactBoundary(frontPath, { boundingBox: frontBox });
     const croppedBackPath = await cropDocumentToExactBoundary(backPath, { boundingBox: backBox });
+
+    // 2. Guaranteed Upright Horizontal Landscape Orientation (0° readable left-to-right, NEVER sideways/vertical!)
+    const orientedFrontPath = await orientCardHorizontally(croppedFrontPath, frontRotation || 0, { forceHorizontal: true });
+    const orientedBackPath = await orientCardHorizontally(croppedBackPath, backRotation || 0, { forceHorizontal: true });
 
     async function generatePdfAtQuality(targetQuality) {
         const sharp = getSharp();
@@ -452,7 +511,7 @@ async function produceDualSidedDocument(frontPath, backPath, produceCompliantDoc
         const outputPdfPath = path.join(studioDir, `doc_merged_${Date.now()}_aadhaar.pdf`);
 
         try {
-            await sharp(croppedFrontPath)
+            await sharp(orientedFrontPath)
                 .rotate()
                 .resize({ width: sideMaxW, height: sideMaxH, fit: 'inside', withoutEnlargement: true })
                 .flatten({ background: { r: 255, g: 255, b: 255 } })
@@ -463,7 +522,7 @@ async function produceDualSidedDocument(frontPath, backPath, produceCompliantDoc
                 .jpeg({ quality: targetQuality, chromaSubsampling: '4:2:0' })
                 .toFile(tempFrontJpg);
 
-            await sharp(croppedBackPath)
+            await sharp(orientedBackPath)
                 .rotate()
                 .resize({ width: sideMaxW, height: sideMaxH, fit: 'inside', withoutEnlargement: true })
                 .flatten({ background: { r: 255, g: 255, b: 255 } })
@@ -474,35 +533,48 @@ async function produceDualSidedDocument(frontPath, backPath, produceCompliantDoc
                 .jpeg({ quality: targetQuality, chromaSubsampling: '4:2:0' })
                 .toFile(tempBackJpg);
 
-            // Generate high-resolution 2-in-1 composite preview JPEG alongside the PDF
+            // Generate crisp Left–Right Horizontal Side-by-Side composite preview JPEG (1600x620 pure white)
             const previewImgPath = outputPdfPath.replace(/\.pdf$/i, '_preview.jpg');
             try {
+                const canvasW = 1600;
+                const canvasH = 620;
+                const slotW = 750;
+                const slotH = 540;
+                const fPrev = await sharp(tempFrontJpg).resize({ width: slotW, height: slotH, fit: 'inside', withoutEnlargement: true }).toBuffer({ resolveWithObject: true });
+                const bPrev = await sharp(tempBackJpg).resize({ width: slotW, height: slotH, fit: 'inside', withoutEnlargement: true }).toBuffer({ resolveWithObject: true });
+                const fLeft = Math.round(30 + (slotW - fPrev.info.width) / 2);
+                const fTop = Math.round((canvasH - fPrev.info.height) / 2);
+                const bLeft = Math.round(820 + (slotW - bPrev.info.width) / 2);
+                const bTop = Math.round((canvasH - bPrev.info.height) / 2);
+
                 await sharp({
                     create: {
-                        width: 1000,
-                        height: 1400,
+                        width: canvasW,
+                        height: canvasH,
                         channels: 3,
                         background: { r: 255, g: 255, b: 255 }
                     }
                 })
                 .composite([
-                    { input: tempFrontJpg, top: 20, left: 0 },
-                    { input: tempBackJpg, top: 720, left: 0 }
+                    { input: fPrev.data, top: fTop, left: fLeft },
+                    { input: bPrev.data, top: bTop, left: bLeft }
                 ])
-                .jpeg({ quality: 80 })
+                .jpeg({ quality: 84 })
                 .toFile(previewImgPath);
             } catch (prevErr) {
                 console.warn('Dual-side preview generation warning:', prevErr.message);
             }
 
+            // Generate Official Horizontal Left–Right Side-by-Side 2-in-1 PDF (Landscape A4: 841.89 x 595.28 pt)
+            // Left Half = Front Side (x=36..411) | Center Divider (x=421) | Right Half = Back Side (x=431..806)
             const resultPath = await new Promise((resolve) => {
-                const doc = new PDFDocument({ size: 'A4', margin: 36 });
+                const doc = new PDFDocument({ size: 'A4', layout: 'landscape', margin: 36 });
                 const writeStream = fs.createWriteStream(outputPdfPath);
 
                 doc.pipe(writeStream);
-                doc.image(tempFrontJpg, 50, 45, { fit: [495, 340], align: 'center', valign: 'center' });
-                doc.moveTo(50, 400).lineTo(545, 400).dash(4, { space: 4 }).strokeColor('#cbd5e1').stroke();
-                doc.image(tempBackJpg, 50, 420, { fit: [495, 340], align: 'center', valign: 'center' });
+                doc.image(tempFrontJpg, 36, 90, { fit: [375, 415], align: 'center', valign: 'center' });
+                doc.moveTo(421, 90).lineTo(421, 505).dash(4, { space: 4 }).strokeColor('#cbd5e1').stroke();
+                doc.image(tempBackJpg, 431, 90, { fit: [375, 415], align: 'center', valign: 'center' });
                 doc.end();
 
                 writeStream.on('finish', () => {
@@ -546,7 +618,7 @@ async function produceDualSidedDocument(frontPath, backPath, produceCompliantDoc
                     break;
                 }
             }
-            console.log(`✨ AI Merged 2-in-1 Government PDF Generated [${policy.serviceId || policy.portal} <= ${targetMaxKb} KB]: ${finalPdf} (${fileSizeKB ? fileSizeKB.toFixed(1) : '?'} KB)`);
+            console.log(`✨ AI Merged Left-Right Horizontal 2-in-1 PDF Generated [${policy.serviceId || policy.portal} <= ${targetMaxKb} KB]: ${finalPdf} (${fileSizeKB ? fileSizeKB.toFixed(1) : '?'} KB)`);
             return finalPdf;
         }
         return frontPath;
@@ -554,6 +626,8 @@ async function produceDualSidedDocument(frontPath, backPath, produceCompliantDoc
         console.error('Dual-side merger fallback error:', e.message);
         return frontPath;
     } finally {
+        try { if (orientedFrontPath && orientedFrontPath !== croppedFrontPath && orientedFrontPath !== frontPath && fs.existsSync(orientedFrontPath)) fs.unlinkSync(orientedFrontPath); } catch (_) {}
+        try { if (orientedBackPath && orientedBackPath !== croppedBackPath && orientedBackPath !== backPath && fs.existsSync(orientedBackPath)) fs.unlinkSync(orientedBackPath); } catch (_) {}
         try { if (croppedFrontPath && croppedFrontPath !== frontPath && fs.existsSync(croppedFrontPath)) fs.unlinkSync(croppedFrontPath); } catch (_) {}
         try { if (croppedBackPath && croppedBackPath !== backPath && fs.existsSync(croppedBackPath)) fs.unlinkSync(croppedBackPath); } catch (_) {}
     }
@@ -579,22 +653,33 @@ async function generatePreviewFromPdf(pdfPath) {
             }
         }
         if (jpegs.length >= 2) {
-            const img1 = await sharp(jpegs[0]).resize({ width: 1000, height: 680, fit: 'inside' }).jpeg().toBuffer();
-            const img2 = await sharp(jpegs[1]).resize({ width: 1000, height: 680, fit: 'inside' }).jpeg().toBuffer();
+            const canvasW = 1600;
+            const canvasH = 620;
+            const slotW = 750;
+            const slotH = 540;
+            const ensureHorizBuf = async (jpgBuf) => {
+                const m = await sharp(jpgBuf).metadata();
+                const base = (m.height && m.width && m.height > m.width * 1.12)
+                    ? sharp(jpgBuf).rotate(90)
+                    : sharp(jpgBuf);
+                return base.resize({ width: slotW, height: slotH, fit: 'inside', withoutEnlargement: true }).jpeg().toBuffer({ resolveWithObject: true });
+            };
+            const img1 = await ensureHorizBuf(jpegs[0]);
+            const img2 = await ensureHorizBuf(jpegs[1]);
             await sharp({
-                create: { width: 1000, height: 1400, channels: 3, background: { r: 255, g: 255, b: 255 } }
+                create: { width: canvasW, height: canvasH, channels: 3, background: { r: 255, g: 255, b: 255 } }
             })
             .composite([
-                { input: img1, top: 20, left: 0 },
-                { input: img2, top: 720, left: 0 }
+                { input: img1.data, top: Math.round((canvasH - img1.info.height) / 2), left: Math.round(30 + (slotW - img1.info.width) / 2) },
+                { input: img2.data, top: Math.round((canvasH - img2.info.height) / 2), left: Math.round(820 + (slotW - img2.info.width) / 2) }
             ])
-            .jpeg({ quality: 80 })
+            .jpeg({ quality: 84 })
             .toFile(targetPreview);
             if (fs.existsSync(targetPreview)) return targetPreview;
         } else if (jpegs.length === 1) {
             await sharp(jpegs[0])
-                .resize({ width: 1000, height: 1400, fit: 'inside' })
-                .jpeg({ quality: 80 })
+                .resize({ width: 1200, height: 1400, fit: 'inside' })
+                .jpeg({ quality: 82 })
                 .toFile(targetPreview);
             if (fs.existsSync(targetPreview)) return targetPreview;
         }
@@ -608,6 +693,7 @@ module.exports = {
     getSafeStudioDir,
     compressHeavyPdf,
     cropDocumentToExactBoundary,
+    orientCardHorizontally,
     produceDualSidedDocument,
     generatePreviewFromPdf
 };

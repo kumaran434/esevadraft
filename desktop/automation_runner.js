@@ -753,6 +753,11 @@ async function executeLiveDesktopAutomation(draftData, mainWindow, getActiveModu
     };
 
     const onProgress = (msg) => {
+        if (!activeAutomationAborted && mainWindow && !mainWindow.isDestroyed() &&
+            !/பிரவுசர் மூடப்பட்டதால் ஆட்டோமேஷன்|Target page, context or browser has been closed|Target closed|Browser has been closed/i.test(String(msg || ''))) {
+            // Emit live IPC event FIRST (0ms UI latency before synchronous disk log writes)
+            try { mainWindow.webContents.send('automation-step-update', msg); } catch (_) {}
+        }
         writeLogEntry(msg);
         if (activeAutomationAborted) return;
 
@@ -812,9 +817,6 @@ async function executeLiveDesktopAutomation(draftData, mainWindow, getActiveModu
             return;
         }
 
-        if (mainWindow && !mainWindow.isDestroyed()) {
-            mainWindow.webContents.send('automation-step-update', msg);
-        }
         try {
             const storageService = resolveStorageService();
             if (storageService && customerMobile && !activeAutomationAborted) {
@@ -1176,9 +1178,10 @@ async function executeLiveDesktopAutomation(draftData, mainWindow, getActiveModu
         writeLogEntry
     }).then(res => {
         clearRunningSessionState();
-        writeLogEntry(`[முடிவு நிலை] ஆட்டோமேஷன் நிறைவுற்றது: Success=${res?.success}`);
-        const didSucceed = Boolean(res && (res.success === true || isPreSubmitReached(res)));
-        if (didSucceed) runAlreadyCompleted = true;
+        const isPortalBlocked = Boolean(res && (res.isSingleMemberCard || res.isBlockedBySingleMemberHead || res.portalBlocked || res.ruleBlocked));
+        writeLogEntry(`[முடிவு நிலை] ஆட்டோமேஷன் நிறைவுற்றது: Success=${res?.success}${isPortalBlocked ? ' [PORTAL_BLOCKED]' : ''}`);
+        const didSucceed = Boolean(res && !isPortalBlocked && (res.success === true || isPreSubmitReached(res)));
+        if (didSucceed || isPortalBlocked) runAlreadyCompleted = true;
         if (didSucceed) {
             runCtx.reachedPreSubmit = true;
             runCtx.midRunTelemetrySent = true;
@@ -1199,10 +1202,15 @@ async function executeLiveDesktopAutomation(draftData, mainWindow, getActiveModu
                 applicationNumber: res?.applicationNumber || res?.appRefNo || '',
                 note: res?.message || 'Automation completed cleanly'
             });
+        } else if (isPortalBlocked) {
+            runCtx.midRunTelemetrySent = true;
+            try { if (runCtx.stuckWatchdogTimer) { clearInterval(runCtx.stuckWatchdogTimer); runCtx.stuckWatchdogTimer = null; } } catch (_) {}
+            clearActiveRunFlight();
+            if (activeRunContext && activeRunContext.runId === runCtx.runId) activeRunContext = null;
         }
 
         const isAbandoned = Boolean(res?.stopped || res?.browserClosed);
-        const midMeta = didSucceed
+        const midMeta = (didSucceed || isPortalBlocked)
             ? { promptFaultReason: false, runId: runCtx.runId, serviceName: runCtx.serviceName, lastStep: runCtx.lastProgressMsg }
             : finalizeMidRunTelemetryIfNeeded(runCtx, {
                 step: res?.step || runCtx.lastProgressMsg,
@@ -1212,6 +1220,7 @@ async function executeLiveDesktopAutomation(draftData, mainWindow, getActiveModu
         if (mainWindow && !mainWindow.isDestroyed()) {
             mainWindow.webContents.send('automation-finished', {
                 ...(res || {}),
+                ...(isPortalBlocked ? { portalBlocked: true } : {}),
                 ...(midMeta || {})
             });
         }

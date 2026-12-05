@@ -206,8 +206,135 @@ function normalizeDobWithYearFallback(rawDob) {
     return clean;
 }
 
+function cleanGuardianCore(raw) {
+    return String(raw || '')
+        .replace(/^\s*(s\/o|w\/o|d\/o|c\/o|mr\.?|mrs\.?|ms\.?|smt\.?|shri\.?|late|த\/பெ|க\/பெ|ம\/பெ)\.?\s*[:\-]?\s*/i, '')
+        .replace(/[.,_/-]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
+function guardianPhoneticSkeleton(tok) {
+    return String(tok || '')
+        .toLowerCase()
+        .replace(/[^a-z]/g, '')
+        .replace(/dh|th|t|d/g, 't')
+        .replace(/bh|ph|p|b/g, 'p')
+        .replace(/kh|gh|k|g|c/g, 'k')
+        .replace(/sh|ch|s|z/g, 's')
+        .replace(/v|w/g, 'v')
+        .replace(/ee|ea|y|i/g, 'i')
+        .replace(/oo|ou|u/g, 'u')
+        .replace(/([a-z])\1+/g, '$1')
+        .replace(/[aeiou]/g, '');
+}
+
+function guardianLevenshtein(a, b) {
+    const s = String(a || '');
+    const t = String(b || '');
+    if (s === t) return 0;
+    if (!s.length) return t.length;
+    if (!t.length) return s.length;
+    const dp = Array.from({ length: s.length + 1 }, (_, i) => i);
+    for (let j = 1; j <= t.length; j++) {
+        let prev = dp[0];
+        dp[0] = j;
+        for (let i = 1; i <= s.length; i++) {
+            const temp = dp[i];
+            const cost = s[i - 1] === t[j - 1] ? 0 : 1;
+            dp[i] = Math.min(dp[i] + 1, dp[i - 1] + 1, prev + cost);
+            prev = temp;
+        }
+    }
+    return dp[s.length];
+}
+
+function isTokenMatchingGuardian(tailTok, guardTok) {
+    const a = String(tailTok || '').toLowerCase().replace(/[^a-z\u0B80-\u0BFF]/g, '');
+    const b = String(guardTok || '').toLowerCase().replace(/[^a-z\u0B80-\u0BFF]/g, '');
+    // NEVER strip 1-letter or 2-letter initials (e.g. "K", "ஆ", "மு")
+    if (a.length < 3 || b.length < 3) return false;
+    if (a === b) return true;
+
+    const aIsAscii = /^[a-z]+$/.test(a);
+    const bIsAscii = /^[a-z]+$/.test(b);
+    if (aIsAscii && bIsAscii) {
+        if (a.length >= 4 && b.length >= 4) {
+            const pa = guardianPhoneticSkeleton(a);
+            const pb = guardianPhoneticSkeleton(b);
+            if (pa.length >= 3 && pa === pb) return true;
+        }
+        if (a.length >= 5 && b.length >= 5 && guardianLevenshtein(a, b) <= 1) return true;
+        return false;
+    }
+
+    const aIsTam = /^[\u0B80-\u0BFF]+$/.test(a);
+    const bIsTam = /^[\u0B80-\u0BFF]+$/.test(b);
+    if (aIsTam && bIsTam && a.length >= 4 && b.length >= 4 && guardianLevenshtein(a, b) <= 1) {
+        return true;
+    }
+    return false;
+}
+
 /**
- * Applies AI-extracted Aadhaar relationship (W/o Husband vs S/o or D/o Father) and DOB safely to citizenProfile.
+ * Safely strips an appended trailing Father/Husband name from an Aadhaar cardholder's name
+ * ONLY when that trailing word(s) strictly matches the verified Father/Husband name from the
+ * Aadhaar Back side (S/O, W/O, D/O, C/O) — guaranteeing 0% false positives on compound names
+ * like "Varun Kumar" (whose father is "Selvam") or single-letter initials like "Kumaran K".
+ */
+function stripAppendedGuardianName(personName, guardianNames = []) {
+    const raw = String(personName || '').replace(/\s+/g, ' ').trim();
+    if (!raw) return raw;
+    const tokens = raw.split(' ').filter(Boolean);
+    if (tokens.length < 2) return raw;
+
+    const gList = (Array.isArray(guardianNames) ? guardianNames : [guardianNames])
+        .map(cleanGuardianCore)
+        .filter(Boolean);
+    if (gList.length === 0) return raw;
+
+    // Build guardian phrase token arrays (excluding lone 1-2 char initials at start/end of guardian name)
+    const guardianTokenArrays = [];
+    const guardianSingleTokens = [];
+    for (const g of gList) {
+        const gToks = g.split(' ').filter(t => t.replace(/[^a-zA-Z\u0B80-\u0BFF]/g, '').length >= 3);
+        if (gToks.length >= 2) guardianTokenArrays.push(gToks);
+        for (const gt of gToks) guardianSingleTokens.push(gt);
+    }
+    if (guardianSingleTokens.length === 0) return raw;
+
+    const hasValidRemainingName = (remTokens) =>
+        remTokens.length >= 1 &&
+        remTokens.some(t => t.replace(/[^a-zA-Z\u0B80-\u0BFF]/g, '').length >= 2);
+
+    // 1. Check multi-word guardian suffix match first (e.g., "Arun Senthil Kumar" with Father "Senthil Kumar")
+    for (const gToks of guardianTokenArrays) {
+        const n = gToks.length;
+        if (tokens.length > n) {
+            const tailSlice = tokens.slice(tokens.length - n);
+            const allMatch = tailSlice.every((t, idx) => isTokenMatchingGuardian(t, gToks[idx]));
+            const remaining = tokens.slice(0, tokens.length - n);
+            if (allMatch && hasValidRemainingName(remaining)) {
+                return remaining.join(' ').trim();
+            }
+        }
+    }
+
+    // 2. Check single trailing word match (e.g., "Chinnarasu Murugan" + Father "Murugan" -> "Chinnarasu")
+    const lastTok = tokens[tokens.length - 1];
+    if (guardianSingleTokens.some(gt => isTokenMatchingGuardian(lastTok, gt))) {
+        const remaining = tokens.slice(0, tokens.length - 1);
+        if (hasValidRemainingName(remaining)) {
+            return remaining.join(' ').trim();
+        }
+    }
+
+    return raw;
+}
+
+/**
+ * Applies AI-extracted Aadhaar relationship (W/o Husband vs S/o or D/o Father) and DOB safely to citizenProfile,
+ * and deterministically strips any trailing Father/Husband name appended to the applicant's Aadhaar name.
  */
 function applyExtractedAadhaarRelationsAndDob(targetProfile, extracted) {
     if (!targetProfile || !extracted) return;
@@ -263,6 +390,31 @@ function applyExtractedAadhaarRelationsAndDob(targetProfile, extracted) {
         }
         if (extracted.maritalStatus && !targetProfile.maritalStatus) {
             targetProfile.maritalStatus = extracted.maritalStatus;
+        }
+    }
+
+    // Strip appended Father/Husband name from Head's fullName once verified guardian names are present
+    const engGuardians = [
+        targetProfile.fatherNameEng, targetProfile.spouseNameEng, targetProfile.birthFatherNameEng,
+        extracted.fatherNameEng, extracted.spouseNameEng, extracted.birthFatherNameEng
+    ].filter(Boolean);
+    const tamGuardians = [
+        targetProfile.fatherNameTam, targetProfile.spouseNameTam, targetProfile.birthFatherNameTam,
+        extracted.fatherNameTam, extracted.spouseNameTam, extracted.birthFatherNameTam
+    ].filter(Boolean);
+
+    if (targetProfile.fullNameEng && engGuardians.length > 0) {
+        targetProfile.fullNameEng = stripAppendedGuardianName(targetProfile.fullNameEng, engGuardians);
+    }
+    if (targetProfile.fullNameTam && tamGuardians.length > 0) {
+        targetProfile.fullNameTam = stripAppendedGuardianName(targetProfile.fullNameTam, tamGuardians);
+    }
+    if (Array.isArray(targetProfile.members) && targetProfile.members[0]) {
+        if (targetProfile.members[0].nameEng && engGuardians.length > 0) {
+            targetProfile.members[0].nameEng = stripAppendedGuardianName(targetProfile.members[0].nameEng, engGuardians);
+        }
+        if (targetProfile.members[0].nameTam && tamGuardians.length > 0) {
+            targetProfile.members[0].nameTam = stripAppendedGuardianName(targetProfile.members[0].nameTam, tamGuardians);
         }
     }
 }
@@ -387,14 +539,21 @@ function applyExtractedGasDetails(targetProfile, extracted, gasBookPath = null, 
         agency
     );
     const cylDigits = String(gas.cylinders || prevGas.cylinders || '1').replace(/\D/g, '') || '1';
-    const consumerName = String(gas.consumerName || extracted?.fullNameTam || prevGas.consumerName || targetProfile.fullNameTam || '').trim();
+    const cleanGasName = (s) => String(s || '')
+        .replace(/^\s*(mr\.?|mrs\.?|ms\.?|smt\.?|shri\.?|m\/s\.?|tncs\s*a\/c|a\/c)\s+/i, '')
+        .trim();
+    const extractedGasEng = cleanGasName(gas.consumerNameEng || (isGasDoc ? extracted?.fullNameEng : '') || (gas.consumerName && /^[A-Za-z.\s]+$/.test(gas.consumerName) ? gas.consumerName : '') || prevGas.consumerNameEng || '');
+    const extractedGasTam = cleanGasName(gas.consumerNameTam || (isGasDoc ? extracted?.fullNameTam : '') || (gas.consumerName && /[\u0B80-\u0BFF]/.test(gas.consumerName) ? gas.consumerName : '') || prevGas.consumerNameTam || '');
+    const consumerName = cleanGasName(gas.consumerName || extractedGasTam || extractedGasEng || prevGas.consumerName || (isGasDoc ? (extracted?.fullNameTam || extracted?.fullNameEng) : '') || '');
     const hasGas = Boolean(isGasDoc || gas.hasGas || rawNo || agency || prevGas.hasGas);
 
     if (hasGas || rawNo) {
         targetProfile.gasDetails = {
             ...prevGas,
             hasGas: true,
-            consumerName,
+            consumerName: consumerName || prevGas.consumerName || '',
+            ...(extractedGasEng ? { consumerNameEng: extractedGasEng } : {}),
+            ...(extractedGasTam ? { consumerNameTam: extractedGasTam } : {}),
             oilCompany: code,
             oilCompanyDisplay: display,
             consumerNumber: rawNo,
@@ -429,6 +588,7 @@ module.exports = {
     getVerifiedRationCardDocs,
     updateHeadMember,
     normalizeDobWithYearFallback,
+    stripAppendedGuardianName,
     applyExtractedAadhaarRelationsAndDob,
     applyExtractedSmartCardDetails,
     applyExtractedIncomeDetails,

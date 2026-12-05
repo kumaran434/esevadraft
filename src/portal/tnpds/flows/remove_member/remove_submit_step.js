@@ -27,7 +27,8 @@ async function executeRemoveMemberSubmitStep({
         docType
     } = formData;
 
-    const isLiveProductionPublish = !isMock && options.enableFinalSubmit === true;
+    const isDryRunTest = Boolean(isMock || options.isDryRun === true);
+    const isLiveProductionPublish = !isDryRunTest;
 
     // Step 9: Compulsory Pre-Submit Human Gate (Operator Approval Station)
     onProgress('🛑 **[படி 9/10] கட்டாய இறுதிச் சமர்ப்பிப்பு முன்-நிறுத்தம் (Compulsory Pre-Submit Human Gate)**');
@@ -46,7 +47,7 @@ async function executeRemoveMemberSubmitStep({
         onProgress(`📸 [முன்-சமர்ப்பிப்பு காட்சிப் பதிவு] முழுத்திரை ஸ்கிரீன்ஷாட் சேமிக்கப்பட்டது.`);
     } catch (_) {}
 
-    if (!isLiveProductionPublish) {
+    if (isDryRunTest) {
         onProgress('🛑 [பாதுகாப்பு பூட்டு - Dry-Run Guard] மாதிரி விவர சோதனை (Test Mode) என்பதால், இறுதிச் சமர்ப்பிப்பு பொத்தான் அழுத்தப்படாமல் பாதுகாப்பாக நிறுத்தப்பட்டது!');
         onProgress('🔒 உங்கள் குடும்ப அட்டையில் எந்தவித மாற்றமும் செய்யப்படவில்லை. அனைத்து விவரங்களும் பூர்த்தி செய்யப்பட்டு உங்கள் கண்முன்னே Chrome உலாவியில் நிறுத்தப்பட்டுள்ளது.');
         await showBrowserHud('[பாதுகாப்பு நிறுத்தம்]', 'மாதிரி விவரங்கள் - இறுதிச் சமர்ப்பிப்பு தவிர்க்கப்பட்டது (கார்டு 100% பாதுகாப்பானது)', 'success');

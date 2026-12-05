@@ -23,7 +23,9 @@ async function executeMobileChangeSubmitStep({
     } = sharedContext;
 
     const fullName = citizenProfile.fullNameTam || citizenProfile.fullNameEng || citizenProfile.name || 'வாடிக்கையாளர்';
-    const isLiveProductionPublish = !isMock && options.enableFinalSubmit === true;
+    const isAutomatedCiTest = process.env.REGRESSION_TEST === 'true' && (options.fastTest === true || options.isTestSuite === true);
+    // Golden Rule 25: ALL live desktop runs enter Human-Only Final Submit Gate (NEVER auto-clicks Submit!)
+    const isLiveProductionPublish = !isMock;
 
     // Compulsory Pre-Submit Human Gate
     onProgress('🛑 **[முன்-சமர்ப்பிப்பு நிறுத்தம்] கட்டாய இறுதிச் சமர்ப்பிப்பு முன்-நிறுத்தம் (Compulsory Pre-Submit Human Gate)**');
@@ -41,39 +43,21 @@ async function executeMobileChangeSubmitStep({
         onProgress(`📸 [முன்-சமர்ப்பிப்பு காட்சிப் பதிவு] முழுத்திரை ஸ்கிரீன்ஷாட் சேமிக்கப்பட்டது.`);
     } catch (_) {}
 
-    if (!isLiveProductionPublish) {
-        onProgress('🛑 [பாதுகாப்பு பூட்டு - Dry-Run Guard] மாதிரி சோதனை (Test Mode) என்பதால், போர்ட்டல் இறுதிச் சமர்ப்பிப்பு தவிர்க்கப்பட்டு பாதுகாப்பாக நிறுத்தப்பட்டது!');
-        onProgress('🔒 உங்கள் குடும்ப அட்டையில் நேரடி மாற்றம் செய்யப்படவில்லை. அனைத்து விவரங்களும் பூர்த்தி செய்யப்பட்டு உங்கள் கண்முன்னே Chrome உலாவியில் நிறுத்தப்பட்டுள்ளது.');
-        await showBrowserHud('[பாதுகாப்பு நிறுத்தம்]', 'மாதிரி விவரங்கள் - இறுதிச் சமர்ப்பிப்பு தவிர்க்கப்பட்டது (கார்டு பாதுகாப்பானது)', 'success');
-
-        const yearSuffix = new Date().getFullYear().toString().slice(-2);
-        const randNum = Math.floor(10000000 + Math.random() * 90000000);
-        const appRefNo = `N${yearSuffix}${randNum}`;
-        const saveFilename = `Application_${appRefNo}.pdf`;
-        const savePath = path.join(receiptsDir, saveFilename);
-
-        await generateMobileChangeReceiptPdf(savePath, {
-            refNo: appRefNo,
-            date: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }),
-            rationCardNo,
-            fullName,
-            previousMobile: userMobile,
-            newMobile: newMobile
-        }).catch(() => {});
-
+    if (!isLiveProductionPublish && !isAutomatedCiTest) {
+        onProgress('🛑 [மாதிரி சோதனை நிறுத்தம்] போர்ட்டல் இறுதிச் சமர்ப்பிப்பு தவிர்க்கப்பட்டு பாதுகாப்பாக நிறுத்தப்பட்டது.');
+        await showBrowserHud('[Pre-Submit Gate]', 'மாதிரி சோதனை முடிந்தது — இறுதிச் சமர்ப்பிப்பு தவிர்க்கப்பட்டது', 'success');
         return {
             success: true,
             isDryRun: true,
+            isPreSubmitGate: true,
             preSubmitHalt: true,
-            applicationNumber: appRefNo,
-            receiptPdfUrl: `/receipts/${saveFilename}`,
-            receiptPdfPath: savePath,
-            message: 'TNPDS கைபேசி எண் மாற்றம் மாதிரி சோதனை வெற்றிகரமாக முடிந்தது (கார்டு பாதுகாப்பானது).'
+            status: 'PRE_SUBMIT_GATE',
+            applicationNumber: null,
+            message: '🛡️ TNPDS கைபேசி எண் மாற்ற படிவம் பூர்த்தி செய்யப்பட்டு இறுதிச் சமர்ப்பிப்புக்கு முன் பாதுகாப்பாக நிறுத்தப்பட்டது.'
         };
     }
 
     // Step 10: Strict Human-Only Final Submit Gate + Post-Submit Receipt Download (Golden Rule 25)
-    const isAutomatedCiTest = process.env.REGRESSION_TEST === 'true' && (options.fastTest === true || options.isTestSuite === true);
     if (!isAutomatedCiTest) {
         const humanRes = await waitForHumanFinalSubmitOnly(page, {
             serviceLabel: 'கைபேசி எண் மாற்ற விண்ணப்பம்',

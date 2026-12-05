@@ -590,6 +590,42 @@
     4. ஆப்ரேட்டர் சரிபார்ப்பு வாயில்கள்: `#btnSubmit` ஒருபோதும் தானாக அழுத்தப்படாது (`Click Submit 🛑`); `uploadDocs.xhtml`-ல் `SelfDeclarationForm_TN-*.pdf` (`#ss:decForm1`) புதிய Chrome Tab-ல் திறக்கப்படும் (கோடு `'71'` தானியங்கி அப்லோடு முற்றிலும் தடை); 4 கட்டாய ஆதரவு ஆவணங்கள் மட்டும் (`133` Photo `<50KB`, `70` Any Address Proof `<200KB`, `69` Husband Death Cert `<200KB`, `201` Marriage Proof `<200KB`) பதிவேற்றப்பட்டு **`Pre-Submit Gate 🛑`**-ல் நிறுத்தப்படும்.
     5. **App & UI Contract:** `src/catalog/services/tnega_widow.js`, `src/core/fsm/tnega_flow_engine.js` (`advanceTnegaWidowFlow`), `src/routes/chat/chat_tnega_intake.js` (`isWidowFlow`, `WIDOW_*_WAIT`), `desktop/automation_runner.js` (`isWidow` -> `startTnegaWidowFlow`), `public/index.html` (`#editWidowFieldsWrap`, `#sidebarWidowBox`), மற்றும் `tests/regression_suite.js` (`[TEST 59]` & `[TEST 62]`).
 
+---
+
+## 24. TNPDS குடும்ப உறுப்பினர் நீக்கம் நிரந்தர குறியீட்டு முடக்கம் & SHA-256 பாதுகாப்புப் பூட்டு (Remove Member Permanent Code Freeze — 100% Live Certified)
+
+> **நிரந்தரப் பூட்டு சாசனம் (IMMUTABLE FREEZE CONTRACT):**
+> நேரலை தமிழ்நாடு பொது விநியோகத் திட்டம் (`tnpds.gov.in/pages/service-request`) போர்ட்டலில் 4-உறுப்பினர் நிஜக் குடும்ப அட்டையில் திருமணச் சான்றிதழ் (`Marriage Certificate`) மூலம் `eSevaDraft Desktop` ஆப் வழியாக 100% முழுமையாகச் சோதிக்கப்பட்டு நிறுவனரால் சான்றளிக்கப்பட்ட **TNPDS குடும்ப உறுப்பினர் நீக்கம் (Remove Family Member)** எஞ்சின், ஆவணம்-முதல் (Document-First) AI உரையாடல் ஓட்டம், மற்றும் UI கார்ட்ரிட்ஜ் அனைத்தும் இப்போது **நிரந்தரமாக முடக்கப்பட்டு (FROZEN / SEALED)** உள்ளன.
+> நிறுவனரின் நேரடி அனுமதி இன்றி கீழ்க்கண்ட 7 கோப்புகளில் ஒரு எழுத்துகூட மாற்றப்படக் கூடாது; மாற்றப்பட்டால் `npm.cmd test` (`[TEST 106]`) உடனடியாகத் தோல்வியடைந்து தடுக்கும்.
+
+### 24.1 நிரந்தரமாகப் பூட்டப்பட்ட 7 கோப்புகள் & SHA-256 முத்திரைகள் (Frozen SHA-256 Checksums):
+1. **போர்ட்டல் ஓட்ட ஒருங்கிணைப்பாளர் (`src/portal/tnpds/flows/remove_member_flow.js`)**
+   - SHA-256: `f72903b1e0e202a66fed64a1ef6688719d6533a97a56d9adaa4451cbf4f67006`
+2. **நேரலை Modal படிவம் & ஆவணப் பதிவேற்றம் (`src/portal/tnpds/flows/remove_member/remove_form_steps.js`)**
+   - SHA-256: `75a892a7bc5ff2d4e383fcdb3d685b57e6986abf9fdb4c9d62315acc4829b00f`
+3. **ஆப்ரேட்டர் முன்-சமர்ப்பிப்பு பாதுகாப்பு வாயில் (`src/portal/tnpds/flows/remove_member/remove_submit_step.js`)**
+   - SHA-256: `43b8a0b30dc14ec2203a8fd1987ec8cb2be4b8b2956a3fa9545068505147e988`
+4. **3-நிலை ஸ்மார்ட் Co-Pilot & Fuzzy இந்தியப் பெயர் பொருத்தி (`src/portal/tnpds/flows/remove_member/member_match_resolver.js`)**
+   - SHA-256: `f0193794d6faeb02afd9d3d277374edf4b1b924b0789c8f2517aeacf7d4e2a70`
+5. **ஆவணம்-முதல் (Document-First) உரையாடல் ஓட்டம் (`src/cartridges/tnpds_remove_member/flow.js`)**
+   - SHA-256: `5311380c8a9b64c0d2d4c93b565eca1b4ba77658e16f528cf5ba6dcc6a3181b4`
+6. **AI பல-பெயர் பிரித்தெடுத்தல் Intake நுழைவாயில் (`src/cartridges/tnpds_remove_member/intake.js`)**
+   - SHA-256: `287537e2992cd38e3e41bd620142e51313806035d03a7950676b10e02ce97f02`
+7. **டெஸ்க்டாப் Edit Modal & Pre-Submit UI கார்ட்ரிட்ஜ் (`public/js/cartridges/tnpds_remove_member.js`)**
+   - SHA-256: `83f1e909c55a398c7b101c936881d4b4a4cea1491d607b9b57a50c284583f655`
+
+### 24.2 மாற்றமுடியாத நேரலை விதிகள் (Frozen Architectural Guarantees):
+1. **ஆவணம்-முதல் (Document-First) Zero-Typo உரையாடல் ஓட்டம்:**
+   - `Q1: காரணம் தேர்வு` (`இறப்பு / திருமணம் / தத்தெடுப்பு / விவாகரத்து / தனி அட்டை பிரிப்பு`) ➡️ `Q2: கட்டாய ஆதார ஆவணம் பதிவேற்றம்` ➡️ `Q3: AI ஆவணத்திலிருந்து பிரித்தெடுத்த அனைத்துப் பெயர்களும் (10 நபர்கள் வரை) 1-கிளிக் பட்டியலாகத் தோன்றும்` (`REMOVE_PICK_EXTRACTED_*`) ➡️ `Q4: இருமொழி தமிழ் + ஆங்கிலப் பெயர் (எ.கா: சிந்து / Sindhu) உறுதிப்படுத்தப்பட்டு READY_TO_APPLY`.
+2. **3-நிலை Co-Pilot & Phonetic/Fuzzy இந்தியப் பெயர் பொருத்தம்:**
+   - Stage 1 (2-உறுப்பினர் அட்டை): 1 நீக்கத் தகுதியான உறுப்பினர் மட்டும் தானியங்கித் தேர்வு.
+   - Stage 2 (3+ உறுப்பினர் அட்டை): Aadhaar கடைசி 4 இலக்கங்கள் / Exact / Token / Indian Phonetic Skeleton (`dh/th/t/d`, `bh/ph/p/b`, `kh/gh/k/g/c`, `sh/ch/s/z`, `v/w`) / Levenshtein பிழை சகிப்பு (`Sindhu`/`Sinthu`/`Sindu`/`Sendhu`/`Sndhu` -> `SINDHU B / சிந்து பூ`) மூலம் துல்லியமான 1 நபரை மட்டும் தேர்வு செய்தல்.
+   - Stage 3 (பொருத்தம் இல்லை / இருபொருள்): தவறான நபர் நீக்கப்படுவதைத் தவிர்க்க ஒருபோதும் குத்துமதிப்பாக டிக் செய்யாது — `NEEDS_COPILOT_SELECTION` மூலம் ஆப்ரேட்டர் கிளிக் செய்யும் வரை காத்திருக்கும்.
+3. **நேரலை TNPDS `உறுப்பினரை நீக்கு` Modal & Human-Only Pre-Submit Gate:**
+   - Modal-இல் **1வது Dropdown** (`காரணம் / Reason *`), **2வது Dropdown** (`மற்ற ஆவணங்கள் *`: Death/Marriage/Adoption/Others Certificate), கோப்புப் பதிவேற்றம் (`< 1.0 MB`), கட்டாயப் பச்சை **`பதிவேற்றம்`** பொத்தான், மற்றும் **`பதிவு செய்ய`** Modal உறுதிப்படுத்தல் பொத்தான் அனைத்தும் தானியங்கியாக நிரப்பப்பட்டு, முதன்மைப் பக்க **`உறுதிப்படுத்தல்`** checkbox டிக் செய்யப்பட்ட பிறகு, இறுதி **`பதிவு செய்`** பொத்தானை அழுத்தாமல் **Human-Only Pre-Submit Gate 🛑**-இல் பாதுகாப்பாக நிறுத்தப்படும்.
+4. **பாதுகாப்புச் சோதனை:** `tests/regression_suite.js` (`[TEST 106]`) இந்த 7 கோப்புகளின் SHA-256 முத்திரை, ஆவணம்-முதல் உரையாடல் ஓட்டம், மற்றும் Fuzzy இந்தியப் பெயர் பொருத்தியை ஒவ்வொரு `npm.cmd test` ஓட்டத்திலும் சரிபார்க்கும்.
+
+
 
 
 

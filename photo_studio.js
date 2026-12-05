@@ -12,10 +12,12 @@ const {
     getSafeStudioDir,
     compressHeavyPdf,
     cropDocumentToExactBoundary,
+    orientCardHorizontally,
     produceDualSidedDocument: coreProduceDualSided,
     generatePreviewFromPdf
 } = require('./src/services/document_pdf_generator');
 const { resolveServiceDocumentPolicy } = require('./src/services/govt_document_policy');
+const { replacePortraitBackgroundWithWhite } = require('./src/services/passport_bg_cleaner');
 
 const studioDir = getSafeStudioDir();
 
@@ -119,19 +121,38 @@ async function produceCompliantPassportPhoto(inputPath, options = {}) {
 
         const resizeStrategy = hasFaceCrop ? 'center' : (sharp.strategy ? sharp.strategy.attention : 'attention');
 
-        await pipeline
+        // 4. Resize to exact portrait canvas & apply Universal Pure-White Studio Background Cleaner
+        let studioRgbBuf = await pipeline
             .flatten({ background: { r: 255, g: 255, b: 255 } })
             .resize(baseW, baseH, {
                 fit: 'cover',
                 position: resizeStrategy
             })
+            .removeAlpha()
+            .raw()
+            .toBuffer();
+
+        let bgCleaned = false;
+        let bgRatio = 0;
+        if (options.keepOriginalBackground !== true) {
+            try {
+                const bgRes = replacePortraitBackgroundWithWhite(studioRgbBuf, baseW, baseH, { hasFaceCrop });
+                if (bgRes && bgRes.bgApplied && Buffer.isBuffer(bgRes.buffer)) {
+                    studioRgbBuf = bgRes.buffer;
+                    bgCleaned = true;
+                    bgRatio = bgRes.bgRatio;
+                }
+            } catch (_) {}
+        }
+
+        await sharp(studioRgbBuf, { raw: { width: baseW, height: baseH, channels: 3 } })
             .modulate({
-                brightness: 1.04,
-                saturation: 1.05
+                brightness: 1.03,
+                saturation: 1.04
             })
             .sharpen({
-                sigma: 1.2,
-                m1: 1.5,
+                sigma: 1.15,
+                m1: 1.4,
                 m2: 0.5
             })
             .jpeg({
@@ -141,7 +162,7 @@ async function produceCompliantPassportPhoto(inputPath, options = {}) {
             .toFile(outputPath);
 
         let fileSizeBytes = fs.statSync(outputPath).size;
-        // Service-Wise Step-Down Ladder (ONLY steps down if output exceeds this specific service's limit!)
+        // Service-Wise Step-Down Ladder (preserves Pure-White cleaned studio buffer!)
         const photoSteps = targetMaxKb >= 100
             ? [
                 { w: baseW, h: baseH, q: 84 },
@@ -158,25 +179,15 @@ async function produceCompliantPassportPhoto(inputPath, options = {}) {
 
         for (const ps of photoSteps) {
             if (fileSizeBytes <= targetMaxBytes) break;
-            let rePipeline = sharp(inputPath).rotate();
-            if (hasFaceCrop && extractW > 40 && extractH > 40 && (extractW < imgW || extractH < imgH)) {
-                rePipeline = rePipeline.extract({
-                    left: extractLeft,
-                    top: extractTop,
-                    width: extractW,
-                    height: extractH
-                });
-            }
-            await rePipeline
-                .flatten({ background: { r: 255, g: 255, b: 255 } })
-                .resize(ps.w, ps.h, { fit: 'cover', position: resizeStrategy })
+            await sharp(studioRgbBuf, { raw: { width: baseW, height: baseH, channels: 3 } })
+                .resize(ps.w, ps.h, { fit: 'cover', position: 'center' })
                 .jpeg({ quality: ps.q, chromaSubsampling: '4:2:0' })
                 .toFile(outputPath);
             fileSizeBytes = fs.statSync(outputPath).size;
         }
 
         const fileSizeKB = (fileSizeBytes / 1024).toFixed(1);
-        console.log(`✨ AI Passport Studio Photo [${policy.serviceId || policy.portal} <= ${targetMaxKb} KB]: ${outputPath} (${fileSizeKB} KB, ${baseW}x${baseH}, faceCropped: ${hasFaceCrop})`);
+        console.log(`✨ AI Passport Studio Photo [${policy.serviceId || policy.portal} <= ${targetMaxKb} KB]: ${outputPath} (${fileSizeKB} KB, ${baseW}x${baseH}, faceCropped: ${hasFaceCrop}, whiteBg: ${bgCleaned} [${Math.round(bgRatio * 100)}%])`);
         return outputPath;
     } catch (e) {
         console.error('Photo Studio notice:', e.message);
@@ -217,9 +228,13 @@ async function produceCompliantDocument(inputPath, options = {}, legacyMaxKb = n
     if (!sharp) return inputPath;
     const outputJpg = path.join(studioDir, `doc_${Date.now()}_${path.basename(inputPath, path.extname(inputPath))}.jpeg`);
     let croppedPath = inputPath;
+    let orientedPath = inputPath;
 
     try {
         croppedPath = await cropDocumentToExactBoundary(inputPath, normalizedOpts);
+        orientedPath = (normalizedOpts.rotationDegrees || normalizedOpts.forceHorizontalCard)
+            ? await orientCardHorizontally(croppedPath, normalizedOpts.rotationDegrees || 0, { forceHorizontal: Boolean(normalizedOpts.forceHorizontalCard) })
+            : croppedPath;
         const isHighResProfile = maxKb >= 400;
         const passSpecs = isHighResProfile
             ? [
@@ -241,7 +256,7 @@ async function produceCompliantDocument(inputPath, options = {}, legacyMaxKb = n
 
         let fileSizeBytes = 0;
         for (const spec of passSpecs) {
-            await sharp(croppedPath)
+            await sharp(orientedPath)
                 .rotate()
                 .resize({ width: spec.w, height: spec.h, fit: 'inside', withoutEnlargement: true })
                 .flatten({ background: { r: 255, g: 255, b: 255 } })
@@ -261,6 +276,7 @@ async function produceCompliantDocument(inputPath, options = {}, legacyMaxKb = n
         console.error('Doc optimizer error:', e.message);
         return inputPath;
     } finally {
+        try { if (orientedPath && orientedPath !== croppedPath && orientedPath !== inputPath && fs.existsSync(orientedPath)) fs.unlinkSync(orientedPath); } catch (_) {}
         try { if (croppedPath && croppedPath !== inputPath && fs.existsSync(croppedPath)) fs.unlinkSync(croppedPath); } catch (_) {}
     }
 }
@@ -329,6 +345,7 @@ module.exports = {
     produceCompliantDocument,
     produceDualSidedDocument,
     cropDocumentToExactBoundary,
+    orientCardHorizontally,
     compressHeavyPdf,
     extractFacePassportFromDocument,
     generatePreviewFromPdf

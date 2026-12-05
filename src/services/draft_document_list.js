@@ -303,7 +303,33 @@ function extractDraftDocumentsList(sessOrMob, draftArg, cleanMobArg, subServiceF
             titleEng: 'Member Removal Proof',
             downloadUrl: `/api/drafts/${encodeURIComponent(cleanMob)}/doc/removeProof?download=1`,
             previewUrl: `/api/drafts/${encodeURIComponent(cleanMob)}/doc/removeProof`,
-            icon: 'fa-file-shield'
+            icon: 'fa-file-shield',
+            isPdf: isPhysicalPdf(dMap.removeProof, b64Map.removeProofBase64)
+        });
+    }
+    const isChangeHeadSub = activeSubService === 'CHANGE_HEAD' || String(prof.intakeState || sess?.intakeState || '').startsWith('RATION_CHANGE_HEAD');
+    const newHeadPhotoPath = dMap.newHeadPhoto || (isChangeHeadSub ? (sSub?.newHeadPhotoPath || sSub?.headPhoto || dMap.profilePhoto || prof.headPhotoPath) : '');
+    if (isChangeHeadSub && fileOrDataExists(newHeadPhotoPath, b64Map.newHeadPhotoBase64 || b64Map.profilePhotoBase64, storageUrls.newHeadPhoto || storageUrls.profilePhoto)) {
+        docs.push({
+            type: 'newHeadPhoto',
+            title: 'புதிய குடும்பத் தலைவர் புகைப்படம்',
+            titleEng: 'New Family Head Photo',
+            downloadUrl: `/api/drafts/${encodeURIComponent(cleanMob)}/doc/newHeadPhoto?download=1`,
+            previewUrl: `/api/drafts/${encodeURIComponent(cleanMob)}/doc/newHeadPhoto`,
+            icon: 'fa-user-tie',
+            isPdf: isPhysicalPdf(newHeadPhotoPath, b64Map.newHeadPhotoBase64 || b64Map.profilePhotoBase64)
+        });
+    }
+    const changeHeadProofPath = dMap.changeHeadProof || dMap.headChangeProof || (isChangeHeadSub ? (sSub?.proofDocPath || sSub?.supportingDoc || sSub?.docPath) : '');
+    if (fileOrDataExists(changeHeadProofPath, b64Map.changeHeadProofBase64 || b64Map.headChangeProofBase64, storageUrls.changeHeadProof || storageUrls.headChangeProof)) {
+        docs.push({
+            type: 'changeHeadProof',
+            title: 'தலைவர் மாற்ற சான்றிதழ் / ஆவணம்',
+            titleEng: 'Family Head Change Proof',
+            downloadUrl: `/api/drafts/${encodeURIComponent(cleanMob)}/doc/changeHeadProof?download=1`,
+            previewUrl: `/api/drafts/${encodeURIComponent(cleanMob)}/doc/changeHeadProof`,
+            icon: 'fa-file-shield',
+            isPdf: isPhysicalPdf(changeHeadProofPath, b64Map.changeHeadProofBase64 || b64Map.headChangeProofBase64)
         });
     }
     const isNewAddrDuplicate = Boolean(
@@ -355,10 +381,10 @@ function extractDraftDocumentsList(sessOrMob, draftArg, cleanMobArg, subServiceF
     };
 
     const internalKeysToSkip = new Set([
-        'profilePhoto', 'headPhoto', 'headPhotoPath', 'headAadhaar', 'headAadhaarDocPath', 'headAadhaarFront', 'headAadhaarBack',
+        'profilePhoto', 'headPhoto', 'headPhotoPath', 'newHeadPhoto', 'headAadhaar', 'headAadhaarDocPath', 'headAadhaarFront', 'headAadhaarBack',
         'smartCard', 'rationCard', 'smartCardDocPath', 'rationCardDocPath', 'gasBook', 'residenceProof', 'communityProof',
         'subServiceMemberDoc', 'memberAadhaarFront', 'memberAadhaarBack', 'memberAadhaar', 'memberAadhaars', 'birthCertificate',
-        'surrenderProof', 'removeProof', 'newAddressProof', 'applicationPdf'
+        'surrenderProof', 'removeProof', 'changeHeadProof', 'headChangeProof', 'newAddressProof', 'applicationPdf'
     ]);
 
     const allowedTnpdsSubDocs = new Set(

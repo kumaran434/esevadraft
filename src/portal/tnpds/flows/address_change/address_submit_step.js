@@ -32,7 +32,9 @@ async function executeAddressSubmitStep({
         proofType
     } = formData;
 
-    const isLiveProductionPublish = !isMock && options.enableFinalSubmit === true;
+    // Golden Rule 25: ALL live desktop runs enter Human-Only Final Submit Gate (NEVER auto-clicks Submit!)
+    // After operator clicks Submit on TNPDS, automation captures Ref No & downloads official PDF automatically.
+    const isLiveProductionPublish = !isMock;
     if (!isLiveProductionPublish) {
         onProgress('🛑 [பாதுகாப்பு பூட்டு - Dry-Run Guard] இது மாதிரி விவர சோதனை (Test Mode) என்பதால், இறுதிச் சமர்ப்பிப்பு (Final Submit) பொத்தான் அழுத்தப்படாமல் பாதுகாப்பாக நிறுத்தப்பட்டது!');
         onProgress('🔒 உங்கள் அசல் குடும்ப அட்டையில் எந்தவித மாற்றமும் செய்யப்படவில்லை. அனைத்து விவரங்களும் பூர்த்தி செய்யப்பட்டு உங்கள் கண்முன்னே Chrome திரையில் நிறுத்தப்பட்டுள்ளது.');

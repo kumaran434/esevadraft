@@ -4,15 +4,19 @@ const { inspectAndExtractDocument } = require('../../ai_document_extractor');
 
 const persistSessions = (...a) => storageService.persistSessions(...a);
 
-async function runTnpdsSubserviceTurn({ ctx, req, res, handleFlowFn, onUploadedFn, afterFlowFn }) {
+async function runTnpdsSubserviceTurn({ ctx, req, res, handleFlowFn, onUploadedFn, afterFlowFn, customExtractFn }) {
     const { text, uploadedFile, sess } = ctx;
     let extractedDoc = null;
     if (uploadedFile) {
         try {
-            extractedDoc = await inspectAndExtractDocument(uploadedFile.path, {
-                skipFaceExtraction: true,
-                subService: sess.subService || 'SUBSERVICE'
-            });
+            if (typeof customExtractFn === 'function') {
+                extractedDoc = await customExtractFn(sess, uploadedFile);
+            } else {
+                extractedDoc = await inspectAndExtractDocument(uploadedFile.path, {
+                    skipFaceExtraction: true,
+                    subService: sess.subService || 'SUBSERVICE'
+                });
+            }
         } catch (ocrErr) {
             console.warn(`⚠️ [Subservice AI OCR] Extraction error:`, ocrErr.message);
         }

@@ -20,7 +20,13 @@ const {
     getActiveDraftIdForMobile,
     clearActiveDraftId,
     markDraftDeleted,
+    markCloudDeleteConfirmed,
+    clearDraftDeleted,
+    getPendingCloudDeletes,
     isDraftStaleDueToDelete,
+    isCloudDocDeleted,
+    ensureCloudClientsInitialized,
+    onCloudClientsReady,
     deleteStoragePrefix,
     downloadDocFromStorage,
     base64ToFile,
@@ -35,6 +41,73 @@ const _latestSaveSeq = new Map();
 const _lastCloudHash = new Map();
 const _lastCloudListSyncAt = new Map();
 const _loggedRestores = new Set();
+let _flushPendingInFlight = false;
+
+async function deleteFirestoreRecordsForKeys(firestore, targetKeys, options = {}) {
+    if (!firestore || !Array.isArray(targetKeys) || targetKeys.length === 0) return false;
+    const col = firestore.collection(COLLECTION_NAME);
+    let allSucceeded = true;
+    for (const k of targetKeys) {
+        if (!k) continue;
+        try {
+            await col.doc(String(k)).delete();
+        } catch (_) {
+            allSucceeded = false;
+        }
+        // Also purge any doc whose Firestore doc.id differs from its stored draftId field
+        try {
+            const byDraftId = await col.where('draftId', '==', String(k)).get();
+            for (const doc of byDraftId.docs) {
+                try { await doc.ref.delete(); } catch (_) { allSucceeded = false; }
+            }
+        } catch (_) {
+            // Query may fail offline; keep tombstone unconfirmed for automatic retry
+            allSucceeded = false;
+        }
+    }
+    if (options.wipeAllSiblings) {
+        try {
+            const snap = await col.where('mobileNumber', 'in', targetKeys.slice(0, 10)).get();
+            for (const doc of snap.docs) {
+                try { await doc.ref.delete(); } catch (_) { allSucceeded = false; }
+            }
+        } catch (_) {
+            allSucceeded = false;
+        }
+    }
+    return allSucceeded;
+}
+
+async function flushPendingCloudDeletes() {
+    if (_flushPendingInFlight) return;
+    const pending = getPendingCloudDeletes();
+    if (!pending || pending.length === 0) return;
+    ensureCloudClientsInitialized();
+    const firestore = getFirestoreInstance();
+    if (!isFirestoreAvailable() || !firestore) return;
+    _flushPendingInFlight = true;
+    try {
+        for (const item of pending) {
+            const k = item.key;
+            if (!k) continue;
+            const ok = await deleteFirestoreRecordsForKeys(firestore, [k], { wipeAllSiblings: Boolean(item.wipeAllSiblings) });
+            if (isStorageAvailable() && !item.preserveUploads) {
+                await deleteStoragePrefix(`drafts/${k}/`).catch(() => {});
+            }
+            if (ok) {
+                markCloudDeleteConfirmed([k]);
+            }
+        }
+    } catch (_) {
+        // Silent retry on next sync / reconnect
+    } finally {
+        _flushPendingInFlight = false;
+    }
+}
+
+onCloudClientsReady(() => {
+    flushPendingCloudDeletes().catch(() => {});
+});
 
 const SYNTHETIC_TEST_MOBILES = new Set([
     '9790170099', '9840011223', '9111223344', '9333222111', '9444332211',
@@ -363,14 +436,23 @@ async function saveApp(keyOrMobile, draftData = {}, options = {}) {
         tempUploads: draftData.tempUploads || existing?.tempUploads || null,
         step: draftData.step || existing?.step || 'draft',
         status: draftData.status || existing?.status || 'DRAFT_SAVED',
-        applicationNumber: draftData.applicationNumber || existing?.applicationNumber || null,
-        applicationPdfUrl: draftData.applicationPdfUrl || existing?.applicationPdfUrl || null,
+        certificateReady: draftData.certificateReady !== undefined
+            ? Boolean(draftData.certificateReady)
+            : (draftData.status ? draftData.status === 'COMPLETED' : Boolean(existing?.certificateReady || existing?.status === 'COMPLETED')),
+        applicationNumber: draftData.applicationNumber !== undefined ? (draftData.applicationNumber || null) : (existing?.applicationNumber || null),
+        applicationPdfUrl: draftData.applicationPdfUrl !== undefined ? (draftData.applicationPdfUrl || null) : (existing?.applicationPdfUrl || null),
+        certificateUrl: draftData.certificateUrl !== undefined ? (draftData.certificateUrl || null) : (existing?.certificateUrl || null),
         storageUrls: mergedStorageUrls,
         base64Docs: mergedBase64Docs,
         lastUpdated: new Date().toISOString()
     };
 
     if (isDraftStaleDueToDelete(storageKey, saveStartedAt) || _latestSaveSeq.get(storageKey) !== mySaveSeq) return null;
+
+    // A deliberate brand-new save started strictly AFTER an earlier delete clears any legacy plain-key tombstone
+    if (!isSpecificDraftId(storageKey)) {
+        clearDraftDeleted([storageKey]);
+    }
 
     try { fs.writeFileSync(activeFile, JSON.stringify(payload, null, 2), 'utf8'); } catch (e) { console.warn('Local app_store write error:', e.message); }
     if (options && options.localOnly === true) return payload;
@@ -447,8 +529,8 @@ async function getApp(keyOrMobile, operatorUid = null) {
         console.log(`📁 Restored draft from local disk for +91 ${resolvedId}`);
     }
 
-    // Cloud Firestore fallback ONLY when missing locally
-    if (!data) {
+    // Cloud Firestore fallback ONLY when missing locally (and NEVER if tombstoned locally!)
+    if (!data && !isCloudDocDeleted([rawKey])) {
         const firestore = getFirestoreInstance();
         if (isFirestoreAvailable() && firestore) {
             try {
@@ -457,7 +539,10 @@ async function getApp(keyOrMobile, operatorUid = null) {
                     const docData = doc.data();
                     const docOp = docData.operatorUid ? String(docData.operatorUid).trim() : null;
                     if (!targetOp || (docOp && docOp === targetOp)) {
-                        if (!docData.isDeleted && docData.status !== 'TRASHED' && !isDraftStaleDueToDelete(rawKey, docData.lastUpdated)) {
+                        const candidateKeys = [rawKey, doc.id, docData.draftId].filter(Boolean);
+                        if (isCloudDocDeleted(candidateKeys, docData.lastUpdated) || isDraftStaleDueToDelete(rawKey, docData.lastUpdated)) {
+                            doc.ref.delete().then(() => markCloudDeleteConfirmed(candidateKeys)).catch(() => {});
+                        } else if (!docData.isDeleted && docData.status !== 'TRASHED') {
                             data = docData;
                             if (!fs.existsSync(directFile)) {
                                 try { fs.writeFileSync(directFile, JSON.stringify(data, null, 2), 'utf8'); } catch (_) {}
@@ -518,7 +603,8 @@ async function getApp(keyOrMobile, operatorUid = null) {
         ['residenceProof', 'residenceProofBase64', 'residenceProofName'],
         ['smartCard', 'smartCardBase64', 'smartCardName'],
         ['memberAadhaar', 'memberAadhaarBase64', 'memberAadhaarName'],
-        ['communityProof', 'communityProofBase64', 'communityProofName']
+        ['communityProof', 'communityProofBase64', 'communityProofName'],
+        ['finalApplicationPdf', 'finalApplicationPdfBase64', 'finalApplicationPdfName']
     ];
     for (const [dt, bk, nk] of docSpecs) {
         const p = await ensureDocFile(dt, bk, nk);
@@ -536,6 +622,11 @@ async function getApp(keyOrMobile, operatorUid = null) {
         if (restoredDocs.headAadhaar) data.citizenProfile.headAadhaarDocPath = restoredDocs.headAadhaar;
         syncFatherOrHusband(data.citizenProfile);
     }
+    try {
+        const { normalizeSubServiceBilingualNames } = require('../utils/bilingual_helper');
+        if (data.subServiceData) normalizeSubServiceBilingualNames(data.subServiceData);
+        if (data.citizenProfile?.subServiceData) normalizeSubServiceBilingualNames(data.citizenProfile.subServiceData);
+    } catch (_) {}
     return data;
 }
 
@@ -627,11 +718,23 @@ function toCardSummary(draftId, d) {
         district: prof.district || '—',
         taluk: prof.taluk || '—',
         status: d.status || 'DRAFT_SAVED',
+        certificateReady: Boolean(d.certificateReady || d.status === 'COMPLETED'),
         intakeState: d.intakeState || null,
         hasIncompleteWork: computeHasIncompleteWork(d),
         isDeleted: Boolean(d.isDeleted || d.status === 'TRASHED'),
         trashedAt: d.trashedAt || null,
         applicationNumber: d.applicationNumber || null,
+        applicationPdfUrl: d.applicationPdfUrl || prof.applicationPdfUrl || null,
+        certificateUrl: d.certificateUrl || prof.certificateUrl || null,
+        hasFinalPdf: Boolean(
+            d.documents?.finalApplicationPdf ||
+            prof.documents?.finalApplicationPdf ||
+            d.storageUrls?.finalApplicationPdf ||
+            d.applicationPdfUrl ||
+            prof.applicationPdfUrl ||
+            d.certificateUrl ||
+            prof.certificateUrl
+        ),
         canNumber: prof.canNumber || d.canNumber || null,
         headAadhaar: prof.headAadhaar || d.headAadhaar || null,
         lastUpdated: d.lastUpdated
@@ -668,6 +771,8 @@ async function listApps(operatorUid = null) {
     if (isFirestoreAvailable() && firestore) {
         const syncCloudList = async () => {
             try {
+                // Quietly finish any pending offline/delayed cloud deletes in background
+                setImmediate(() => { flushPendingCloudDeletes().catch(() => {}); });
                 const col = firestore.collection(COLLECTION_NAME);
                 const queryRef = normTarget ? col.where('operatorUid', '==', normTarget) : col;
                 const snap = isDesktopLocal
@@ -680,11 +785,17 @@ async function listApps(operatorUid = null) {
                     const docOp = normalizeOperatorUid(d.operatorUid);
                     if (normTarget && (!docOp || docOp !== normTarget)) return;
                     const draftId = String(d.draftId || doc.id || d.mobileNumber).trim();
-                    if (isDraftStaleDueToDelete(draftId, syncStartedAt)) return;
+                    const candidateKeys = Array.from(new Set([doc.id, d.draftId, draftId].filter(Boolean)));
+                    // Zero-Resurrection Tombstone Gate: NEVER resurrect a locally deleted draft!
+                    // If a stale zombie doc is still in Firestore, quietly exterminate it on sight.
+                    if (isCloudDocDeleted(candidateKeys, d.lastUpdated) || isDraftStaleDueToDelete(draftId, syncStartedAt)) {
+                        doc.ref.delete().then(() => markCloudDeleteConfirmed(candidateKeys)).catch(() => {});
+                        return;
+                    }
                     const displayMob = extractMobileFromDraftKey(d.mobileNumber || d.citizenProfile?.mobileNumber || draftId);
                     if (!d.isDeleted && d.status !== 'TRASHED') {
                         const localTarget = path.join(activeDraftsDir, `${draftId}.json`);
-                        if (!fs.existsSync(localTarget) && !isDraftStaleDueToDelete(draftId, syncStartedAt)) {
+                        if (!fs.existsSync(localTarget) && !isCloudDocDeleted(candidateKeys, d.lastUpdated) && !isDraftStaleDueToDelete(draftId, syncStartedAt)) {
                             try { fs.writeFileSync(localTarget, JSON.stringify({ ...d, draftId, mobileNumber: displayMob }, null, 2), 'utf8'); } catch (_) {}
                         }
                     }
@@ -753,8 +864,13 @@ async function deleteApp(keyOrMobile, options = {}) {
     const cleanMob = extractMobileFromDraftKey(rawKey);
     const keysToClean = isSingle ? [rawKey] : Array.from(new Set([cleanMob, rawKey, `+91${cleanMob}`, `+91 ${cleanMob}`, `91${cleanMob}`].filter(Boolean)));
 
-    // Only fence the exact key being deleted unless explicit wipeAllSiblings is requested (NEVER fence sibling draftIds!)
-    markDraftDeleted(wipeAllSiblings ? keysToClean : [rawKey]);
+    // Record persistent local tombstone FIRST (global memory + disk) BEFORE deleting files or touching cloud.
+    // Even if user refreshes 50ms later, closes the app, or is offline, Firestore can NEVER resurrect this draft!
+    const targetDeleteKeys = wipeAllSiblings ? keysToClean : [rawKey];
+    markDraftDeleted(targetDeleteKeys, {
+        wipeAllSiblings,
+        preserveUploads: Boolean(options?.preserveUploads)
+    });
     clearActiveDraftId(rawKey);
 
     try {
@@ -769,18 +885,12 @@ async function deleteApp(keyOrMobile, options = {}) {
     } catch (_) {}
 
     const runCloudDeleteCleanup = async () => {
+        // Guarantee Firestore client is initialized even if user deletes within the first 2.5s of Desktop boot!
+        ensureCloudClientsInitialized();
         const firestore = getFirestoreInstance();
+        let cloudOk = false;
         if (isFirestoreAvailable() && firestore) {
-            const col = firestore.collection(COLLECTION_NAME);
-            for (const k of (wipeAllSiblings ? keysToClean : [rawKey])) {
-                try { await col.doc(k).delete(); } catch (_) {}
-            }
-            if (wipeAllSiblings) {
-                try {
-                    const snap = await col.where('mobileNumber', 'in', keysToClean.slice(0, 10)).get();
-                    for (const doc of snap.docs) await doc.ref.delete().catch(() => {});
-                } catch (_) {}
-            }
+            cloudOk = await deleteFirestoreRecordsForKeys(firestore, targetDeleteKeys, { wipeAllSiblings });
         }
 
         if (isStorageAvailable() && !options?.preserveUploads) {
@@ -789,6 +899,12 @@ async function deleteApp(keyOrMobile, options = {}) {
                 await deleteStoragePrefix(`drafts/${cleanMob}/`).catch(() => {});
                 await deleteStoragePrefix(`citizens/${cleanMob}/`).catch(() => {});
             }
+        }
+
+        // Only mark tombstone as confirmed once Firestore actually acknowledged deletion.
+        // If offline or timed out, cloudDeleted stays false and auto-retries silently on reconnect/next sync.
+        if (cloudOk) {
+            markCloudDeleteConfirmed(targetDeleteKeys);
         }
     };
 
@@ -842,7 +958,7 @@ async function deleteApp(keyOrMobile, options = {}) {
             if (!fp || siblingProtectedFiles.has(fp) || !fs.existsSync(fp)) continue;
             const low = fp.toLowerCase();
             const base = path.basename(fp).toLowerCase();
-            if (base.startsWith('test_') || base.includes('sample') || low.includes('golden_samples')) continue;
+            if (base.startsWith('test_') || base.includes('sample') || low.includes('golden_samples') || low.includes(`${path.sep}public${path.sep}`)) continue;
             try { fs.unlinkSync(fp); } catch (_) {}
         }
     }
@@ -925,5 +1041,6 @@ module.exports = {
     deleteCitizenDraft: deleteApp,
     migrateCustomerUploads,
     buildMasterCloudPayload,
-    isInternalTempDocKey
+    isInternalTempDocKey,
+    extractServiceLabel
 };

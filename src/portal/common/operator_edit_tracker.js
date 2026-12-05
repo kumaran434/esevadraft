@@ -161,6 +161,10 @@ function wrapChromiumWithEditTracker(rawChromium, onEditCallback) {
                             }
                             const val = Reflect.get(bTarget, bProp);
                             return typeof val === 'function' ? val.bind(bTarget) : val;
+                        },
+                        set(bTarget, bProp, bVal) {
+                            try { bTarget[bProp] = bVal; } catch (_) {}
+                            return true;
                         }
                     });
                 };

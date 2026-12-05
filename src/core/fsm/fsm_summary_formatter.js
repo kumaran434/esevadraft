@@ -47,11 +47,16 @@ function renderSubserviceReadySummary(sess) {
     } else if (subService === 'REMOVE_MEMBER') {
         svcNameTam = 'குடும்ப உறுப்பினர் நீக்கம்';
         const reason = sess.subServiceData?.reason || 'இறப்பு / திருமணம்';
-        const name = sess.subServiceData?.memberNameTam ? (sess.subServiceData?.memberNameEng ? `${sess.subServiceData.memberNameTam} (${sess.subServiceData.memberNameEng})` : sess.subServiceData.memberNameTam) : (sess.subServiceData?.memberName || 'கார்டில் உள்ள உறுப்பினர்');
+        const name = sess.subServiceData?.memberNameTam
+            ? (sess.subServiceData?.memberNameEng && sess.subServiceData.memberNameEng !== sess.subServiceData.memberNameTam
+                ? `${sess.subServiceData.memberNameTam} (${sess.subServiceData.memberNameEng})`
+                : sess.subServiceData.memberNameTam)
+            : (sess.subServiceData?.memberName || 'கார்டில் உள்ள உறுப்பினர்');
         const docName = sess.subServiceData?.docType || 'சான்றிதழ் ஆவணம்';
+        const hasProof = Boolean(sess.subServiceData?.proofDocPath || sess.subServiceData?.docPath || sess.subServiceData?.removeProofDocPath || sess.citizenProfile?.documents?.removeProof);
         detailsList = `• 👤 **நீக்கப்படும் நபர்:** ${name}\n` +
                       `• 📋 **காரணம்:** ${reason}\n` +
-                      `• 📄 **இணைக்கப்பட்ட சான்று:** ${docName} சரிபார்க்கப்பட்டது ✅\n`;
+                      `• 📄 **ஆதார ஆவணம்:** ${docName} ${hasProof ? 'சரிபார்க்கப்பட்டது ✅' : '(Edit Modal-ல் இணைக்கலாம்) ⚠️'}\n`;
     } else if (subService === 'CHANGE_HEAD') {
         svcNameTam = 'குடும்பத் தலைவர் மாற்றம்';
         const reason = sess.subServiceData?.reason || 'குடும்ப விருப்பம்';

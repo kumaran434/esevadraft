@@ -12,24 +12,92 @@
             if (headerStopBtn) headerStopBtn.style.display = 'none';
         }
 
-        function markLiveStepperFinished(stepperCard, isSuccess = true) {
+        function markLiveStepperFinished(stepperCard, isSuccess = true, customHeading = '', customSub = '') {
             if (!stepperCard) return;
             stepperCard.dataset.finished = 'true';
             const pulseRing = stepperCard.querySelector('.live-stepper-pulse-ring');
             if (pulseRing) {
                 pulseRing.innerHTML = isSuccess
                     ? '<i class="fa-solid fa-circle-check" style="color:#16a34a;font-size:16px;"></i>'
-                    : '<i class="fa-solid fa-circle-stop" style="color:#dc2626;font-size:16px;"></i>';
+                    : '<i class="fa-solid fa-triangle-exclamation" style="color:#dc2626;font-size:16px;"></i>';
             }
             const heading = stepperCard.querySelector('.live-stepper-heading');
             if (heading) {
-                heading.innerText = isSuccess
+                heading.innerText = customHeading || (isSuccess
                     ? 'அரசு போர்ட்டல் செயல்முறை நிறைவுற்றது ✓'
-                    : 'அரசு போர்ட்டல் இயக்கம் நிறுத்தப்பட்டது';
+                    : '⚠️ அரசு போர்ட்டல் விதி / பிழை — இயக்கம் நிறுத்தப்பட்டது');
+                heading.style.color = isSuccess ? '' : '#991b1b';
             }
             const sub = stepperCard.querySelector('.live-stepper-sub');
             if (sub) {
-                sub.innerText = isSuccess ? 'Pre-Submit நிலை — முடிந்தது' : 'நிறுத்தப்பட்டது';
+                sub.innerText = customSub || (isSuccess ? 'Pre-Submit நிலை — முடிந்தது' : 'போர்ட்டல் தடுப்பு / பிழை');
+                sub.style.color = isSuccess ? '' : '#b91c1c';
+            }
+            if (!isSuccess) {
+                stepperCard.querySelectorAll('.stepper-row.is-running').forEach(r => {
+                    r.className = 'stepper-row is-error';
+                    const b = r.querySelector('.stepper-badge');
+                    const s = r.querySelector('.stepper-status');
+                    if (b) b.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+                    if (s) s.innerText = 'நிறுத்தம்';
+                });
+            }
+        }
+
+        function escapeHudHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function renderStepperPortalError(stepperCard, rawMessage, { title = '⚠️ அரசு போர்ட்டல் அறிவிப்பு / பிழை', isAppend = false } = {}) {
+            if (!stepperCard) return;
+            const actionContainer = stepperCard.querySelector('#stepperActionContainer');
+            if (!actionContainer) return;
+
+            const cleanLine = String(rawMessage || '')
+                .replace(/\*\*/g, '')
+                .trim();
+            if (!cleanLine) return;
+
+            stepperCard.dataset.hasError = 'true';
+            let box = actionContainer.querySelector('#liveAutomationErrorBox');
+            if (!box || !isAppend) {
+                if (!box) {
+                    actionContainer.innerHTML = `
+                        <div class="stepper-error-card" id="liveAutomationErrorBox" role="alert">
+                            <div class="stepper-error-header">
+                                <span class="stepper-error-icon" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation"></i></span>
+                                <div class="stepper-error-body">
+                                    <div class="stepper-error-title">${escapeHudHtml(title)}</div>
+                                    <div class="stepper-error-lines" id="liveAutomationErrorLines"></div>
+                                </div>
+                            </div>
+                            <div class="stepper-error-actions">
+                                <button type="button" onclick="clearAutomationScreenSession()" class="stopped-btn stopped-btn-clear">
+                                    <i class="fa-solid fa-broom"></i> <span>துடை (Clear)</span>
+                                </button>
+                                <button type="button" onclick="proceedConfirmedSubmit(true)" class="stopped-btn stopped-btn-restart">
+                                    <i class="fa-solid fa-rotate-right"></i> <span>மீண்டும் முயற்சி</span>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                    box = actionContainer.querySelector('#liveAutomationErrorBox');
+                }
+            }
+
+            const linesEl = box ? box.querySelector('#liveAutomationErrorLines') : null;
+            if (linesEl) {
+                const existing = Array.from(linesEl.querySelectorAll('.stepper-error-line')).map(el => el.innerText.trim());
+                if (!existing.some(e => e === cleanLine || e.includes(cleanLine) || cleanLine.includes(e))) {
+                    const lineDiv = document.createElement('div');
+                    lineDiv.className = 'stepper-error-line';
+                    lineDiv.innerText = cleanLine;
+                    linesEl.appendChild(lineDiv);
+                }
             }
         }
 
@@ -91,7 +159,7 @@
                     const chatBox = document.getElementById('chatMessages') || chatMessages;
                     if (chatBox && data.isRunning && data.step > 0) {
                         const stepper = chatBox.querySelector('#liveAutomationStepperCard');
-                        const msgWantsOtp = Boolean(data.stepMessage && /OTP தேவை|OTP சரிபார்ப்பு|ஆதார் OTP|மொபைல் OTP|SMS OTP/.test(data.stepMessage));
+                        const msgWantsOtp = Boolean(data.stepMessage && !data.stepMessage.includes('தயார்நிலை') && /OTP தேவை|OTP சரிபார்ப்பு|ஆதார் OTP|மொபைல் OTP|SMS OTP/.test(data.stepMessage));
                         if (!stepper || stepper.dataset.currentStep !== String(data.step) || (data.step === 21 && msgWantsOtp && !stepper.querySelector('#globalOtpCardContainer'))) {
                             appendLiveAutomationStep(data.stepMessage || `[படி ${data.step}/${data.total}]`);
                         }
@@ -212,8 +280,10 @@
                 else if (msg.includes('விண்ணப்பம் வெற்றிகரமாக') || msg.includes('பதிவு எண் பெறப்பட்டது')) stepNum = 51;
             }
 
-            // Always update top bar
-            updateAutomationProgressBar(stepNum, totalSteps, msg);
+            // Always update top bar only when a real step number is present (avoid resetting bar to 0% on status/error text)
+            if (stepNum > 0) {
+                updateAutomationProgressBar(stepNum, totalSteps, msg);
+            }
 
             // Ensure action buttons
             const headerStopBtn = document.getElementById('btnStopAutomationHeader');
@@ -245,20 +315,39 @@
                 msg.includes('ஆதார் OTP') || 
                 msg.includes('மொபைல் OTP') || 
                 msg.includes('SMS OTP')
-            );
+            ) && !msg.includes('தயார்நிலை') && !msg.includes('உருவாக்கப்பட்டது');
             const isApproval = (stepNum === 48 || msg.includes('Pre-Submit Human Gate') || msg.includes('மனிதப் பூட்டு') || msg.includes('ஒப்புதல் தேவை') || msg.includes('CONFIRM_FINAL_PORTAL_SUBMIT'));
-            const isCopilotWait = msg.includes('Co-Pilot காத்திருப்பு') || msg.includes('Co-Pilot தொடர்கிறது');
-            const isCaptcha = (msg.includes('I am human') || msg.includes('Captcha') || msg.includes('மனித சரிபார்ப்பு'));
+            const isCopilotWait = msg.includes('Co-Pilot காத்திருப்பு') || msg.includes('Co-Pilot தொடர்கிறது') || msg.includes('Co-Pilot பாதுகாப்பு');
+            const isCaptcha = (msg.includes('I am human') || msg.includes('Captcha') || msg.includes('கேப்ட்சா') || msg.includes('மனித சரிபார்ப்பு'));
+            const isPortalRuleBlock = !isCopilotWait && !isApproval && (
+                msg.includes('அரசு போர்ட்டல் கட்டுப்பாடு') ||
+                msg.includes('Single Member Card') ||
+                msg.includes('குடும்பத் தலைவரை') && msg.includes('நீக்க முடியாது') ||
+                msg.includes('உறுப்பினர் நீக்க இயலாது') ||
+                msg.includes('தகுதியான பிற உறுப்பினர்கள் எவரும் இல்லை') ||
+                msg.includes('தகுதியான உறுப்பினர் அட்டவணையில் இல்லை') ||
+                msg.includes('already applied') ||
+                msg.includes('ஏற்கனவே விண்ணப்பிக்கப்பட்டுள்ளது') ||
+                msg.includes('Applicant not applicable')
+            );
             const isError = !isCopilotWait && !isApproval && (
+                isPortalRuleBlock ||
                 msg.includes('ஆட்டோமேஷன் நிறுத்தப்பட்டது') ||
                 msg.includes('ஆட்டோமேஷன் பிழையினால்') ||
                 msg.includes('Strict Gate Halt') ||
                 msg.includes('⚠️ பிழை:') ||
+                msg.includes('🛑') ||
+                msg.includes('⚠️') ||
                 msg.includes('Chrome திறக்க முடியவில்லை') ||
                 msg.includes('❌')
             );
-            const isSuccess = (stepNum === 51 || msg.includes('பதிவு எண் பெறப்பட்டது') || msg.includes('விண்ணப்பம் வெற்றிகரமாக சமர்ப்பிக்கப்பட்டது'));
-            const isDoneMessage = msg.startsWith('✓') || msg.includes('சரிபார்க்கப்பட்டது!') || msg.includes('பூர்த்தி செய்யப்பட்டது!') || msg.includes('வெற்றிகரமாக');
+            const isErrorDetailFollowUp = Boolean(
+                document.getElementById('liveAutomationStepperCard')?.dataset?.hasError === 'true' &&
+                stepNum === 0 &&
+                (msg.startsWith('📌') || msg.startsWith('💡') || msg.startsWith('🛑') || msg.startsWith('⚠️'))
+            );
+            const isSuccess = !isError && (stepNum === 51 || msg.includes('பதிவு எண் பெறப்பட்டது') || msg.includes('விண்ணப்பம் வெற்றிகரமாக சமர்ப்பிக்கப்பட்டது'));
+            const isDoneMessage = !isError && (msg.startsWith('✓') || msg.includes('சரிபார்க்கப்பட்டது!') || msg.includes('பூர்த்தி செய்யப்பட்டது!') || msg.includes('வெற்றிகரமாக'));
 
             // Find matching canonical entry (ONLY use 51-step New Card registry when totalSteps === 51!)
             const is51StepNewCard = (totalSteps === 51);
@@ -283,8 +372,35 @@
                     };
                 }
             }
-            if (!matchedCanonical && !isCaptcha && !isError && !isApproval && !isCopilotWait && stepNum === 0) {
-                return; // non-step raw log
+            const existingStepperPre = document.getElementById('liveAutomationStepperCard');
+            const isLiveInformationalStatus = Boolean(
+                existingStepperPre &&
+                stepNum === 0 &&
+                !isError &&
+                !isErrorDetailFollowUp &&
+                !isApproval &&
+                !isOtp &&
+                msg.trim().length > 2 &&
+                !msg.startsWith('[STEP_20]')
+            );
+            if (!matchedCanonical && !isCaptcha && !isError && !isErrorDetailFollowUp && !isApproval && !isCopilotWait && !isLiveInformationalStatus && stepNum === 0) {
+                return; // non-step raw log before stepper exists
+            }
+
+            // Instant 0ms live status update for non-step informational logs (Captcha OCR, Mobile Entry, Table Audit, etc.)
+            if (isLiveInformationalStatus && !isCaptcha && !isCopilotWait && existingStepperPre && existingStepperPre.dataset.hasError !== 'true') {
+                const subEl = existingStepperPre.querySelector('.live-stepper-sub');
+                const cleanTicker = msg.replace(/\*\*/g, '').replace(/\s+/g, ' ').trim().slice(0, 95);
+                if (subEl && cleanTicker) {
+                    subEl.innerText = cleanTicker;
+                }
+                const runningRow = existingStepperPre.querySelector('.stepper-row.is-running .stepper-status');
+                if (runningRow && cleanTicker) {
+                    if (cleanTicker.includes('கேப்ட்சா') || /captcha/i.test(cleanTicker)) runningRow.innerText = 'கேப்ட்சா AI...';
+                    else if (cleanTicker.includes('கைபேசி எண்')) runningRow.innerText = 'கைபேசி எண்...';
+                    else if (cleanTicker.includes('அட்டவணை') || cleanTicker.includes('உறுப்பினர்')) runningRow.innerText = 'ஆய்வு...';
+                }
+                return;
             }
 
             // Extract detail from parentheses if present (e.g. Ranipet, Kumaran K, 9790170026)
@@ -345,7 +461,21 @@
 
             if (stepNum === 1 && itemsList) {
                 itemsList.innerHTML = '';
+                delete stepperCard.dataset.hasError;
+                delete stepperCard.dataset.finished;
                 if (actionContainer) actionContainer.innerHTML = '';
+                const pRingReset = stepperCard.querySelector('.live-stepper-pulse-ring');
+                if (pRingReset) pRingReset.innerHTML = '<span class="status-dot-pulse"></span>';
+                const hReset = stepperCard.querySelector('.live-stepper-heading');
+                if (hReset) { hReset.innerText = 'அரசு போர்ட்டல் நேரலை இயக்கம்'; hReset.style.color = ''; }
+                const sReset = stepperCard.querySelector('.live-stepper-sub');
+                if (sReset) { sReset.innerText = 'Live Stepper Pipeline'; sReset.style.color = ''; }
+            }
+
+            // Update live subtitle immediately on captcha / copilot events as well
+            if ((isCaptcha || isCopilotWait) && stepNum === 0 && stepperCard.dataset.hasError !== 'true') {
+                const subEl = stepperCard.querySelector('.live-stepper-sub');
+                if (subEl) subEl.innerText = msg.replace(/\*\*/g, '').replace(/\s+/g, ' ').trim().slice(0, 95);
             }
 
             if (itemsList && matchedCanonical) {
@@ -481,7 +611,25 @@
                         </div>
                     `;
                 }
-            } else if (!isOtp && !isApproval && actionContainer) {
+            } else if ((isError || isErrorDetailFollowUp) && actionContainer) {
+                const alertTitle = isPortalRuleBlock
+                    ? '⚠️ அரசு போர்ட்டல் விதி கட்டுப்பாடு — தொடர இயலாது'
+                    : '⚠️ அரசு போர்ட்டல் பிழை / எச்சரிக்கை';
+                renderStepperPortalError(stepperCard, msg, { title: alertTitle, isAppend: true });
+                markLiveStepperFinished(
+                    stepperCard,
+                    false,
+                    isPortalRuleBlock ? '⚠️ அரசு போர்ட்டல் கட்டுப்பாடு — தொடர இயலாது' : '⚠️ அரசு போர்ட்டல் பிழை — இயக்கம் நிறுத்தப்பட்டது',
+                    isPortalRuleBlock ? 'போர்ட்டல் விதி தடுப்பு' : 'பிழை கண்டறியப்பட்டது'
+                );
+                const pBarErr = document.getElementById('automationProgressBar');
+                if (pBarErr && isPortalRuleBlock) {
+                    pBarErr.classList.remove('active');
+                    pBarErr.dataset.lastLocalUpdate = String(Date.now() + 60000);
+                }
+                const stopBtnErr = document.getElementById('btnStopAutomationHeader');
+                if (stopBtnErr && isPortalRuleBlock) stopBtnErr.style.display = 'none';
+            } else if (!isOtp && !isApproval && !isError && !isErrorDetailFollowUp && actionContainer && stepperCard.dataset.hasError !== 'true') {
                 actionContainer.innerHTML = '';
             }
 
@@ -519,6 +667,48 @@
         async function handleAutomationFinished(res) {
             console.log('[Automation Finished Event]', res);
 
+            const resMsgStr = String(res?.message || res?.error || '').trim();
+            const isPortalBlocked = Boolean(
+                res && (
+                    res.isSingleMemberCard ||
+                    res.isBlockedBySingleMemberHead ||
+                    res.portalBlocked ||
+                    res.ruleBlocked ||
+                    /அரசு போர்ட்டல் கட்டுப்பாடு|குடும்பத் தலைவரை.*நீக்க முடியாது|நீக்க இயலாது|தகுதியான உறுப்பினர்.*இல்லை|Applicant not applicable/i.test(resMsgStr)
+                )
+            );
+
+            if (isPortalBlocked) {
+                const pBar = document.getElementById('automationProgressBar');
+                if (pBar) {
+                    pBar.classList.remove('active');
+                    pBar.dataset.lastLocalUpdate = String(Date.now() + 60000);
+                }
+                const headerStopBtn = document.getElementById('btnStopAutomationHeader');
+                if (headerStopBtn) headerStopBtn.style.display = 'none';
+
+                let stepperCard = document.getElementById('liveAutomationStepperCard');
+                if (!stepperCard) {
+                    appendLiveAutomationStep(`⚠️ ${resMsgStr || 'அரசு போர்ட்டல் கட்டுப்பாடு: தொடர இயலாது.'}`);
+                    stepperCard = document.getElementById('liveAutomationStepperCard');
+                }
+                if (stepperCard) {
+                    renderStepperPortalError(
+                        stepperCard,
+                        resMsgStr || 'அரசு போர்ட்டல் விதிகளின்படி இந்த விண்ணப்பத்தைத் தொடர இயலாது.',
+                        { title: '⚠️ அரசு போர்ட்டல் விதி கட்டுப்பாடு — தொடர இயலாது', isAppend: true }
+                    );
+                    markLiveStepperFinished(
+                        stepperCard,
+                        false,
+                        '⚠️ அரசு போர்ட்டல் கட்டுப்பாடு — தொடர இயலாது',
+                        'போர்ட்டல் விதி தடுப்பு'
+                    );
+                }
+                scrollToChatBottom(true);
+                return;
+            }
+
             if (!res || !res.success || res.stopped || res.browserClosed) {
                 window.isAutomationManuallyStopped = true;
                 const pBar = document.getElementById('automationProgressBar');
@@ -529,10 +719,13 @@
                 const headerStopBtn = document.getElementById('btnStopAutomationHeader');
                 if (headerStopBtn) headerStopBtn.style.display = 'none';
                 const stepper = document.getElementById('liveAutomationStepperCard');
-                if (stepper) stepper.remove();
                 if (window.isScreenResetting || res?.silent || (res?.stopped && !res?.wasRunning)) {
+                    if (stepper && !(res?.silent && stepper.dataset.hasError === 'true')) {
+                        stepper.remove();
+                    }
                     return;
                 }
+                if (stepper) stepper.remove();
                 const activeMob = localStorage.getItem('eseva_active_customer_mobile') || localStorage.getItem('eseva_user_mobile') || '';
                 const activeName = localStorage.getItem('eseva_active_customer_name') || 'வாடிக்கையாளர்';
                 renderAutomationStoppedCard(activeMob, activeName, res);
@@ -561,26 +754,39 @@
                 return;
             }
 
-            if (res && res.success && res.applicationNumber) {
+            const isRealSubmittedApp = Boolean(
+                res &&
+                res.success &&
+                res.applicationNumber &&
+                !res.isDryRun &&
+                !res.preSubmitHalt &&
+                !res.isPreSubmitGate &&
+                res.status !== 'PRE_SUBMIT_GATE'
+            );
+
+            if (isRealSubmittedApp) {
                 const appNo = String(res.applicationNumber).replace(/\D/g, '').trim();
                 localStorage.setItem('eseva_last_app_ref', appNo);
 
                 const activeMob = localStorage.getItem('eseva_active_customer_mobile') || '';
+                const activeDraftId = localStorage.getItem('eseva_active_draft_id') || '';
                 const opUid = localStorage.getItem('eseva_operator_uid') || '';
 
-                // 1. Tell the server immediately that this customer application is submitted!
+                // 1. Tell the server immediately that this customer application is genuinely submitted!
                 try {
                     await fetch('/api/operator/submit-complete', {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
                             'x-session-mobile': activeMob,
+                            ...(activeDraftId ? { 'x-draft-id': activeDraftId } : {}),
                             'x-operator-uid': opUid
                         },
                         body: JSON.stringify({
+                            draftId: activeDraftId || undefined,
                             mobileNumber: activeMob,
                             applicationNumber: appNo,
-                            applicationPdfUrl: res.applicationPdfUrl || `/receipts/Application_${appNo}.pdf`,
+                            applicationPdfUrl: res.applicationPdfUrl || res.receiptPdfUrl || `/receipts/Application_${appNo}.pdf`,
                             customerName: localStorage.getItem('eseva_active_customer_name') || ''
                         })
                     });
@@ -588,40 +794,44 @@
                     console.warn('submit-complete sync warning:', e);
                 }
 
-                // 2. Update top banner
+                // 2. Show slim 1-line compact submitted PDF bar at top (only for real submitted applications!)
                 const banner = document.getElementById('appNumberBanner');
                 const refDisplay = document.getElementById('appRefNoDisplay');
                 const refInput = document.getElementById('tnpdsRefDownloadInput');
                 const dlBtn = document.getElementById('downloadAppPdfBtn');
-
+                const finalPdfUrl = res.applicationPdfUrl || res.receiptPdfUrl || '';
                 if (refDisplay) refDisplay.innerText = appNo;
                 if (refInput) refInput.value = appNo;
-                if (banner) {
-                    banner.classList.add('show');
-                    banner.style.display = 'block';
-                }
                 if (dlBtn) {
                     dlBtn.onclick = (e) => {
                         e.preventDefault();
-                        downloadTnpdsPdfFromInput(appNo);
+                        if (finalPdfUrl) {
+                            window.open(finalPdfUrl, '_blank');
+                        } else {
+                            downloadTnpdsPdfFromInput(appNo);
+                        }
                     };
                     dlBtn.style.display = 'inline-flex';
+                }
+                if (banner) {
+                    banner.classList.add('show');
+                    banner.style.display = 'flex';
                 }
 
                 // 3. Update citizenDocsView
                 const cDocsRef = document.getElementById('cDocsAppRefNo');
                 if (cDocsRef) cDocsRef.innerText = appNo;
 
-                // 4. Immediately refresh history & sidebar so the UI locks into SUBMITTED state permanently
+                // 4. Immediately refresh history & sidebar so the single compact SUBMITTED receipt card appears
                 await fetchHistory(true);
                 if (typeof fetchOperatorDrafts === 'function') {
                     fetchOperatorDrafts();
                 }
             } else if (res && res.success) {
-                appendLiveAutomationStep(res.message || '🎉 **குடும்ப உறுப்பினர் சேர்க்கை மாதிரி ஒத்திகை 100% வெற்றிகரமாக முடிந்தது!**\n\n• உறுப்பினர் விவரங்கள் போர்ட்டலில் சரிபார்க்கப்பட்டன.\n• சுய அறிவிப்பு Checkbox [✓] திக் செய்யப்பட்டுவிட்டது.\n• அசல் கார்டில் மாற்றமின்றி இறுதி சமர்ப்பிப்புக்கு முன் பாதுகாப்பாக நிறுத்தப்பட்டது.');
+                appendLiveAutomationStep(res.message || '🛡️ **படிவம் 100% பூர்த்தி செய்யப்பட்டு இறுதிச் சமர்ப்பிப்புக்கு முன் பாதுகாப்பாக நிறுத்தப்பட்டது.**\n\n• விவரங்களை Chrome திரையில் சரிபார்த்து நீங்களே Submit செய்யலாம் (அல்லது சோதனை முடிந்ததும் மூடலாம்).');
                 const stepperDone = document.getElementById('liveAutomationStepperCard');
                 if (stepperDone) markLiveStepperFinished(stepperDone, true);
-                updateAutomationProgressBar(51, 51, 'முழு வெற்றி (Success)');
+                updateAutomationProgressBar(51, 51, 'Pre-Submit நிறுத்தம் ✓');
             } else if (res && !res.success) {
                 if (window.isScreenResetting || res?.silent || (res?.stopped && !res?.wasRunning)) {
                     return;
@@ -789,6 +999,9 @@
 
             const safeRunId = String(stopMeta?.runId || Date.now()).replace(/[^a-zA-Z0-9_-]/g, '');
             const promptFault = Boolean(stopMeta && stopMeta.promptFaultReason);
+            const rawErrReason = String(stopMeta?.error || stopMeta?.message || '').replace(/\*\*/g, '').trim();
+            const isGenericStopText = !rawErrReason || /^(ஆட்டோமேஷன் நிறுத்தப்பட்டது\.?|பிரவுசர் மூடப்பட்டதால் ஆட்டோமேஷன் தானாக நிறுத்தப்பட்டது\.?|பிரவுசர் மூடப்பட்டதால் ஆட்டோமேஷன் நிறுத்தப்பட்டது\.?)$/.test(rawErrReason);
+            const showSpecificErrorDetail = !isGenericStopText;
 
             const stoppedCard = document.createElement('div');
             stoppedCard.className = 'automation-stopped-pill';
@@ -796,9 +1009,9 @@
                 <div class="stopped-banner-box">
                     <div class="stopped-banner-left">
                         <span class="stopped-banner-icon" aria-hidden="true">
-                            <i class="fa-solid fa-circle-stop"></i>
+                            <i class="fa-solid ${showSpecificErrorDetail ? 'fa-triangle-exclamation' : 'fa-circle-stop'}"></i>
                         </span>
-                        <span class="stopped-banner-title">ஆட்டோமேஷன் நிறுத்தப்பட்டது</span>
+                        <span class="stopped-banner-title">${showSpecificErrorDetail ? 'போர்ட்டல் பிழை / இயக்கம் நிறுத்தப்பட்டது' : 'ஆட்டோமேஷன் நிறுத்தப்பட்டது'}</span>
                     </div>
                     <div class="stopped-banner-actions">
                         <button type="button" onclick="clearAutomationScreenSession()" class="stopped-btn stopped-btn-clear">
@@ -809,6 +1022,7 @@
                         </button>
                     </div>
                 </div>
+                ${showSpecificErrorDetail ? `<div class="stopped-error-detail" role="alert">${escapeHudHtml(rawErrReason)}</div>` : ''}
                 ${promptFault ? `
                 <div id="midRunFaultCard_${safeRunId}" class="mid-run-fault-card">
                     <div class="mid-run-fault-title">

@@ -64,25 +64,29 @@
                 if (!isEditModalOpenNow && !isStaleBehindEditSave) {
                     updateSidebar(data);
                 }
+                // Show slim 1-line compact PDF bar strictly ONLY when this draft is genuinely SUBMITTED with a real Ref No
                 const banner = document.getElementById('appNumberBanner');
-                const isSubmittedSession = (data.step === 'submitted') || (data.status === 'SUBMITTED' && !data.subService && (!data.intakeState || !data.intakeState.startsWith('RATION_')));
-                if (data.applicationNumber && isSubmittedSession) {
-                    const refDisplay = document.getElementById('appRefNoDisplay');
-                    const refInput = document.getElementById('tnpdsRefDownloadInput');
-                    const dlBtn = document.getElementById('downloadAppPdfBtn');
-                    if (banner && refDisplay) {
-                        refDisplay.innerText = data.applicationNumber;
-                        if (refInput) refInput.value = data.applicationNumber;
-                        banner.classList.add('show');
-                        banner.style.display = 'block';
-                        if (dlBtn) {
-                            dlBtn.onclick = (e) => {
-                                e.preventDefault();
+                const refDisplay = document.getElementById('appRefNoDisplay');
+                const refInput = document.getElementById('tnpdsRefDownloadInput');
+                const dlBtn = document.getElementById('downloadAppPdfBtn');
+                const isSubmittedSession = Boolean(data.applicationNumber) && ((data.step === 'submitted') || (data.status === 'SUBMITTED'));
+                if (isSubmittedSession && banner) {
+                    if (refDisplay) refDisplay.innerText = data.applicationNumber;
+                    if (refInput) refInput.value = data.applicationNumber;
+                    if (dlBtn) {
+                        const savedPdfUrl = data.applicationPdfUrl || data.citizenProfile?.applicationPdfUrl || '';
+                        dlBtn.onclick = (e) => {
+                            e.preventDefault();
+                            if (savedPdfUrl) {
+                                window.open(savedPdfUrl, '_blank');
+                            } else {
                                 downloadTnpdsPdfFromInput(data.applicationNumber);
-                            };
-                            dlBtn.style.display = 'inline-flex';
-                        }
+                            }
+                        };
+                        dlBtn.style.display = 'inline-flex';
                     }
+                    banner.classList.add('show');
+                    banner.style.display = 'flex';
                 } else if (banner) {
                     banner.classList.remove('show');
                     banner.style.display = 'none';
@@ -188,6 +192,18 @@
             }
         }
 
+
+        // Phase-1 Launch Flag (1-Switch Toggle):
+        // false = Clean TNPDS Ration Card + eSeva Tools UI (hides Revenue Dept / TNeGA & Voter ID without deleting any code)
+        // true  = Enables all Phase-2 Revenue Department (TNeGA) services & Vault instantaneously
+        window.ESEVA_ENABLE_REVENUE_DEPT = false;
+        window.toggleRevenueDeptUi = function (enabled) {
+            window.ESEVA_ENABLE_REVENUE_DEPT = Boolean(enabled);
+            if (typeof document !== 'undefined' && document.body) {
+                document.body.classList.toggle('eseva-phase1-ration-only', !window.ESEVA_ENABLE_REVENUE_DEPT);
+            }
+            if (typeof renderDefaultWelcomeMessage === 'function') renderDefaultWelcomeMessage();
+        };
 
         // Supported Revenue Department subservices: சாதிச் சான்றிதழ், இருப்பிடச் சான்றிதழ், வருமானச் சான்றிதழ், முதல் பட்டதாரி சான்றிதழ், OBC சான்றிதழ், வாரிசு சான்றிதழ், விதவைச் சான்றிதழ்
         function renderDefaultWelcomeMessage() {
@@ -296,7 +312,24 @@
             let hasActiveOtpPrompt = false;
             let activeOtpPromptText = '';
 
-            history.forEach(msg => {
+            history.forEach((msg, msgIdx) => {
+                const isLastInHistory = (msgIdx === history.length - 1);
+                const laterMsgs = isLastInHistory ? [] : history.slice(msgIdx + 1);
+                const isUploadStepCompleted = !isLastInHistory && laterMsgs.some(m => m && (m.sender === 'user' || m.sender === 'bot'));
+                const nearLaterMsgs = laterMsgs.slice(0, 4);
+                const nextUserMsg = nearLaterMsgs.find(m => m && m.sender === 'user');
+                const nextUserText = String(nextUserMsg?.text || '').trim();
+                const nextBotMsg = nearLaterMsgs.find(m => m && m.sender === 'bot');
+                const nextBotText = String(nextBotMsg?.text || '').trim();
+                const wasUploadSkipped = isUploadStepCompleted && Boolean(
+                    nextUserMsg &&
+                    !nextUserMsg.fileName &&
+                    !nextUserMsg.imageUrl &&
+                    !nextUserText.includes('📎') &&
+                    /(SKIP|பின்னர்|தவிர்க்|NO_GAS|இல்லை|SELF_DECLARATION|சுய அறிவிப்பு)/i.test(nextUserText) &&
+                    !/(பதிவேற்றப்பட்டது|சேமிக்கப்பட்டது|கண்டறியப்பட்டன|Uploaded)/i.test(nextBotText)
+                );
+
                 const bubble = document.createElement('div');
                 bubble.className = `msg-bubble ${msg.sender === 'bot' ? 'msg-bot' : 'msg-user'}`;
                 
@@ -350,9 +383,50 @@
                         if (val === 'TRIGGER_FILE_UPLOAD' && msg.actionRequired === 'upload') {
                             return;
                         }
+                        // Phase-1 Launch Flag: hide Revenue Dept (TNeGA) & Voter ID menu chips in UI (all code remains 100% intact)
+                        if (!window.ESEVA_ENABLE_REVENUE_DEPT) {
+                            const hiddenPhase2Values = new Set([
+                                'வருவாய்த் துறை',
+                                'வருவாய்த் துறை சான்றிதழ்கள்',
+                                'புதிய வாக்காளர் அட்டை',
+                                'வருமானச் சான்றிதழ்',
+                                'இருப்பிடச் சான்றிதழ்',
+                                'சாதிச் சான்றிதழ்',
+                                'முதல் பட்டதாரி சான்றிதழ்',
+                                'OBC சான்றிதழ்',
+                                'வாரிசு சான்றிதழ்',
+                                'விதவைச் சான்றிதழ்'
+                            ]);
+                            if (hiddenPhase2Values.has(String(val || '').trim())) {
+                                return;
+                            }
+                        }
+                        // On already-completed past upload prompts, hide stale Skip / Confirm-later chips so only the crisp Uploaded/Skipped badge remains
+                        if (isUploadStepCompleted && msg.actionRequired === 'upload' && /(_SKIP|_CONFIRMED|SKIP_|பின்னர்|தவிர்க்)/i.test(String(val || '') + ' ' + String(opt.label || ''))) {
+                            return;
+                        }
+                        if (val === 'TRIGGER_FILE_UPLOAD' && isUploadStepCompleted) {
+                            const doneBadge = document.createElement('span');
+                            doneBadge.className = wasUploadSkipped ? 'chat-upload-done-badge is-skipped' : 'chat-upload-done-badge';
+                            doneBadge.style.cssText = wasUploadSkipped
+                                ? 'display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:8px;background:#f1f5f9;border:1.5px solid #cbd5e1;color:#475569;font-size:12px;font-weight:700;cursor:default;user-select:none;'
+                                : 'display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:8px;background:#ecfdf5;border:1.5px solid #86efac;color:#15803d;font-size:12px;font-weight:700;cursor:default;user-select:none;';
+                            doneBadge.innerHTML = wasUploadSkipped
+                                ? '<i class="fa-solid fa-forward-step"></i> தவிர்க்கப்பட்டது (Skipped)'
+                                : '<i class="fa-solid fa-circle-check" style="color:#16a34a;"></i> பதிவேற்றப்பட்டது (Uploaded)';
+                            optionsWrap.appendChild(doneBadge);
+                            return;
+                        }
                         const btn = document.createElement('button');
-                        btn.className = val === 'TRIGGER_FILE_UPLOAD' ? 'chat-inline-upload-btn' : 'chat-option-chip';
-                        btn.innerText = opt.label || opt.text || opt;
+                        if (val === 'TRIGGER_FILE_UPLOAD') {
+                            btn.className = 'chat-inline-upload-btn';
+                            const rawLbl = String(opt.label || opt.text || 'ஆவணம் பதிவேற்று').replace(/^[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\s]+/u, '').replace(/\s*\([^)]{10,}\)\s*/g, ' ').replace(/\s+/g, ' ').trim();
+                            btn.title = opt.label || opt.text || 'ஆவணம் பதிவேற்று';
+                            btn.innerHTML = `<span class="chat-upload-icon-chip" aria-hidden="true"><i class="fa-solid fa-arrow-up-from-bracket"></i></span><span>${rawLbl || 'ஆவணம் பதிவேற்று'}</span>`;
+                        } else {
+                            btn.className = 'chat-option-chip';
+                            btn.innerText = opt.label || opt.text || opt;
+                        }
                         btn.onclick = () => {
                             if (val === 'TRIGGER_FILE_UPLOAD') {
                                 const fi = bubble.querySelector('input[type="file"]') || document.getElementById('fileUploadInput');
@@ -404,15 +478,34 @@
                 }
 
                 // 3. If message requires inline photo/document upload
+                // Once the conversation moves past this step, lock the old button into a non-clickable "✅ பதிவேற்றப்பட்டது (Uploaded)" badge!
                 if (msg.actionRequired === 'upload') {
                     const uploadWrap = document.createElement('div');
                     uploadWrap.style.marginTop = '6px';
-                    uploadWrap.innerHTML = `
-                        <label class="chat-inline-upload-btn">
-                            <i class="fa-solid fa-camera"></i> ${msg.uploadPrompt || 'கோப்பைத் தேர்ந்தெடுக்கவும் / புகைப்படம் எடுக்கவும்'}
-                            <input type="file" accept="image/*,.pdf" style="display:none;" onchange="handleFileUpload(event)">
-                        </label>
-                    `;
+                    if (isUploadStepCompleted) {
+                        uploadWrap.innerHTML = wasUploadSkipped
+                            ? `<span class="chat-upload-done-badge is-skipped" style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:8px;background:#f1f5f9;border:1.5px solid #cbd5e1;color:#475569;font-size:12px;font-weight:700;cursor:default;user-select:none;">
+                                    <i class="fa-solid fa-forward-step"></i> தவிர்க்கப்பட்டது (Skipped)
+                               </span>`
+                            : `<span class="chat-upload-done-badge" style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:8px;background:#ecfdf5;border:1.5px solid #86efac;color:#15803d;font-size:12px;font-weight:700;cursor:default;user-select:none;">
+                                    <i class="fa-solid fa-circle-check" style="color:#16a34a;"></i> பதிவேற்றப்பட்டது (Uploaded)
+                               </span>`;
+                    } else {
+                        const rawPrompt = String(msg.uploadPrompt || 'ஆவணம் பதிவேற்று (Upload)').trim();
+                        const compactPrompt = rawPrompt
+                            .replace(/\s*\([^)]{10,}\)\s*/g, ' ')
+                            .replace(/\s*\/\s*[^/]{12,}(?=\s+பதிவேற்ற)/, '')
+                            .replace(/\s+/g, ' ')
+                            .trim() || 'ஆவணம் பதிவேற்று (Upload)';
+                        const safeTitle = rawPrompt.replace(/"/g, '&quot;');
+                        uploadWrap.innerHTML = `
+                            <label class="chat-inline-upload-btn" title="${safeTitle}">
+                                <span class="chat-upload-icon-chip" aria-hidden="true"><i class="fa-solid fa-arrow-up-from-bracket"></i></span>
+                                <span>${compactPrompt}</span>
+                                <input type="file" accept="image/*,.pdf" style="display:none;" onchange="handleFileUpload(event)">
+                            </label>
+                        `;
+                    }
                     bubble.appendChild(uploadWrap);
                 }
 
@@ -448,40 +541,52 @@
                     bubble.appendChild(confirmWrap);
                 }
 
-                // 4.5. If application PDF download
-                if (msg.applicationPdfUrl) {
+                // 4.5. Compact single-line PDF pill ONLY when a genuine submitted PDF & Ref No exist (no bloated full-width green box)
+                if (msg.applicationPdfUrl && msg.applicationNumber) {
                     const pdfWrap = document.createElement('div');
-                    pdfWrap.style.marginTop = '12px';
+                    pdfWrap.style.marginTop = '8px';
                     pdfWrap.innerHTML = `
-                        <div style="background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 10px; padding: 12px; box-shadow: 0 2px 8px rgba(22,163,74,0.15);">
-                            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px;">
-                                <i class="fa-solid fa-file-pdf" style="font-size: 26px; color: #dc2626;"></i>
-                                <div>
-                                    <div style="font-weight: 700; color: #166534; font-size: 13px;">அதிகாரப்பூர்வ அரசு விண்ணப்ப படிவம் தயார்!</div>
-                                    <div style="font-size: 11px; color: #15803d;">பதிவு குறிப்பு எண்: <b>${msg.applicationNumber || '04260902721244'}</b></div>
-                                </div>
-                            </div>
-                            <a href="${msg.applicationPdfUrl}" target="_blank" download="New_Card_Application.pdf" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 100%; box-sizing: border-box; background: #16a34a; color: white; text-decoration: none; padding: 9px 16px; border-radius: 8px; font-weight: 700; font-size: 12.5px; box-shadow: 0 2px 6px rgba(22,163,74,0.3);">
-                                <i class="fa-solid fa-download"></i> விண்ணப்பத்தைப் பதிவிறக்கம் செய்க (Download PDF)
-                            </a>
-                        </div>
+                        <a href="${msg.applicationPdfUrl}" target="_blank" download="Application_${msg.applicationNumber}.pdf" style="display: inline-flex; align-items: center; gap: 7px; background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; text-decoration: none; padding: 6px 12px; border-radius: 7px; font-weight: 700; font-size: 12px;">
+                            <i class="fa-solid fa-file-pdf" style="color: #dc2626; font-size: 13px;"></i>
+                            <span>விண்ணப்பம் பதிவிறக்கு (Ref: ${msg.applicationNumber})</span>
+                        </a>
                     `;
                     bubble.appendChild(pdfWrap);
                 }
 
-                // 5. If OTP prompt in chat message (ONLY when NO live automation is running, and only for the active latest message)
+                // 5. If OTP prompt in chat message (ONLY when NO live automation is running, only for the active latest message,
+                // and NEVER on pre-submit readiness summaries like "ஆதார் OTP தயார்நிலை: 100% உறுதி செய்யப்பட்டது" or messages with Start/Submit buttons!)
                 const isLiveAutomating = Boolean(
                     document.getElementById('liveAutomationStepperCard') ||
                     document.getElementById('liveAutomationStatusCard') || 
                     (document.getElementById('automationProgressBar') && document.getElementById('automationProgressBar').classList.contains('active'))
                 );
                 const isLastMsg = (msg === history[history.length - 1]);
-                const isOtpMsg = !isLiveAutomating && isLastMsg && msg.sender === 'bot' && (
-                    msg.text.includes('OTP SMS') || 
-                    msg.text.includes('ஆதார் சரிபார்ப்பு OTP') || 
-                    msg.text.includes('ஆதார் OTP') ||
+                const msgOpts = Array.isArray(msg.options) ? msg.options : [];
+                const hasPreStartButton = msgOpts.some(o => {
+                    const v = String(o?.value || '').toUpperCase();
+                    const l = String(o?.label || '');
+                    return v.startsWith('START_') || v.startsWith('SUBMIT_') || v.startsWith('APPLY_') ||
+                        l.includes('போர்ட்டலில் விண்ணப்பி') || l.includes('Submit to Portal') || l.includes('விண்ணப்பிக்க');
+                });
+                const isReadinessSummary = Boolean(
+                    hasPreStartButton ||
+                    (msg.text && (
+                        msg.text.includes('ஆதார் OTP தயார்நிலை') ||
+                        msg.text.includes('OTP தயார்நிலை') ||
+                        msg.text.includes('விண்ணப்பிக்கத் தொடங்குங்கள்') ||
+                        msg.text.includes('100% தயாராக உள்ளன')
+                    ))
+                );
+                const isOtpMsg = !isLiveAutomating && !isReadinessSummary && isLastMsg && msg.sender === 'bot' && (
+                    msg.actionRequired === 'otp' ||
+                    msg.text.includes('OTP SMS அனுப்பப்பட்டது') ||
                     msg.text.includes('OTP எண்ணை இங்கே') ||
-                    msg.text.includes('கைபேசி கடவுச்சொல்')
+                    msg.text.includes('OTP-ஐ உள்ளிடவும்') ||
+                    msg.text.includes('OTP-ஐ இங்கே') ||
+                    msg.text.includes('OTP தேவை') ||
+                    msg.text.includes('கைபேசி கடவுச்சொல்') ||
+                    (msg.text.includes('ஆதார் சரிபார்ப்பு OTP') && !msg.text.includes('தயார்நிலை'))
                 );
 
                 if (isOtpMsg) {

@@ -10,6 +10,7 @@ module.exports = {
     ownedStates: [
         'RATION_CHANGE_HEAD',
         'RATION_CHANGE_HEAD_REASON',
+        'RATION_CHANGE_HEAD_PHOTO',
         'RATION_CHANGE_HEAD_NAME',
         'RATION_CHANGE_HEAD_DOC'
     ],
@@ -19,7 +20,8 @@ module.exports = {
         { key: 'reason', labelTam: 'காரணம்', promptTam: 'மாற்றத்திற்கான காரணத்தைத் தேர்ந்தெடுக்கவும்:', mandatory: true, type: 'text' }
     ],
     requiredDocuments: [
-        { key: 'headChangeProof', labelTam: 'குடும்பத் தலைவர் மாற்ற ஆவணம்', format: 'pdf', maxSizeKB: 200, mandatory: true }
+        { key: 'newHeadPhoto', labelTam: 'புதிய குடும்பத் தலைவர் புகைப்படம் (< 1 MB)', format: 'jpg/png', maxSizeKB: 1024, mandatory: true },
+        { key: 'headChangeProof', labelTam: 'குடும்பத் தலைவர் மாற்ற ஆதார ஆவணம் (< 1 MB)', format: 'jpg/png/pdf', maxSizeKB: 1024, mandatory: true }
     ],
     schema: {
         serviceCode: 'TNPDS-HEAD',

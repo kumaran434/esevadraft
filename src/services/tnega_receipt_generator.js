@@ -7,13 +7,36 @@ function hasTamilChars(str) {
 }
 
 function getTamilFontPaths() {
-    const fontDir = path.join(__dirname, '..', '..', 'public', 'vendor', 'fonts');
-    const regFont = path.join(fontDir, 'NotoSansTamil-Regular.ttf');
-    const boldFont = path.join(fontDir, 'NotoSansTamil-Bold.ttf');
-    return {
-        regular: fs.existsSync(regFont) ? regFont : null,
-        bold: fs.existsSync(boldFont) ? boldFont : null
-    };
+    const regularCandidates = [
+        path.join(__dirname, '..', '..', 'public', 'vendor', 'fonts', 'NotoSansTamil-Regular.ttf'),
+        path.join(__dirname, '..', '..', 'public', 'fonts', 'NotoSansTamil-Regular.ttf'),
+        'C:\\Windows\\Fonts\\Nirmala.ttf',
+        'C:\\Windows\\Fonts\\latha.ttf',
+        'C:\\Windows\\Fonts\\vijaya.ttf',
+        '/usr/share/fonts/truetype/noto/NotoSansTamil-Regular.ttf',
+        '/usr/share/fonts/truetype/lohit-tamil/Lohit-Tamil.ttf'
+    ];
+    const boldCandidates = [
+        path.join(__dirname, '..', '..', 'public', 'vendor', 'fonts', 'NotoSansTamil-Bold.ttf'),
+        path.join(__dirname, '..', '..', 'public', 'fonts', 'NotoSansTamil-Bold.ttf'),
+        'C:\\Windows\\Fonts\\NirmalaB.ttf',
+        'C:\\Windows\\Fonts\\Nirmalab.ttf',
+        'C:\\Windows\\Fonts\\lathab.ttf',
+        'C:\\Windows\\Fonts\\vijayab.ttf',
+        '/usr/share/fonts/truetype/noto/NotoSansTamil-Bold.ttf',
+        '/usr/share/fonts/truetype/lohit-tamil/Lohit-Tamil.ttf'
+    ];
+    const regular = regularCandidates.find(p => { try { return fs.existsSync(p); } catch (_) { return false; } }) || null;
+    const bold = boldCandidates.find(p => { try { return fs.existsSync(p); } catch (_) { return false; } }) || regular;
+    return { regular, bold };
+}
+
+function safePdfText(str, hasTamilFont) {
+    const s = String(str || '');
+    if (hasTamilFont || !hasTamilChars(s)) return s;
+    // Never feed Tamil Unicode to Helvetica (produces garbled Latin-1 mojibake!)
+    const cleaned = s.replace(/[\u0B80-\u0BFF]+/g, '').replace(/\s{2,}/g, ' ').replace(/\(\s*\)/g, '').trim();
+    return cleaned || '—';
 }
 
 function generateCanReceiptPdf(destPath, data = {}) {
@@ -145,15 +168,23 @@ function generateDraftApplicationPdf(destPath, data = {}) {
             doc.pipe(stream);
 
             const { regular: regFont, bold: boldFont } = getTamilFontPaths();
+            const hasTamilFont = Boolean(regFont || boldFont);
             const drawText = (str, x, y, opts = {}, isBold = false) => {
-                const s = String(str || '');
-                if (hasTamilChars(s) && (isBold ? boldFont : regFont)) {
-                    doc.font(isBold ? boldFont : regFont);
+                const raw = String(str || '');
+                const s = safePdfText(raw, hasTamilFont);
+                if (hasTamilChars(s) && (isBold ? (boldFont || regFont) : (regFont || boldFont))) {
+                    doc.font(isBold ? (boldFont || regFont) : (regFont || boldFont));
                 } else {
                     doc.font(isBold ? 'Helvetica-Bold' : 'Helvetica');
                 }
                 doc.text(s, x, y, opts);
             };
+
+            const statusRaw = String(data.status || 'DRAFT_SAVED').toUpperCase();
+            const statusLabel = statusRaw === 'COMPLETED'
+                ? 'முடிந்தது / சான்றிதழ் தயார் (Completed)'
+                : ((statusRaw === 'SUBMITTED' || data.applicationNumber) ? 'சமர்ப்பிக்கப்பட்டது (Submitted)' : 'வரைவு / பாதியில் உள்ளது (Draft)');
+            const appRefDisplay = data.applicationNumber ? ` | குறிப்பு எண்: ${data.applicationNumber}` : '';
 
             // Header Banner
             doc.rect(36, 36, 523, 64).fillAndStroke('#064e3b', '#047857');
@@ -163,12 +194,12 @@ function generateDraftApplicationPdf(destPath, data = {}) {
             drawText('விண்ணப்பதாரர் சுயவிவரம் மற்றும் அரசு சேவை வரைவுப் படிவம் (Application Summary)', 50, 70);
 
             // Metadata Strip
-            doc.rect(36, 105, 523, 26).fillAndStroke('#ecfdf5', '#a7f3d0');
-            doc.fillColor('#065f46').fontSize(9);
-            drawText(`சேவை: ${serviceName}`, 46, 112, {}, true);
-            drawText(`தேதி: ${dateStr} ${timeStr}`, 390, 112);
+            doc.rect(36, 105, 523, 28).fillAndStroke('#ecfdf5', '#a7f3d0');
+            doc.fillColor('#065f46').fontSize(8.8);
+            drawText(`சேவை: ${serviceName}${appRefDisplay}`, 46, 113, { width: 340 }, true);
+            drawText(`தேதி: ${dateStr} ${timeStr}`, 395, 113);
 
-            let currentY = 140;
+            let currentY = 142;
             const drawSectionHeader = (title) => {
                 doc.rect(36, currentY, 523, 20).fillAndStroke('#f1f5f9', '#cbd5e1');
                 doc.fillColor('#0f172a').fontSize(10);
@@ -184,19 +215,20 @@ function generateDraftApplicationPdf(destPath, data = {}) {
                 }
                 doc.rect(36, currentY, 523, 22).stroke('#e2e8f0');
                 doc.fillColor('#475569').fontSize(8.5);
-                drawText(label, 44, currentY + 5);
+                drawText(label, 44, currentY + 5, { width: 170 });
                 doc.fillColor('#0f172a').fontSize(9);
-                drawText(val || '—', 220, currentY + 5, {}, true);
+                drawText(val || '—', 220, currentY + 5, { width: 332 }, true);
                 currentY += 22;
             };
 
-            drawRow('பெயர் (Name)', citizenName, true);
-            drawRow('தந்தை / கணவர் பெயர்', fatherName);
-            drawRow('கைபேசி எண் (Mobile)', `+91 ${mobile}`, true);
-            drawRow('ஆதார் எண் (Aadhaar)', maskedAadhaar);
-            drawRow('பிறந்த தேதி & பாலினம்', `${data.headDob || data.dob || '—'} | ${data.headGenderTam || data.genderTam || data.headGender || data.gender || '—'}`, true);
-            drawRow('முழு முகவரி (Address)', address);
-            drawRow('வட்டம் & மாவட்டம் (Taluk, District)', `${data.taluk || '—'}, ${data.district || '—'} - ${data.pincode || '—'}`, true);
+            drawRow('விண்ணப்ப நிலை (Status)', `${statusLabel}${data.applicationNumber ? ` (${data.applicationNumber})` : ''}`, true);
+            drawRow('பெயர் (Name)', citizenName);
+            drawRow('தந்தை / கணவர் பெயர்', fatherName, true);
+            drawRow('கைபேசி எண் (Mobile)', `+91 ${mobile}`);
+            drawRow('ஆதார் எண் (Aadhaar)', maskedAadhaar, true);
+            drawRow('பிறந்த தேதி & பாலினம்', `${data.headDob || data.dob || '—'} | ${data.headGenderTam || data.genderTam || data.headGender || data.gender || '—'}`);
+            drawRow('முழு முகவரி (Address)', address, true);
+            drawRow('வட்டம் & மாவட்டம் (Taluk, District)', `${data.taluk || '—'}, ${data.district || '—'} - ${data.pincode || '—'}`);
 
             currentY += 10;
             drawSectionHeader(`2. குடும்ப உறுப்பினர்கள் பட்டியல் (Family Members: ${members.length || 1} நபர்கள்)`);

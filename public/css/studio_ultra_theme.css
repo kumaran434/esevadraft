@@ -485,6 +485,31 @@ body.eseva-studio-ui .chat-option-chip:hover {
     box-shadow: 0 6px 16px -4px rgba(79, 70, 229, 0.18) !important;
 }
 
+body.eseva-studio-ui .chat-inline-upload-btn {
+    background: #fafbfc !important;
+    border: 1.5px dashed #cbd5e1 !important;
+    color: #0f172a !important;
+    padding: 7px 14px 7px 9px !important;
+    border-radius: 10px !important;
+    font-size: 12.2px !important;
+    font-weight: 600 !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03) !important;
+    transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+body.eseva-studio-ui .chat-inline-upload-btn:hover {
+    background: #eef2ff !important;
+    border-color: #818cf8 !important;
+    color: #312e81 !important;
+    transform: translateY(-1px) !important;
+    box-shadow: 0 4px 12px -4px rgba(79, 70, 229, 0.18) !important;
+}
+
+body.eseva-studio-ui .chat-inline-upload-btn:hover .chat-upload-icon-chip {
+    background: #e0e7ff !important;
+    color: #4f46e5 !important;
+}
+
 /* Floating Modern Studio Composer */
 body.eseva-studio-ui .chat-input-box {
     background: #ffffff !important;

@@ -381,8 +381,10 @@ function phoneticEngWordToTam(word) {
     if (clean.length === 1 && INITIAL_ENG_TO_TAM[clean]) return INITIAL_ENG_TO_TAM[clean];
 
     const consMap = [
-        ['ksh', 'க்ஷ'], ['shr', 'ஸ்ரீ'], ['ch', 'ச'], ['sh', 'ஷ'], ['th', 'த'],
-        ['dh', 'த'], ['zh', 'ழ'], ['ng', 'ங'], ['nj', 'ஞ'], ['nk', 'ங்க'],
+        ['ksh', 'க்ஷ'], ['shr', 'ஸ்ரீ'], ['ndh', 'ந்த'], ['nth', 'ந்த'], ['nch', 'ஞ்ச'],
+        ['ngh', 'ங்க'], ['tth', 'த்த'], ['ddh', 'த்த'], ['ch', 'ச'], ['sh', 'ஷ'],
+        ['th', 'த'], ['dh', 'த'], ['bh', 'ப'], ['gh', 'க'], ['kh', 'க'], ['ph', 'ப'],
+        ['zh', 'ழ'], ['ng', 'ங'], ['nj', 'ஞ'], ['nk', 'ங்க'],
         ['nd', 'ந்த'], ['nt', 'ந்த'], ['mp', 'ம்ப'], ['mb', 'ம்ப'], ['kk', 'க்க'],
         ['tt', 'ட்ட'], ['pp', 'ப்ப'], ['ll', 'ல்ல'], ['nn', 'ண்ண'], ['rr', 'ற்ற'],
         ['ss', 'ஸ'], ['k', 'க'], ['g', 'க'], ['c', 'க'], ['j', 'ஜ'],
@@ -436,7 +438,9 @@ function phoneticEngWordToTam(word) {
         }
 
         if (matchedCons) {
-            const [cEng, cTam] = matchedCons;
+            const [cEng, rawCTam] = matchedCons;
+            // Tamil grammar law: word-initial 'n' is ALWAYS 'ந' (never 'ன'), e.g. Nandhini -> நந்தினி
+            const cTam = (i === 0 && cEng === 'n') ? 'ந' : rawCTam;
             i += cEng.length;
             // Match following vowel sign
             let hasVowel = false;
@@ -675,6 +679,36 @@ function formatStreetWithHamlet(citizenProfile = {}, geo = {}) {
     };
 }
 
+/**
+ * Guarantees bilingual Tamil + English pairs inside subServiceData
+ * (Remove Member, Add Member, Change Head) regardless of whether the operator typed on an English or Tamil keyboard.
+ */
+function normalizeSubServiceBilingualNames(subData) {
+    if (!subData || typeof subData !== 'object') return subData;
+    const rawMemEng = String(subData.memberNameEng || (!containsTamil(subData.memberName) ? subData.memberName : '') || '').trim();
+    const rawMemTam = String(subData.memberNameTam || (containsTamil(subData.memberName) ? subData.memberName : '') || '').trim();
+    if (rawMemEng || rawMemTam || subData.memberName) {
+        const seedEng = rawMemEng || String(subData.memberName || '').trim();
+        const seedTam = rawMemTam || String(subData.memberName || '').trim();
+        const pair = ensureBilingualPair(seedEng, seedTam);
+        if (pair.eng) subData.memberNameEng = pair.eng;
+        if (pair.tam) subData.memberNameTam = pair.tam;
+        subData.memberName = pair.eng || pair.tam || subData.memberName;
+    }
+
+    const rawHeadEng = String(subData.newHeadNameEng || (!containsTamil(subData.newHeadName) ? subData.newHeadName : '') || '').trim();
+    const rawHeadTam = String(subData.newHeadNameTam || (containsTamil(subData.newHeadName) ? subData.newHeadName : '') || '').trim();
+    if (rawHeadEng || rawHeadTam || subData.newHeadName) {
+        const seedEng = rawHeadEng || String(subData.newHeadName || '').trim();
+        const seedTam = rawHeadTam || String(subData.newHeadName || '').trim();
+        const pair = ensureBilingualPair(seedEng, seedTam);
+        if (pair.eng) subData.newHeadNameEng = pair.eng;
+        if (pair.tam) subData.newHeadNameTam = pair.tam;
+        subData.newHeadName = pair.eng || pair.tam || subData.newHeadName;
+    }
+    return subData;
+}
+
 module.exports = {
     containsTamil,
     containsEnglish,
@@ -684,6 +718,7 @@ module.exports = {
     transliterateToTamil,
     transliterateToEnglish,
     ensureBilingualPair,
+    normalizeSubServiceBilingualNames,
     normalizeTamilInitialsFromEnglish,
     tokenizeNameWithInitials,
     formatStreetWithHamlet

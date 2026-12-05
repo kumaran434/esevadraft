@@ -252,7 +252,8 @@ async function handleHeadAadhaar(ctx, req, res) {
                     null,
                     {
                         frontBoundingBox: sess.tempUploads.headAadhaarFrontBoundingBox,
-                        backBoundingBox: sess.tempUploads.headAadhaarBackBoundingBox
+                        backBoundingBox: sess.tempUploads.headAadhaarBackBoundingBox,
+                        backRotation: extractedBack?.rotationDegrees ?? null
                     }
                 );
             } catch (mergeErr) {

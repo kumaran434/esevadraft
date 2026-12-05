@@ -506,6 +506,78 @@
             color: #065f46;
             line-height: 1.45;
         }
+        .stepper-error-card {
+            background: linear-gradient(180deg, #fff1f2 0%, #fef2f2 100%);
+            border: 1.5px solid #fca5a5;
+            border-radius: 12px;
+            padding: 11px 13px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            box-shadow: 0 4px 12px -4px rgba(220, 38, 38, 0.16);
+        }
+        .stepper-error-header {
+            display: flex;
+            align-items: flex-start;
+            gap: 9px;
+        }
+        .stepper-error-icon {
+            width: 26px;
+            height: 26px;
+            border-radius: 8px;
+            background: #dc2626;
+            color: #ffffff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12.5px;
+            flex-shrink: 0;
+            margin-top: 1px;
+        }
+        .stepper-error-body {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            min-width: 0;
+            flex: 1;
+        }
+        .stepper-error-title {
+            font-size: 12.5px;
+            font-weight: 800;
+            color: #991b1b;
+            line-height: 1.35;
+        }
+        .stepper-error-lines {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #7f1d1d;
+            line-height: 1.45;
+            white-space: pre-line;
+            word-break: break-word;
+        }
+        .stepper-error-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            padding-top: 4px;
+            border-top: 1px dashed #fecaca;
+        }
+        .stopped-error-detail {
+            margin-top: 8px;
+            padding: 9px 12px;
+            border-radius: 10px;
+            background: #ffffff;
+            border: 1px solid #fecaca;
+            color: #991b1b;
+            font-size: 12px;
+            font-weight: 700;
+            line-height: 1.45;
+            white-space: pre-line;
+            word-break: break-word;
+        }
         .stepper-approval-actions {
             display: flex;
             gap: 8px;
@@ -685,19 +757,21 @@
             gap: 5px;
         }
 
-        /* Application number banner */
+        /* Compact 1-line Submitted Application PDF bar */
         .app-number-banner {
             display: none;
             position: relative;
-            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
-            color: white;
-            padding: 10px 16px;
-            border-bottom: 2px solid #10b981;
-            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
-            animation: fadeInDown 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            background: #ecfdf5;
+            color: #166534;
+            padding: 6px 14px;
+            border-bottom: 1.5px solid #86efac;
+            animation: fadeInDown 0.2s cubic-bezier(0.4, 0, 0.2, 1);
         }
-        .app-number-banner.show { display: block; }
-        .app-number-banner .ref-no { font-family: monospace; font-size: 15px; letter-spacing: 1.5px; font-weight: 800; }
+        .app-number-banner.show { display: flex; }
+        .app-number-banner .ref-no { font-family: monospace; font-size: 12px; letter-spacing: 0.5px; font-weight: 800; }
 
         /* Resume banner */
         .resume-banner {
