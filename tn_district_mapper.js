@@ -136,6 +136,50 @@ for (let i = 0; i < MASTER_VILLAGES.length; i++) {
     }
 }
 
+// =============================================================================
+// 2B. Fast Pincode -> District Index (Prevents urban locality hijacks like Vellore Saidapet -> Chennai!)
+// =============================================================================
+const PINCODE_TO_DISTRICTS = new Map();
+const PINCODE_TO_MODERN_DISTRICTS = new Map();
+const PIN3_TO_DISTRICTS = new Map();
+
+function addPinDistrictIndex(pinRaw, districtName, parentDistrictName = '') {
+    const pin = String(pinRaw || '').trim().replace(/\D/g, '');
+    if (pin.length !== 6 || !districtName) return;
+    const dClean = cleanStr(districtName);
+    if (!dClean) return;
+    if (!PINCODE_TO_DISTRICTS.has(pin)) PINCODE_TO_DISTRICTS.set(pin, new Set());
+    PINCODE_TO_DISTRICTS.get(pin).add(dClean);
+    if (!PINCODE_TO_MODERN_DISTRICTS.has(pin)) PINCODE_TO_MODERN_DISTRICTS.set(pin, new Set());
+    PINCODE_TO_MODERN_DISTRICTS.get(pin).add(String(districtName).trim());
+
+    const pin3 = pin.slice(0, 3);
+    if (!PIN3_TO_DISTRICTS.has(pin3)) PIN3_TO_DISTRICTS.set(pin3, new Set());
+    PIN3_TO_DISTRICTS.get(pin3).add(dClean);
+
+    if (parentDistrictName) {
+        const pClean = cleanStr(parentDistrictName);
+        if (pClean) {
+            PINCODE_TO_DISTRICTS.get(pin).add(pClean);
+            PIN3_TO_DISTRICTS.get(pin3).add(pClean);
+        }
+    }
+}
+
+for (const list of REVENUE_VILLAGES_BY_KEY.values()) {
+    for (const rec of list) {
+        addPinDistrictIndex(rec.pincode, rec.district, rec.parentDistrict);
+    }
+}
+if (TN_PINCODE_TALUK_MAP && typeof TN_PINCODE_TALUK_MAP === 'object') {
+    for (const [pinKey, info] of Object.entries(TN_PINCODE_TALUK_MAP)) {
+        if (info && info.district) {
+            const dNorm = normalizeTnDistrictName(info.district);
+            addPinDistrictIndex(pinKey, dNorm ? dNorm.district : info.district, dNorm ? dNorm.parentDistrict : '');
+        }
+    }
+}
+
 function normalizeTnDistrictName(district = '') {
     const k = cleanStr(district);
     if (!k) return null;
@@ -159,6 +203,66 @@ function isDistrictCompatible(recordDistrict, recordParentDistrict, districtHint
     // Also handle reverse: hint is child district (Ranipet) while record has same parent
     if (dNorm && dNorm.parentDistrict && cleanStr(dNorm.parentDistrict) === recDistClean) return false;
     return false;
+}
+
+function isDistrictSupportedByPincode(districtHint = '', pincode = '') {
+    const pin = String(pincode || '').trim().replace(/\D/g, '');
+    if (pin.length !== 6) return false;
+    const dNorm = normalizeTnDistrictName(districtHint);
+    const hintClean = dNorm ? cleanStr(dNorm.district) : cleanStr(districtHint);
+    if (!hintClean) return false;
+
+    const exactSet = PINCODE_TO_DISTRICTS.get(pin);
+    if (exactSet && exactSet.size > 0) {
+        for (const d of exactSet) {
+            if (d === hintClean || isDistrictCompatible(d, '', districtHint)) return true;
+        }
+    }
+    const zoneSet = PIN3_TO_DISTRICTS.get(pin.slice(0, 3));
+    if (zoneSet && zoneSet.size > 0) {
+        for (const d of zoneSet) {
+            if (d === hintClean || isDistrictCompatible(d, '', districtHint)) return true;
+        }
+    }
+    return false;
+}
+
+function isCandidatePincodeCompatible(candidate, pincode = '') {
+    const pin = String(pincode || '').trim().replace(/\D/g, '');
+    if (pin.length !== 6 || !candidate) return true;
+    const cPin = String(candidate.pincode || '').trim().replace(/\D/g, '');
+    if (cPin.length === 6) {
+        if (cPin.slice(0, 3) === pin.slice(0, 3)) return true;
+    }
+    const zoneSet = PIN3_TO_DISTRICTS.get(pin.slice(0, 3));
+    if (zoneSet && zoneSet.size > 0) {
+        const cDist = cleanStr(candidate.district);
+        const cParent = cleanStr(candidate.parentDistrict);
+        if ((cDist && zoneSet.has(cDist)) || (cParent && zoneSet.has(cParent))) return true;
+        return false;
+    }
+    return true;
+}
+
+function extractDistrictFromText(fullAddressText = '') {
+    const raw = String(fullAddressText || '').trim();
+    if (!raw) return '';
+    const tokens = raw.split(/[,|\n;\s]+/).map(t => cleanStr(t)).filter(t => t.length >= 4);
+    for (let i = tokens.length - 1; i >= 0; i--) {
+        const dRec = DISTRICT_BY_KEY.get(tokens[i]);
+        if (dRec && dRec.district) return dRec.district;
+    }
+    return '';
+}
+
+function inferDistrictFromExactPincode(pincode = '') {
+    const pin = String(pincode || '').trim().replace(/\D/g, '');
+    if (pin.length !== 6) return '';
+    const modSet = PINCODE_TO_MODERN_DISTRICTS.get(pin);
+    if (modSet && modSet.size === 1) {
+        return Array.from(modSet)[0];
+    }
+    return '';
 }
 
 function pickBestTalukCandidate(candidates, districtHint = '') {
@@ -436,6 +540,15 @@ function disambiguateRevenueVillage(candidates, { districtHint = '', talukHint =
         if (distFiltered.length > 0) {
             pool = distFiltered;
         } else {
+            // VETO: If the 6-digit Pincode OR explicit Taluk proves the Aadhaar's District is genuinely valid
+            // (e.g. Vellore 632012 + urban locality "Saidapet"), NEVER hijack to Chennai's Saidapet (600015)!
+            const pinSupportsHint = pin.length === 6 && isDistrictSupportedByPincode(districtHint, pin);
+            const explicitTalukRec = tClean ? lookupTnTaluk(talukHint, districtHint, '') : null;
+            const talukSupportsHint = Boolean(explicitTalukRec && isDistrictCompatible(explicitTalukRec.district, explicitTalukRec.parentDistrict, districtHint));
+            if (pinSupportsHint || talukSupportsHint) {
+                return { match: null, ambiguousTaluks: [] };
+            }
+
             // Misprinted/Wrong District on Aadhaar (e.g. "Perambalur" printed instead of "Ranipet")!
             // Recover deterministically via: (a) Exact 6-digit Pincode, (b) 3-digit Postal Zone Prefix (handles
             // Sub-Office vs Branch-Office last-digit PIN variance!), (c) Explicit Taluk, or (d) Statewide Unique Village!
@@ -466,6 +579,9 @@ function disambiguateRevenueVillage(candidates, { districtHint = '', talukHint =
             }
             const stateUniqueJuris = new Set(pool.map(c => `${cleanStr(c.district)}|${cleanStr(c.taluk)}`));
             if (stateUniqueJuris.size === 1) {
+                if (pin.length === 6 && !isCandidatePincodeCompatible(pool[0], pin)) {
+                    return { match: null, ambiguousTaluks: [] };
+                }
                 return { match: pool[0], ambiguousTaluks: [] };
             }
             return { match: null, ambiguousTaluks: [] };
@@ -481,14 +597,20 @@ function disambiguateRevenueVillage(candidates, { districtHint = '', talukHint =
         if (talukFiltered.length > 1) pool = talukFiltered;
     }
 
-    // 3. Unique match after District/Taluk filter -> 100% confident!
+    // 3. Unique match after District/Taluk filter -> 100% confident (unless PIN contradicts)!
     if (pool.length === 1) {
+        if (pin.length === 6 && !isCandidatePincodeCompatible(pool[0], pin)) {
+            return { match: null, ambiguousTaluks: [] };
+        }
         return { match: pool[0], ambiguousTaluks: [] };
     }
 
     // Check if all remaining candidates belong to the EXACT SAME district + taluk
     const uniqueJurisdictions = new Set(pool.map(c => `${cleanStr(c.district)}|${cleanStr(c.taluk)}`));
     if (uniqueJurisdictions.size === 1) {
+        if (pin.length === 6 && !isCandidatePincodeCompatible(pool[0], pin)) {
+            return { match: null, ambiguousTaluks: [] };
+        }
         return { match: pool[0], ambiguousTaluks: [] };
     }
 
@@ -763,7 +885,8 @@ function lookupTnPincode(pincode = '') {
  *   3.  Normalized 38-District Passthrough (ZERO blind PIN-code guessing/overwriting!)
  */
 function resolveTnDistrict(district = '', taluk = '', village = '', pincode = '', fullAddressText = '') {
-    const dClean = cleanStr(district);
+    const effectiveDistrict = district || extractDistrictFromText(fullAddressText) || inferDistrictFromExactPincode(pincode) || '';
+    const dClean = cleanStr(effectiveDistrict);
     const tClean = cleanStr(taluk);
     const vClean = cleanStr(village);
     const combinedAddr = [village, fullAddressText].filter(Boolean).join(', ');
@@ -776,7 +899,7 @@ function resolveTnDistrict(district = '', taluk = '', village = '', pincode = ''
         if (learned && learned.taluk && learned.district) {
             const distMeta = normalizeTnDistrictName(learned.district);
             const parentDist = distMeta?.parentDistrict || '';
-            if (!dClean || isDistrictCompatible(learned.district, parentDist, district)) {
+            if (!dClean || isDistrictCompatible(learned.district, parentDist, effectiveDistrict)) {
                 const expectedDistClean = cleanStr(learned.district);
                 const parentDistClean = cleanStr(parentDist);
                 const wasDistrictCorrected = Boolean(dClean && !dClean.includes(expectedDistClean)) || Boolean(parentDistClean && dClean.includes(parentDistClean));
@@ -804,7 +927,7 @@ function resolveTnDistrict(district = '', taluk = '', village = '', pincode = ''
     // -------------------------------------------------------------------------
     // TIER 1B: Curated Revenue Village / Confirmed Hamlet Lexicon (District-Aware + Wrong-District Recovery)
     // -------------------------------------------------------------------------
-    const villageLookup = lookupTnVillage(village, combinedAddr, district, taluk, pincode);
+    const villageLookup = lookupTnVillage(village, combinedAddr, effectiveDistrict, taluk, pincode);
     const villageMatch = villageLookup ? (villageLookup.item || villageLookup) : null;
     const matchedDirect = villageLookup ? Boolean(villageLookup.matchedDirect) : false;
     if (villageMatch) {
@@ -845,7 +968,7 @@ function resolveTnDistrict(district = '', taluk = '', village = '', pincode = ''
     // -------------------------------------------------------------------------
     // TIER 1C: Complete 18,595 Official LGD Revenue Villages Master + Auto-Hamlet
     // -------------------------------------------------------------------------
-    const officialRes = lookupOfficialTnRevenueVillage(village, combinedAddr, district, taluk, pincode);
+    const officialRes = lookupOfficialTnRevenueVillage(village, combinedAddr, effectiveDistrict, taluk, pincode);
     if (officialRes && officialRes.record) {
         const rec = officialRes.record;
         const expectedDistClean = cleanStr(rec.district);
@@ -880,9 +1003,9 @@ function resolveTnDistrict(district = '', taluk = '', village = '', pincode = ''
     // TIER 2: Complete Official 38-District / 318-Taluk Master Registry
     // (Matches explicit taluk, town/village taluk names, or taluk mentioned in address)
     // -------------------------------------------------------------------------
-    const talukMatch = lookupTnTaluk(taluk, district, '')
-        || lookupTnTaluk(village, district, '')
-        || lookupTnTaluk('', district, fullAddressText);
+    const talukMatch = lookupTnTaluk(taluk, effectiveDistrict, '')
+        || lookupTnTaluk(village, effectiveDistrict, '')
+        || lookupTnTaluk('', effectiveDistrict, fullAddressText);
     if (talukMatch) {
         const expectedDistClean = cleanStr(talukMatch.district);
         const parentDistClean = cleanStr(talukMatch.parentDistrict || '');
@@ -908,10 +1031,10 @@ function resolveTnDistrict(district = '', taluk = '', village = '', pincode = ''
     // -------------------------------------------------------------------------
     // TIER 3: Official 38-District Normalization Passthrough (NO Blind PIN Guess!)
     // -------------------------------------------------------------------------
-    const normDist = normalizeTnDistrictName(district);
+    const normDist = normalizeTnDistrictName(effectiveDistrict);
     const resObj = {
-        district: normDist ? normDist.district : (district || ''),
-        districtTam: normDist ? normDist.districtTam : (district || ''),
+        district: normDist ? normDist.district : (effectiveDistrict || ''),
+        districtTam: normDist ? normDist.districtTam : (effectiveDistrict || ''),
         taluk: taluk || '',
         talukTam: taluk || '',
         village: village || '',

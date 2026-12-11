@@ -20,9 +20,10 @@ const ALLOWED_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.pdf']);
 const storage = multer.diskStorage({
     destination: (req, file, cb) => cb(null, uploadDir),
     filename: (req, file, cb) => {
-        const cleanBase = path.basename(file.originalname || 'upload').replace(/[^a-zA-Z0-9._-]/g, '_');
-        const uniqueSuffix = Date.now() + '-' + cleanBase;
-        cb(null, uniqueSuffix);
+        const rawExt = path.extname(file.originalname || '').toLowerCase().replace(/[^a-z0-9.]/g, '');
+        const safeExt = /^\.[a-z0-9]{2,5}$/.test(rawExt) ? rawExt : '.jpeg';
+        const safeStem = path.basename(file.originalname || 'Upload', path.extname(file.originalname || '')).replace(/[^a-zA-Z0-9]/g, '').slice(0, 24) || 'Upload';
+        cb(null, `${safeStem}${Date.now()}${safeExt}`);
     }
 });
 const upload = multer({

@@ -77,7 +77,7 @@ async function handleResidenceProof(ctx, req, res) {
             return true;
         }
 
-        const optDoc = await produceCompliantDocument(uploadedFile.path);
+        const optDoc = await produceCompliantDocument(uploadedFile.path, { sess });
         const extTypeUp = String(extracted?.documentType || extracted?.residenceProofCategory || '').toUpperCase();
         const isGasDoc = extTypeUp.includes('GAS') ||
                          !!(extracted?.gasDetails?.consumerNumber) ||

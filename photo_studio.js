@@ -10,6 +10,8 @@ const path = require('path');
 
 const {
     getSafeStudioDir,
+    sanitizeAlphanumericFileStem,
+    convertPdfToJpeg,
     compressHeavyPdf,
     cropDocumentToExactBoundary,
     orientCardHorizontally,
@@ -44,7 +46,7 @@ async function produceCompliantPassportPhoto(inputPath, options = {}) {
     const baseH = Number(options.photoHeight || policy.photoHeight || (targetMaxKb >= 100 ? 460 : 230));
     const baseQuality = Number(policy.photoQualityTarget || (targetMaxKb >= 100 ? 92 : 86));
 
-    const outputPath = path.join(studioDir, `studio_passport_${Date.now()}.jpeg`);
+    const outputPath = path.join(studioDir, `PassportPhoto${Date.now()}.jpeg`);
 
     try {
         // 1. Inspect image dimensions with EXIF rotation
@@ -215,8 +217,17 @@ async function produceCompliantDocument(inputPath, options = {}, legacyMaxKb = n
     const policy = resolveServiceDocumentPolicy(normalizedOpts);
     const maxKb = Number(normalizedOpts.maxKb || policy.maxSizeKB || 850);
     const maxBytes = maxKb * 1024;
+    const shouldForceJpeg = Boolean(
+        policy.forceJpegOnly ||
+        normalizedOpts.forceJpeg === true ||
+        (!normalizedOpts.portal && !normalizedOpts.service && !normalizedOpts.sess && Number(normalizedOpts.maxKb) >= 800 && Number(normalizedOpts.maxKb) <= 1024)
+    );
 
     if (inputPath.toLowerCase().endsWith('.pdf')) {
+        if (shouldForceJpeg) {
+            console.log(`🖼️ [TNPDS JPEG-Only] Converting PDF to JPEG for ${policy.serviceId || 'TNPDS'}: ${path.basename(inputPath)}`);
+            return await convertPdfToJpeg(inputPath, maxKb);
+        }
         const sz = fs.statSync(inputPath).size;
         if (sz > maxBytes) {
             console.log(`📄 Large PDF detected (${(sz / 1024).toFixed(1)} KB > ${maxKb} KB for ${policy.serviceId || policy.portal}). Compressing cleanly under ${maxKb} KB...`);
@@ -228,7 +239,8 @@ async function produceCompliantDocument(inputPath, options = {}, legacyMaxKb = n
 
     const sharp = getSharp();
     if (!sharp) return inputPath;
-    const outputJpg = path.join(studioDir, `doc_${Date.now()}_${path.basename(inputPath, path.extname(inputPath))}.jpeg`);
+    const safeStem = sanitizeAlphanumericFileStem(inputPath, 'Doc').slice(0, 12);
+    const outputJpg = path.join(studioDir, `Doc${Date.now()}${safeStem}.jpeg`);
     let croppedPath = inputPath;
     let orientedPath = inputPath;
 
@@ -323,7 +335,7 @@ async function extractFacePassportFromDocument(filePath, boundingBox = null, opt
 
         if (extractW < 40 || extractH < 40) return null;
 
-        const tempRawCrop = path.join(studioDir, `raw_face_crop_${Date.now()}.jpeg`);
+        const tempRawCrop = path.join(studioDir, `FaceCrop${Date.now()}.jpeg`);
         await sharp(filePath)
             .extract({ left, top, width: extractW, height: extractH })
             .toFile(tempRawCrop);
@@ -348,6 +360,8 @@ module.exports = {
     produceDualSidedDocument,
     cropDocumentToExactBoundary,
     orientCardHorizontally,
+    convertPdfToJpeg,
+    sanitizeAlphanumericFileStem,
     compressHeavyPdf,
     extractFacePassportFromDocument,
     generatePreviewFromPdf

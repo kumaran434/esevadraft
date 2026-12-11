@@ -251,6 +251,7 @@ async function handleHeadAadhaar(ctx, req, res) {
                     sess.tempUploads.headAadhaarBack,
                     null,
                     {
+                        sess,
                         frontBoundingBox: sess.tempUploads.headAadhaarFrontBoundingBox,
                         backBoundingBox: sess.tempUploads.headAadhaarBackBoundingBox,
                         backRotation: extractedBack?.rotationDegrees ?? null
@@ -262,6 +263,7 @@ async function handleHeadAadhaar(ctx, req, res) {
             if (!mergedPdf || !fs.existsSync(mergedPdf) || fs.statSync(mergedPdf).size < 100) {
                 try {
                     mergedPdf = await produceCompliantDocument(frontPath, {
+                        sess,
                         boundingBox: sess.tempUploads.headAadhaarFrontBoundingBox
                     });
                 } catch (_) {

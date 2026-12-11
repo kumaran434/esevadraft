@@ -13,7 +13,7 @@
             'e-Seva Operator';
         const mobile = localStorage.getItem('eseva_operator_mobile') || localStorage.getItem('eseva_auth_mobile') || '';
         const verEl = document.querySelector('.app-version-num');
-        const appVersion = verEl && verEl.textContent ? verEl.textContent.replace(/^v/i, '').trim() : '1.1.63';
+        const appVersion = verEl && verEl.textContent ? verEl.textContent.replace(/^v/i, '').trim() : '1.1.64';
         return { uid, name, mobile, appVersion };
     }
 

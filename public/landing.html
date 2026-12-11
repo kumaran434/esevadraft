@@ -22,7 +22,7 @@
                 <span class="brand-text-wrap">
                     <span class="brand-title-row">
                         <span class="brand-name">eSeva<span class="accent">Draft</span></span>
-                        <span class="version-pill js-version-badge">v1.1.63</span>
+                        <span class="version-pill js-version-badge">v1.1.64</span>
                     </span>
                     <span class="brand-sub">தமிழ்நாடு அரசு சேவைகள் AI • Desktop Suite</span>
                 </span>
@@ -68,7 +68,7 @@
                             <i class="fa-brands fa-windows"></i>
                             <span class="btn-download-meta">
                                 <span class="btn-download-title">Windows-க்கு பதிவிறக்கம் செய்க</span>
-                                <span class="btn-download-sub">eSevaDraft Desktop Setup (<span class="js-version-text">v1.1.63</span>) • 64-bit .exe</span>
+                                <span class="btn-download-sub">eSevaDraft Desktop Setup (<span class="js-version-text">v1.1.64</span>) • 64-bit .exe</span>
                             </span>
                         </a>
 
@@ -321,7 +321,7 @@
                         <i class="fa-brands fa-windows"></i>
                         <span class="btn-download-meta">
                             <span class="btn-download-title">eSevaDraft Desktop பதிவிறக்கம் (.exe)</span>
-                            <span class="btn-download-sub">பதிப்பு <span class="js-version-text">v1.1.63</span> • Windows 10 / 11 (64-bit)</span>
+                            <span class="btn-download-sub">பதிப்பு <span class="js-version-text">v1.1.64</span> • Windows 10 / 11 (64-bit)</span>
                         </span>
                     </a>
                 </div>
@@ -338,7 +338,7 @@
             <div class="footer-meta">
                 <span><i class="fa-brands fa-windows"></i> Windows Desktop App</span>
                 <span>•</span>
-                <span>பதிப்பு: <strong class="js-version-text" style="color:#e2e8f0;">v1.1.63</strong></span>
+                <span>பதிப்பு: <strong class="js-version-text" style="color:#e2e8f0;">v1.1.64</strong></span>
                 <span>•</span>
                 <span>&copy; <span id="footerYear">2026</span> eSevaDraft</span>
             </div>
@@ -364,7 +364,7 @@
                 const m = String(v || '').match(/(\d+)\.(\d+)\.(\d+)/);
                 return m ? (parseInt(m[1], 10) * 10000 + parseInt(m[2], 10) * 100 + parseInt(m[3], 10)) : 0;
             }
-            const EMBEDDED_VER = '1.1.63';
+            const EMBEDDED_VER = '1.1.64';
             fetch('/api/download/version', { cache: 'no-store' })
                 .then(function (r) { return r.ok ? r.json() : null; })
                 .then(function (data) {

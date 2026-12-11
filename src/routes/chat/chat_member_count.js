@@ -53,7 +53,7 @@ async function handleMemberCount(ctx, req, res) {
             if (extracted.taluk) sess.citizenProfile.taluk = extracted.taluk;
             if (extracted.village) sess.citizenProfile.village = extracted.village;
 
-            const fullPdf = await produceCompliantDocument(uploadedFile.path);
+            const fullPdf = await produceCompliantDocument(uploadedFile.path, { sess });
             sess.tempUploads = sess.tempUploads || {};
             sess.tempUploads.headAadhaarFront = uploadedFile.path;
             updateHeadMember(sess.citizenProfile, fullPdf);

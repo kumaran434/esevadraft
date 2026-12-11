@@ -17,8 +17,12 @@ async function processDraftDocuments(cleanMob, prof, docPackage, draftData, opti
                 const b64Data = base64Docs[`${docType}Base64`];
                 const raw = b64Data.includes('base64,') ? b64Data.split('base64,')[1] : b64Data;
                 const fName = base64Docs[`${docType}Name`] || `${docType}.jpg`;
+                const safeDocType = String(docType || 'Doc').replace(/[^a-zA-Z0-9]/g, '');
+                const safeExtRaw = path.extname(fName).toLowerCase().replace(/[^a-z0-9.]/g, '');
+                const safeExt = /^\.[a-z0-9]{2,5}$/.test(safeExtRaw) ? safeExtRaw : '.jpg';
+                const safeStem = path.basename(fName, path.extname(fName)).replace(/[^a-zA-Z0-9]/g, '').slice(0, 20) || 'File';
                 const baseUploadDir = getActiveUploadsDir();
-                const tempP = path.join(baseUploadDir, `${cleanMob}_${docType}_${fName}`);
+                const tempP = path.join(baseUploadDir, `${String(cleanMob || '').replace(/[^a-zA-Z0-9]/g, '')}${safeDocType}${safeStem}${safeExt}`);
                 const tempPDir = path.dirname(tempP);
                 if (!fs.existsSync(tempPDir)) fs.mkdirSync(tempPDir, { recursive: true });
                 fs.writeFileSync(tempP, Buffer.from(raw, 'base64'));
@@ -148,18 +152,19 @@ async function processDraftDocuments(cleanMob, prof, docPackage, draftData, opti
 
     try {
         const { produceDualSidedDocument, extractFacePassportFromDocument } = require('../../../photo_studio');
+        const mergeService = prof.subService || draftData.subService || (isAddMemService ? 'TNPDS_ADD_MEMBER' : 'TNPDS_NEW_CARD');
         const headFront = docPackage.headAadhaarFront || prof.documents?.headAadhaarFront;
         const headBack = docPackage.headAadhaarBack || prof.documents?.headAadhaarBack;
-        if (headFront && headBack && (!docPackage.headAadhaar || !docPackage.headAadhaar.toLowerCase().includes('merged'))) {
-            const merged = await produceDualSidedDocument(headFront, headBack);
+        if (headFront && headBack && (!docPackage.headAadhaar || (!docPackage.headAadhaar.toLowerCase().includes('merged') && !docPackage.headAadhaar.toLowerCase().includes('mergeddoc')))) {
+            const merged = await produceDualSidedDocument(headFront, headBack, undefined, { service: mergeService });
             if (merged) {
                 docPackage.headAadhaar = merged;
             }
         }
         const memFront = docPackage.memberAadhaarFront || prof.documents?.memberAadhaarFront;
         const memBack = docPackage.memberAadhaarBack || prof.documents?.memberAadhaarBack;
-        if (memFront && memBack && (!docPackage.memberAadhaar || !docPackage.memberAadhaar.toLowerCase().includes('merged'))) {
-            const merged = await produceDualSidedDocument(memFront, memBack);
+        if (memFront && memBack && (!docPackage.memberAadhaar || (!docPackage.memberAadhaar.toLowerCase().includes('merged') && !docPackage.memberAadhaar.toLowerCase().includes('mergeddoc')))) {
+            const merged = await produceDualSidedDocument(memFront, memBack, undefined, { service: mergeService });
             if (merged) {
                 docPackage.memberAadhaar = merged;
                 if (prof.subServiceData) prof.subServiceData.docPath = merged;
@@ -173,8 +178,8 @@ async function processDraftDocuments(cleanMob, prof, docPackage, draftData, opti
                 const fPath = allDocSources[`${baseType}Front`] || allDocSources[baseType];
                 const bPath = allDocSources[key];
                 const curMerged = docPackage[baseType];
-                if (fPath && bPath && typeof fPath === 'string' && typeof bPath === 'string' && (!curMerged || !String(curMerged).toLowerCase().includes('merged'))) {
-                    const merged = await produceDualSidedDocument(fPath, bPath);
+                if (fPath && bPath && typeof fPath === 'string' && typeof bPath === 'string' && (!curMerged || (!String(curMerged).toLowerCase().includes('merged') && !String(curMerged).toLowerCase().includes('mergeddoc')))) {
+                    const merged = await produceDualSidedDocument(fPath, bPath, undefined, { service: mergeService });
                     if (merged) {
                         docPackage[baseType] = merged;
                         if (prof.documents) prof.documents[baseType] = merged;

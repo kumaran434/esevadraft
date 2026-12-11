@@ -68,7 +68,7 @@ async function handleMemberAadhaar(ctx, req, res) {
             sess.tempUploads?.expectingMemberDocType === 'BIRTH_CERTIFICATE';
         if (sess.tempUploads) sess.tempUploads.expectingMemberDocType = null;
 
-        const compliantPdf = await produceCompliantDocument(uploadedFile.path);
+        const compliantPdf = await produceCompliantDocument(uploadedFile.path, { sess });
         sess.tempUploads = sess.tempUploads || {};
         sess.tempUploads.currentMemberFront = uploadedFile.path;
         sess.tempUploads.currentMemberFrontBoundingBox = extracted.documentBoundingBox || null;
@@ -265,6 +265,7 @@ async function handleMemberAadhaar(ctx, req, res) {
                     sess.tempUploads.currentMemberBack,
                     null,
                     {
+                        sess,
                         frontBoundingBox: sess.tempUploads.currentMemberFrontBoundingBox || null,
                         backBoundingBox: backRawExtracted?.documentBoundingBox || null,
                         backRotation: backRawExtracted?.rotationDegrees ?? null
@@ -273,7 +274,7 @@ async function handleMemberAadhaar(ctx, req, res) {
             } catch (_) {}
         }
         if (!finalDocPdf || !fs.existsSync(finalDocPdf)) {
-            finalDocPdf = await produceCompliantDocument((memFrontPath && fs.existsSync(memFrontPath)) ? memFrontPath : uploadedFile.path);
+            finalDocPdf = await produceCompliantDocument((memFrontPath && fs.existsSync(memFrontPath)) ? memFrontPath : uploadedFile.path, { sess });
         }
 
         const extracted = await inspectAndExtractDocument(finalDocPdf || uploadedFile.path).catch(() => backRawExtracted || {});

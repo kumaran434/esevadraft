@@ -79,7 +79,7 @@ async function handleHeadPhoto(ctx, req, res) {
         if (qualityCheck.taluk) sess.citizenProfile.taluk = qualityCheck.taluk;
         if (qualityCheck.village) sess.citizenProfile.village = qualityCheck.village;
 
-        let fullPdf = await produceCompliantDocument(uploadedFile.path);
+        let fullPdf = await produceCompliantDocument(uploadedFile.path, { sess });
         if (!fullPdf) fullPdf = uploadedFile.path;
         sess.tempUploads = sess.tempUploads || {};
         sess.tempUploads.headAadhaarFront = uploadedFile.path;
@@ -128,7 +128,7 @@ async function handleHeadPhoto(ctx, req, res) {
         return true;
     }
 
-    const studioPhoto = await produceCompliantPassportPhoto(uploadedFile.path);
+    const studioPhoto = await produceCompliantPassportPhoto(uploadedFile.path, { sess });
     sess.citizenProfile.headPhotoPath = studioPhoto;
     sess.citizenProfile.documents = sess.citizenProfile.documents || {};
     sess.citizenProfile.documents.profilePhoto = studioPhoto;

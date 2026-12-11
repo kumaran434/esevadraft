@@ -1,7 +1,7 @@
 const path = require('path');
 const fs = require('fs');
 const { syncFatherOrHusband, normalizeDobWithYearFallback } = require('./profile_helpers');
-const { resolveTnDistrict, isOfficialTnTaluk, lookupTnTaluk } = require('../../tn_district_mapper');
+const { resolveTnDistrict, isOfficialTnTaluk, lookupTnTaluk, normalizeTnDistrictName } = require('../../tn_district_mapper');
 const { ensureBilingualPair } = require('../utils/bilingual_helper');
 const { normalizeRelationshipPair } = require('../portal/tnpds/helpers/relationship_matcher');
 const { recordVerifiedVillageTaluk, recordInitialCorrection, recordFieldCorrection } = require('./ai_correction_memory');
@@ -144,10 +144,47 @@ function applyProfileUpdates(sess, updated) {
             sess.citizenProfile.areaTam = aPair.tam;
         }
     }
+    const prevDistrict = sess.citizenProfile.district || '';
+    const prevTaluk = sess.citizenProfile.taluk || '';
+    const prevVillage = sess.citizenProfile.village || '';
+
     if (updated.pincode !== undefined) sess.citizenProfile.pincode = updated.pincode;
-    if (updated.district !== undefined) sess.citizenProfile.district = updated.district;
-    if (updated.taluk !== undefined) sess.citizenProfile.taluk = updated.taluk;
-    if (updated.village !== undefined) sess.citizenProfile.village = updated.village;
+    if (updated.district !== undefined) {
+        sess.citizenProfile.district = updated.district;
+        if (updated.districtTam !== undefined) {
+            sess.citizenProfile.districtTam = updated.districtTam;
+        } else if (String(updated.district || '').trim().toLowerCase() !== String(prevDistrict || '').trim().toLowerCase()) {
+            const dNorm = normalizeTnDistrictName(updated.district);
+            if (dNorm) {
+                sess.citizenProfile.district = dNorm.district;
+                sess.citizenProfile.districtTam = dNorm.districtTam;
+            } else {
+                sess.citizenProfile.districtTam = '';
+            }
+        }
+    }
+    if (updated.taluk !== undefined) {
+        sess.citizenProfile.taluk = updated.taluk;
+        if (updated.talukTam !== undefined) {
+            sess.citizenProfile.talukTam = updated.talukTam;
+        } else if (String(updated.taluk || '').trim().toLowerCase() !== String(prevTaluk || '').trim().toLowerCase()) {
+            const tNorm = lookupTnTaluk(updated.taluk, sess.citizenProfile.district || '', '');
+            if (tNorm) {
+                sess.citizenProfile.taluk = tNorm.taluk;
+                sess.citizenProfile.talukTam = tNorm.talukTam;
+            } else {
+                sess.citizenProfile.talukTam = '';
+            }
+        }
+    }
+    if (updated.village !== undefined) {
+        sess.citizenProfile.village = updated.village;
+        if (updated.villageTam !== undefined) {
+            sess.citizenProfile.villageTam = updated.villageTam;
+        } else if (String(updated.village || '').trim().toLowerCase() !== String(prevVillage || '').trim().toLowerCase()) {
+            sess.citizenProfile.villageTam = '';
+        }
+    }
 
     const profAddrText = [sess.citizenProfile.streetEng, sess.citizenProfile.streetTam, sess.citizenProfile.areaEng, sess.citizenProfile.areaTam].filter(Boolean).join(' ');
     const resolvedLoc = resolveTnDistrict(

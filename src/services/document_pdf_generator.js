@@ -42,6 +42,197 @@ function getSafeStudioDir() {
 
 const studioDir = getSafeStudioDir();
 
+function sanitizeAlphanumericFileStem(rawName, fallback = 'Doc') {
+    const base = path.basename(String(rawName || ''), path.extname(String(rawName || '')));
+    const clean = base.replace(/[^a-zA-Z0-9]/g, '');
+    return (clean || fallback).slice(0, 24);
+}
+
+function randomAlphaNum(len = 6) {
+    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+    let out = '';
+    for (let i = 0; i < len; i++) out += chars.charAt(Math.floor(Math.random() * chars.length));
+    return out;
+}
+
+function extractEmbeddedJpegsFromBuffer(buf) {
+    const jpegs = [];
+    let start = 0;
+    while ((start = buf.indexOf(Buffer.from([0xff, 0xd8, 0xff]), start)) !== -1) {
+        const end = buf.indexOf(Buffer.from([0xff, 0xd9]), start);
+        if (end !== -1) {
+            jpegs.push(buf.slice(start, end + 2));
+            start = end + 2;
+        } else {
+            break;
+        }
+    }
+    return jpegs;
+}
+
+async function convertPdfToJpeg(inputPdfPath, maxKb = 850) {
+    const sharp = getSharp();
+    if (!inputPdfPath || !fs.existsSync(inputPdfPath) || !sharp) return inputPdfPath;
+
+    const resolvedMaxKb = Number(maxKb || 850);
+    const targetBytes = resolvedMaxKb * 1024;
+    const safeStem = sanitizeAlphanumericFileStem(inputPdfPath, 'Pdf').slice(0, 12);
+    const outputJpgPath = path.join(studioDir, `Doc${Date.now()}${safeStem}.jpeg`);
+
+    const encodeBufferUnderLimit = async (imgBuf) => {
+        const qualities = resolvedMaxKb >= 400 ? [90, 82, 72, 60, 48, 36] : [80, 68, 56, 44, 34];
+        for (const q of qualities) {
+            await sharp(imgBuf)
+                .rotate()
+                .resize({ width: 1800, height: 2400, fit: 'inside', withoutEnlargement: true })
+                .flatten({ background: { r: 255, g: 255, b: 255 } })
+                .jpeg({ quality: q, chromaSubsampling: '4:2:0' })
+                .toFile(outputJpgPath);
+            if (fs.existsSync(outputJpgPath) && fs.statSync(outputJpgPath).size <= targetBytes) {
+                return outputJpgPath;
+            }
+        }
+        return fs.existsSync(outputJpgPath) ? outputJpgPath : null;
+    };
+
+    // Fast Path A: Existing sibling _preview.jpg
+    const previewSibling = inputPdfPath.replace(/\.pdf$/i, '_preview.jpg');
+    if (fs.existsSync(previewSibling)) {
+        try {
+            const res = await encodeBufferUnderLimit(fs.readFileSync(previewSibling));
+            if (res) {
+                console.log(`🖼️ [PDF->JPEG Preview] Converted to pure alphanumeric JPEG: ${path.basename(res)} (${(fs.statSync(res).size / 1024).toFixed(1)} KB)`);
+                return res;
+            }
+        } catch (_) {}
+    }
+
+    // Fast Path B: Offline PDFKit image PDFs (extract embedded JPEG streams directly)
+    let rawPdfBuf = null;
+    try {
+        rawPdfBuf = fs.readFileSync(inputPdfPath);
+        if (rawPdfBuf.includes('PDFKit')) {
+            const jpegs = extractEmbeddedJpegsFromBuffer(rawPdfBuf);
+            if (jpegs.length >= 2) {
+                const canvasW = 1800;
+                const canvasH = 700;
+                const slotW = 840;
+                const slotH = 620;
+                const fImg = await sharp(jpegs[0]).resize({ width: slotW, height: slotH, fit: 'inside', withoutEnlargement: true }).toBuffer({ resolveWithObject: true });
+                const bImg = await sharp(jpegs[1]).resize({ width: slotW, height: slotH, fit: 'inside', withoutEnlargement: true }).toBuffer({ resolveWithObject: true });
+                const composed = await sharp({
+                    create: { width: canvasW, height: canvasH, channels: 3, background: { r: 255, g: 255, b: 255 } }
+                })
+                .composite([
+                    { input: fImg.data, top: Math.round((canvasH - fImg.info.height) / 2), left: Math.round(30 + (slotW - fImg.info.width) / 2) },
+                    { input: bImg.data, top: Math.round((canvasH - bImg.info.height) / 2), left: Math.round(930 + (slotW - bImg.info.width) / 2) }
+                ])
+                .jpeg({ quality: 92 })
+                .toBuffer();
+                const res = await encodeBufferUnderLimit(composed);
+                if (res) {
+                    console.log(`🖼️ [PDF->JPEG Dual] Converted 2-page PDFKit doc to JPEG: ${path.basename(res)} (${(fs.statSync(res).size / 1024).toFixed(1)} KB)`);
+                    return res;
+                }
+            } else if (jpegs.length === 1) {
+                const res = await encodeBufferUnderLimit(jpegs[0]);
+                if (res) {
+                    console.log(`🖼️ [PDF->JPEG Single] Converted PDFKit doc to JPEG: ${path.basename(res)} (${(fs.statSync(res).size / 1024).toFixed(1)} KB)`);
+                    return res;
+                }
+            }
+        }
+    } catch (_) {}
+
+    // Path C: Universal Vector/Text PDF rendering via headless Chrome + pdf.js
+    let browser = null;
+    try {
+        let chromium;
+        try { chromium = require('playwright').chromium; } catch (e) { chromium = require('playwright-core').chromium; }
+        const pdfBase64 = (rawPdfBuf || fs.readFileSync(inputPdfPath)).toString('base64');
+        const chromeExe = findSystemChromePath();
+        browser = await chromium.launch(
+            chromeExe ? { executablePath: chromeExe, headless: true } : { headless: true }
+        ).catch(async () => chromium.launch({ channel: 'chrome', headless: true }));
+        const page = await browser.newPage();
+        await page.setContent(`
+            <!DOCTYPE html>
+            <html>
+            <head>
+                <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js" onerror="var s=document.createElement('script');s.src='https://unpkg.com/pdfjs-dist@2.16.105/build/pdf.min.js';document.head.appendChild(s);"></script>
+            </head>
+            <body style="margin:0; padding:0; background:white;">
+                <canvas id="pdfCanvas"></canvas>
+                <script>
+                    window.renderPdfPage = async function(base64Data, pageNum, scaleVal) {
+                        const raw = atob(base64Data);
+                        const uint8 = new Uint8Array(raw.length);
+                        for (let i = 0; i < raw.length; i++) uint8[i] = raw.charCodeAt(i);
+                        const pdf = await pdfjsLib.getDocument({ data: uint8 }).promise;
+                        const total = pdf.numPages || 1;
+                        if (pageNum > total) return { total, rendered: false };
+                        const p = await pdf.getPage(pageNum);
+                        const viewport = p.getViewport({ scale: scaleVal || 2.0 });
+                        const canvas = document.getElementById('pdfCanvas');
+                        canvas.width = viewport.width;
+                        canvas.height = viewport.height;
+                        await p.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+                        return { total, rendered: true };
+                    };
+                </script>
+            </body>
+            </html>
+        `);
+        await page.waitForFunction(() => typeof window.renderPdfPage === 'function' && typeof window.pdfjsLib !== 'undefined', { timeout: 15000 });
+        const meta1 = await page.evaluate(({ b64 }) => window.renderPdfPage(b64, 1, 2.0), { b64: pdfBase64 });
+        await page.waitForTimeout(300);
+        const pageBufs = [await page.locator('#pdfCanvas').screenshot({ type: 'jpeg', quality: 92 })];
+        if (meta1 && meta1.total >= 2) {
+            await page.evaluate(({ b64 }) => window.renderPdfPage(b64, 2, 2.0), { b64: pdfBase64 });
+            await page.waitForTimeout(300);
+            pageBufs.push(await page.locator('#pdfCanvas').screenshot({ type: 'jpeg', quality: 92 }));
+        }
+        await browser.close().catch(() => {});
+        browser = null;
+
+        let finalBuf = pageBufs[0];
+        if (pageBufs.length >= 2) {
+            const m1 = await sharp(pageBufs[0]).metadata();
+            const m2 = await sharp(pageBufs[1]).metadata();
+            const w = Math.max(m1.width || 800, m2.width || 800);
+            const h = (m1.height || 600) + (m2.height || 600) + 20;
+            finalBuf = await sharp({
+                create: { width: w, height: h, channels: 3, background: { r: 255, g: 255, b: 255 } }
+            })
+            .composite([
+                { input: pageBufs[0], top: 0, left: 0 },
+                { input: pageBufs[1], top: (m1.height || 600) + 20, left: 0 }
+            ])
+            .jpeg({ quality: 92 })
+            .toBuffer();
+        }
+        const res = await encodeBufferUnderLimit(finalBuf);
+        if (res) {
+            console.log(`🖼️ [PDF->JPEG Chrome] Converted vector PDF to JPEG: ${path.basename(res)} (${(fs.statSync(res).size / 1024).toFixed(1)} KB)`);
+            return res;
+        }
+    } catch (err) {
+        console.warn('PDF->JPEG Chrome render fallback notice:', err.message);
+        if (browser) await browser.close().catch(() => {});
+    }
+
+    // Path D: Last-resort embedded JPEG extraction for any PDF
+    try {
+        const jpegs = extractEmbeddedJpegsFromBuffer(rawPdfBuf || fs.readFileSync(inputPdfPath));
+        if (jpegs.length >= 1) {
+            const res = await encodeBufferUnderLimit(jpegs[0]);
+            if (res) return res;
+        }
+    } catch (_) {}
+
+    return inputPdfPath;
+}
+
 function findSystemChromePath() {
     const candidates = [
         'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
@@ -62,7 +253,8 @@ async function compressHeavyPdf(inputPdfPath, maxKb = 185) {
         const pdfBase64 = pdfBuf.toString('base64');
         const resolvedMaxKb = Number(maxKb || 185);
         const targetBytes = resolvedMaxKb * 1024;
-        const outputPdfPath = path.join(studioDir, `compressed_${Date.now()}_${path.basename(inputPdfPath)}`);
+        const safePdfStem = sanitizeAlphanumericFileStem(inputPdfPath, 'Pdf').slice(0, 12);
+        const outputPdfPath = path.join(studioDir, `Doc${Date.now()}${safePdfStem}.pdf`);
 
         const chromeExe = findSystemChromePath();
         browser = await chromium.launch(
@@ -197,7 +389,7 @@ async function cropDocumentToExactBoundary(inputPath, options = {}) {
                 const top = Math.max(0, Math.round((ymin / 1000) * origH) - padY);
                 const width = Math.min(origW - left, bw + padX * 2);
                 const height = Math.min(origH - top, bh + padY * 2);
-                const outPath = path.join(studioDir, `cropped_${Date.now()}_${Math.random().toString(36).slice(2, 7)}.jpeg`);
+                const outPath = path.join(studioDir, `Cropped${Date.now()}${randomAlphaNum(5)}.jpeg`);
                 await sharp(inputPath).rotate().extract({ left, top, width, height }).jpeg({ quality: 95 }).toFile(outPath);
                 return outPath;
             }
@@ -393,7 +585,7 @@ async function cropDocumentToExactBoundary(inputPath, options = {}) {
 
         if (cropW >= origW * 0.92 && cropH >= origH * 0.92) return inputPath;
 
-        const outPath = path.join(studioDir, `cropped_${Date.now()}_${Math.random().toString(36).slice(2, 7)}.jpeg`);
+        const outPath = path.join(studioDir, `Cropped${Date.now()}${randomAlphaNum(5)}.jpeg`);
         await sharp(inputPath)
             .rotate()
             .extract({ left, top, width: cropW, height: cropH })
@@ -440,7 +632,7 @@ async function orientCardHorizontally(inputPath, aiRotationDegrees = 0, { forceH
 
         if (appliedAngle === 0) return inputPath;
 
-        const outPath = path.join(studioDir, `oriented_${Date.now()}_${Math.random().toString(36).slice(2, 7)}.jpeg`);
+        const outPath = path.join(studioDir, `Oriented${Date.now()}${randomAlphaNum(5)}.jpeg`);
         await sharp(baseBuf)
             .rotate(appliedAngle)
             .flatten({ background: { r: 255, g: 255, b: 255 } })
@@ -464,10 +656,20 @@ async function produceDualSidedDocument(frontPath, backPath, produceCompliantDoc
 
     const policy = resolveServiceDocumentPolicy(options);
     const targetMaxKb = Number(options?.maxKb || policy.maxSizeKB || 850);
+    const forceJpegOnly = Boolean(policy.forceJpegOnly || options?.forceJpeg === true);
     const sideMaxW = Number(policy.dualSideWidth || (targetMaxKb >= 400 ? 1200 : 900));
     const sideMaxH = Number(policy.dualSideHeight || (targetMaxKb >= 400 ? 800 : 600));
     const initialQuality = Number(policy.jpegQualityTarget || (targetMaxKb >= 400 ? 90 : 82));
     const retryQualities = targetMaxKb >= 400 ? [82, 72, 60, 48] : [68, 54, 42];
+
+    let effectiveFrontPath = frontPath;
+    let effectiveBackPath = backPath;
+    if (String(effectiveFrontPath).toLowerCase().endsWith('.pdf')) {
+        effectiveFrontPath = await convertPdfToJpeg(effectiveFrontPath, targetMaxKb);
+    }
+    if (String(effectiveBackPath).toLowerCase().endsWith('.pdf')) {
+        effectiveBackPath = await convertPdfToJpeg(effectiveBackPath, targetMaxKb);
+    }
 
     let frontBox = options?.frontBoundingBox || options?.boundingBox || null;
     let backBox = options?.backBoundingBox || null;
@@ -478,15 +680,15 @@ async function produceDualSidedDocument(frontPath, backPath, produceCompliantDoc
     if (!frontBox || !backBox || frontRotation === null || backRotation === null) {
         try {
             const { inspectAndExtractDocument } = require('../../ai_document_extractor');
-            if ((!frontBox || frontRotation === null) && fs.existsSync(frontPath)) {
-                const exf = await inspectAndExtractDocument(frontPath).catch(() => null);
+            if ((!frontBox || frontRotation === null) && fs.existsSync(effectiveFrontPath)) {
+                const exf = await inspectAndExtractDocument(effectiveFrontPath).catch(() => null);
                 if (exf) {
                     if (!frontBox && exf.documentBoundingBox) frontBox = exf.documentBoundingBox;
                     if (frontRotation === null && typeof exf.rotationDegrees === 'number') frontRotation = exf.rotationDegrees;
                 }
             }
-            if ((!backBox || backRotation === null) && fs.existsSync(backPath)) {
-                const exb = await inspectAndExtractDocument(backPath, { skipFaceExtraction: true }).catch(() => null);
+            if ((!backBox || backRotation === null) && fs.existsSync(effectiveBackPath)) {
+                const exb = await inspectAndExtractDocument(effectiveBackPath, { skipFaceExtraction: true }).catch(() => null);
                 if (exb) {
                     if (!backBox && exb.documentBoundingBox) backBox = exb.documentBoundingBox;
                     if (backRotation === null && typeof exb.rotationDegrees === 'number') backRotation = exb.rotationDegrees;
@@ -496,19 +698,21 @@ async function produceDualSidedDocument(frontPath, backPath, produceCompliantDoc
     }
 
     // 1. Universal Exact Document Boundary Auto-Crop BEFORE rotating/merging Front + Back
-    const croppedFrontPath = await cropDocumentToExactBoundary(frontPath, { boundingBox: frontBox });
-    const croppedBackPath = await cropDocumentToExactBoundary(backPath, { boundingBox: backBox });
+    const croppedFrontPath = await cropDocumentToExactBoundary(effectiveFrontPath, { boundingBox: frontBox });
+    const croppedBackPath = await cropDocumentToExactBoundary(effectiveBackPath, { boundingBox: backBox });
 
     // 2. Guaranteed Upright Horizontal Landscape Orientation (0° readable left-to-right, NEVER sideways/vertical!)
     const orientedFrontPath = await orientCardHorizontally(croppedFrontPath, frontRotation || 0, { forceHorizontal: true });
     const orientedBackPath = await orientCardHorizontally(croppedBackPath, backRotation || 0, { forceHorizontal: true });
 
-    async function generatePdfAtQuality(targetQuality) {
+    async function generateMergedAtQuality(targetQuality) {
         const sharp = getSharp();
         const PDFDocument = getPDFDocument();
-        const tempFrontJpg = path.join(studioDir, `enhanced_front_${Date.now()}_q${targetQuality}.jpeg`);
-        const tempBackJpg = path.join(studioDir, `enhanced_back_${Date.now()}_q${targetQuality}.jpeg`);
-        const outputPdfPath = path.join(studioDir, `doc_merged_${Date.now()}_aadhaar.pdf`);
+        const ts = `${Date.now()}${randomAlphaNum(3)}`;
+        const tempFrontJpg = path.join(studioDir, `EnhFront${ts}q${targetQuality}.jpeg`);
+        const tempBackJpg = path.join(studioDir, `EnhBack${ts}q${targetQuality}.jpeg`);
+        const outputPdfPath = path.join(studioDir, `MergedDoc${ts}.pdf`);
+        const outputMergedJpgPath = path.join(studioDir, `MergedDoc${ts}.jpeg`);
 
         try {
             await sharp(orientedFrontPath)
@@ -532,6 +736,38 @@ async function produceDualSidedDocument(frontPath, backPath, produceCompliantDoc
                 .sharpen({ sigma: 1.6, m1: 2.0, m2: 0.6 })
                 .jpeg({ quality: targetQuality, chromaSubsampling: '4:2:0' })
                 .toFile(tempBackJpg);
+
+            if (forceJpegOnly) {
+                const canvasW = 1800;
+                const canvasH = 700;
+                const slotW = 840;
+                const slotH = 620;
+                const fPrev = await sharp(tempFrontJpg).resize({ width: slotW, height: slotH, fit: 'inside', withoutEnlargement: true }).toBuffer({ resolveWithObject: true });
+                const bPrev = await sharp(tempBackJpg).resize({ width: slotW, height: slotH, fit: 'inside', withoutEnlargement: true }).toBuffer({ resolveWithObject: true });
+                const fLeft = Math.round(30 + (slotW - fPrev.info.width) / 2);
+                const fTop = Math.round((canvasH - fPrev.info.height) / 2);
+                const bLeft = Math.round(930 + (slotW - bPrev.info.width) / 2);
+                const bTop = Math.round((canvasH - bPrev.info.height) / 2);
+
+                await sharp({
+                    create: {
+                        width: canvasW,
+                        height: canvasH,
+                        channels: 3,
+                        background: { r: 255, g: 255, b: 255 }
+                    }
+                })
+                .composite([
+                    { input: fPrev.data, top: fTop, left: fLeft },
+                    { input: bPrev.data, top: bTop, left: bLeft }
+                ])
+                .jpeg({ quality: targetQuality, chromaSubsampling: '4:2:0' })
+                .toFile(outputMergedJpgPath);
+
+                try { if (fs.existsSync(tempFrontJpg)) fs.unlinkSync(tempFrontJpg); } catch (_) {}
+                try { if (fs.existsSync(tempBackJpg)) fs.unlinkSync(tempBackJpg); } catch (_) {}
+                return outputMergedJpgPath;
+            }
 
             // Generate crisp Left–Right Horizontal Side-by-Side composite preview JPEG (1600x620 pure white)
             const previewImgPath = outputPdfPath.replace(/\.pdf$/i, '_preview.jpg');
@@ -599,37 +835,37 @@ async function produceDualSidedDocument(frontPath, backPath, produceCompliantDoc
     }
 
     try {
-        let finalPdf = await generatePdfAtQuality(initialQuality);
-        if (finalPdf && fs.existsSync(finalPdf)) {
-            let fileSizeKB = fs.statSync(finalPdf).size / 1024;
+        let finalOut = await generateMergedAtQuality(initialQuality);
+        if (finalOut && fs.existsSync(finalOut)) {
+            let fileSizeKB = fs.statSync(finalOut).size / 1024;
             // Service-Wise Document Ceiling (Golden Rule 26: TNPDS <= 850 KB HD, TNeGA <= 185 KB, NVSP <= 1800 KB)
             for (const qRetry of retryQualities) {
                 if (!(fileSizeKB > targetMaxKb)) break;
-                console.log(`⚠️ Merged PDF (${fileSizeKB.toFixed(1)} KB > ${targetMaxKb} KB for ${policy.serviceId || policy.portal}). Re-encoding at quality ${qRetry}...`);
-                const retryPdf = await generatePdfAtQuality(qRetry);
-                if (retryPdf && fs.existsSync(retryPdf) && fs.statSync(retryPdf).size > 500) {
-                    const prevPdf = finalPdf;
-                    finalPdf = retryPdf;
-                    fileSizeKB = fs.statSync(finalPdf).size / 1024;
-                    if (prevPdf !== finalPdf) {
-                        try { fs.unlinkSync(prevPdf); } catch (e) {}
+                console.log(`⚠️ Merged Doc (${fileSizeKB.toFixed(1)} KB > ${targetMaxKb} KB for ${policy.serviceId || policy.portal}). Re-encoding at quality ${qRetry}...`);
+                const retryOut = await generateMergedAtQuality(qRetry);
+                if (retryOut && fs.existsSync(retryOut) && fs.statSync(retryOut).size > 500) {
+                    const prevOut = finalOut;
+                    finalOut = retryOut;
+                    fileSizeKB = fs.statSync(finalOut).size / 1024;
+                    if (prevOut !== finalOut) {
+                        try { fs.unlinkSync(prevOut); } catch (e) {}
                     }
                 } else {
                     break;
                 }
             }
-            console.log(`✨ AI Merged Left-Right Horizontal 2-in-1 PDF Generated [${policy.serviceId || policy.portal} <= ${targetMaxKb} KB]: ${finalPdf} (${fileSizeKB ? fileSizeKB.toFixed(1) : '?'} KB)`);
-            return finalPdf;
+            console.log(`✨ AI Merged Left-Right Horizontal 2-in-1 ${forceJpegOnly ? 'JPEG' : 'PDF'} Generated [${policy.serviceId || policy.portal} <= ${targetMaxKb} KB]: ${finalOut} (${fileSizeKB ? fileSizeKB.toFixed(1) : '?'} KB)`);
+            return finalOut;
         }
-        return frontPath;
+        return effectiveFrontPath;
     } catch (e) {
         console.error('Dual-side merger fallback error:', e.message);
-        return frontPath;
+        return effectiveFrontPath;
     } finally {
-        try { if (orientedFrontPath && orientedFrontPath !== croppedFrontPath && orientedFrontPath !== frontPath && fs.existsSync(orientedFrontPath)) fs.unlinkSync(orientedFrontPath); } catch (_) {}
-        try { if (orientedBackPath && orientedBackPath !== croppedBackPath && orientedBackPath !== backPath && fs.existsSync(orientedBackPath)) fs.unlinkSync(orientedBackPath); } catch (_) {}
-        try { if (croppedFrontPath && croppedFrontPath !== frontPath && fs.existsSync(croppedFrontPath)) fs.unlinkSync(croppedFrontPath); } catch (_) {}
-        try { if (croppedBackPath && croppedBackPath !== backPath && fs.existsSync(croppedBackPath)) fs.unlinkSync(croppedBackPath); } catch (_) {}
+        try { if (orientedFrontPath && orientedFrontPath !== croppedFrontPath && orientedFrontPath !== effectiveFrontPath && fs.existsSync(orientedFrontPath)) fs.unlinkSync(orientedFrontPath); } catch (_) {}
+        try { if (orientedBackPath && orientedBackPath !== croppedBackPath && orientedBackPath !== effectiveBackPath && fs.existsSync(orientedBackPath)) fs.unlinkSync(orientedBackPath); } catch (_) {}
+        try { if (croppedFrontPath && croppedFrontPath !== effectiveFrontPath && fs.existsSync(croppedFrontPath)) fs.unlinkSync(croppedFrontPath); } catch (_) {}
+        try { if (croppedBackPath && croppedBackPath !== effectiveBackPath && fs.existsSync(croppedBackPath)) fs.unlinkSync(croppedBackPath); } catch (_) {}
     }
 }
 
@@ -691,6 +927,8 @@ async function generatePreviewFromPdf(pdfPath) {
 
 module.exports = {
     getSafeStudioDir,
+    sanitizeAlphanumericFileStem,
+    convertPdfToJpeg,
     compressHeavyPdf,
     cropDocumentToExactBoundary,
     orientCardHorizontally,

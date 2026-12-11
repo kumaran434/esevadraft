@@ -101,7 +101,7 @@ async function saveOperatorFeedback(payload = {}) {
         rating: Math.max(0, Math.min(5, Number(payload.rating) || 0)),
         category: String(payload.category || 'பொதுக் கருத்து').trim().slice(0, 60) || 'பொதுக் கருத்து',
         comment: cleanComment,
-        appVersion: String(payload.appVersion || '1.1.63').trim().slice(0, 24),
+        appVersion: String(payload.appVersion || '1.1.64').trim().slice(0, 24),
         source: String(payload.source || 'desktop_sidebar').trim().slice(0, 40),
         createdAt: String(payload.createdAt || new Date().toISOString())
     };

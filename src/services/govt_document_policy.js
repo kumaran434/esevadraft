@@ -25,8 +25,9 @@ const PORTAL_DOCUMENT_POLICIES = {
         docMaxHeight: 2200,
         dualSideWidth: 1400,
         dualSideHeight: 950,
-        allowedFormats: ['pdf', 'jpeg', 'jpg', 'png'],
-        preferredFormat: 'pdf',
+        allowedFormats: ['jpeg', 'jpg', 'png'],
+        preferredFormat: 'jpeg',
+        forceJpegOnly: true,
         dualSidedLayout: 'A4_2IN1',
         jpegQualityTarget: 90,
         allowMultiPage: true
@@ -49,6 +50,7 @@ const PORTAL_DOCUMENT_POLICIES = {
         dualSideHeight: 680,
         allowedFormats: ['pdf', 'jpeg', 'jpg', 'png'],
         preferredFormat: 'pdf',
+        forceJpegOnly: false,
         dualSidedLayout: 'A4_2IN1',
         jpegQualityTarget: 84,
         allowMultiPage: false
@@ -71,6 +73,7 @@ const PORTAL_DOCUMENT_POLICIES = {
         dualSideHeight: 950,
         allowedFormats: ['jpeg', 'jpg', 'png', 'pdf'],
         preferredFormat: 'jpeg',
+        forceJpegOnly: false,
         dualSidedLayout: 'STANDARD',
         jpegQualityTarget: 90,
         allowMultiPage: true
@@ -93,6 +96,7 @@ const PORTAL_DOCUMENT_POLICIES = {
         dualSideHeight: 820,
         allowedFormats: ['pdf'],
         preferredFormat: 'pdf',
+        forceJpegOnly: false,
         dualSidedLayout: 'STANDARD',
         jpegQualityTarget: 88,
         allowMultiPage: true

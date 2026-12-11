@@ -6798,7 +6798,7 @@ async function runTests() {
                         }
                     }
                 }, {}, 'memberAadhaar', 0);
-                assert(Boolean(resolvedMem2Pdf && fs.existsSync(resolvedMem2Pdf) && path.basename(resolvedMem2Pdf).startsWith('mem1_')), 'TEST 89.mem2Resolve: Member 2 base64 document resolves cleanly to isolated file');
+                assert(Boolean(resolvedMem2Pdf && fs.existsSync(resolvedMem2Pdf) && /^Mem1[A-Za-z0-9]+\.pdf$/i.test(path.basename(resolvedMem2Pdf))), 'TEST 89.mem2Resolve: Member 2 base64 document resolves cleanly to isolated alphanumeric file');
 
                 const loopSrc89 = fs.readFileSync(path.join(__dirname, '../src/portal/tnpds/flows/new_smart_card/card_family_members_loop.js'), 'utf8');
                 const addFormSrc89 = fs.readFileSync(path.join(__dirname, '../src/portal/tnpds/flows/new_smart_card/card_additional_member_form.js'), 'utf8');
@@ -7228,13 +7228,31 @@ async function runTests() {
                     `TEST 96.servicePhotoQuality: TNPDS portrait is HD ${tnpdsPhotoMeta.width}x${tnpdsPhotoMeta.height} (${(tnpdsPhotoSz/1024).toFixed(1)}KB <= 250KB); TNeGA portrait is ${tnegaPhotoMeta.width}x${tnegaPhotoMeta.height} (${(tnegaPhotoSz/1024).toFixed(1)}KB <= 46KB)`
                 );
 
-                // 3. Smart No-Downgrade Rule: A crisp 320KB PDF is kept untouched for TNPDS (<=850KB) without recompression!
-                const midPdf = path.join(__dirname, '..', 'compressed', 'test96_crisp_320kb.pdf');
-                fs.writeFileSync(midPdf, Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc(320 * 1024, 65)]));
-                const tnpdsPdfOut = await studio96.produceCompliantDocument(midPdf, { service: 'TNPDS_NEW_CARD' });
+                // 3. Smart No-Downgrade Rule for TNeGA PDFs + Strict JPEG-Only Auto-Conversion for TNPDS:
+                const midPdf = path.join(__dirname, '..', 'compressed', 'test96_crisp_150kb.pdf');
+                fs.writeFileSync(midPdf, Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc(150 * 1024, 65)]));
+                const tnegaPdfKeepOut = await studio96.produceCompliantDocument(midPdf, { service: 'TNEGA_COMMUNITY' });
                 assert(
-                    tnpdsPdfOut === midPdf,
-                    'TEST 96.noDowngradeTnpds: Crisp 320KB PDF stays untouched (zero unnecessary compression) for TNPDS 1MB portal'
+                    tnegaPdfKeepOut === midPdf,
+                    'TEST 96.noDowngradeTnega: Crisp 150KB PDF stays untouched (zero unnecessary compression) for TNeGA 200KB portal'
+                );
+
+                // TNPDS MUST convert PDF -> pure alphanumeric JPEG <= 850 KB
+                const PDFDocument96 = require('pdfkit');
+                const tnpdsRealPdf = path.join(__dirname, '..', 'compressed', 'test96_tnpds_input.pdf');
+                const tinyJpg96 = await sharp96({ create: { width: 400, height: 260, channels: 3, background: { r: 245, g: 245, b: 245 } } }).jpeg({ quality: 85 }).toBuffer();
+                await new Promise((resolve) => {
+                    const d96 = new PDFDocument96({ size: 'A4' });
+                    const ws96 = fs.createWriteStream(tnpdsRealPdf);
+                    d96.pipe(ws96);
+                    d96.image(tinyJpg96, 50, 50, { width: 300 });
+                    d96.end();
+                    ws96.on('finish', resolve);
+                });
+                const tnpdsPdfOut = await studio96.produceCompliantDocument(tnpdsRealPdf, { service: 'TNPDS_NEW_CARD' });
+                assert(
+                    tnpdsPdfOut && tnpdsPdfOut !== tnpdsRealPdf && /\.jpeg$/i.test(tnpdsPdfOut) && /^[A-Za-z0-9]+\.jpeg$/.test(path.basename(tnpdsPdfOut)) && fs.statSync(tnpdsPdfOut).size <= 850 * 1024,
+                    `TEST 96.tnpdsPdfToJpeg: TNPDS auto-converts PDF into pure-alphanumeric JPEG (${path.basename(tnpdsPdfOut || '')})`
                 );
 
                 // 4. Large noisy doc image compresses to HD <=850KB (higher clarity) for TNPDS vs strict <=185KB for TNeGA
@@ -7265,7 +7283,7 @@ async function runTests() {
                 );
 
                 // Clean temp files
-                [rawTestPhoto, tnpdsPhoto, tnegaPhoto, midPdf, bigDocImg, tnpdsDocOut, tnegaDocOut, legacy3ArgOut].forEach(f => {
+                [rawTestPhoto, tnpdsPhoto, tnegaPhoto, midPdf, tnpdsRealPdf, bigDocImg, tnpdsPdfOut, tnpdsDocOut, tnegaDocOut, legacy3ArgOut].forEach(f => {
                     try { if (f && fs.existsSync(f)) fs.unlinkSync(f); } catch (_) {}
                 });
 
@@ -8352,9 +8370,24 @@ async function runTests() {
                     `TEST 110.autoOrientHorizontal: Vertical 500x800 Aadhaar card auto-rotated to horizontal landscape (${oMeta110.width}x${oMeta110.height})`
                 );
 
-                const merged110 = await prodDual110(tmpF110, tmpB110, undefined, {
+                const mergedTnpds110 = await prodDual110(tmpF110, tmpB110, undefined, {
                     service: 'TNPDS_NEW_CARD',
                     portal: 'TNPDS',
+                    frontBoundingBox: [0, 0, 1000, 1000],
+                    backBoundingBox: [0, 0, 1000, 1000],
+                    frontRotation: 0,
+                    backRotation: 0
+                });
+                const tnpdsMeta110 = (mergedTnpds110 && fs.existsSync(mergedTnpds110)) ? await sharp110(mergedTnpds110).metadata() : null;
+                assert(
+                    Boolean(mergedTnpds110 && fs.existsSync(mergedTnpds110) && /^[A-Za-z0-9]+\.jpeg$/.test(path.basename(mergedTnpds110))) &&
+                    Boolean(tnpdsMeta110 && tnpdsMeta110.format === 'jpeg' && tnpdsMeta110.width > tnpdsMeta110.height && fs.statSync(mergedTnpds110).size <= 850 * 1024),
+                    `TEST 110.tnpdsLeftRightJpeg: TNPDS 2-in-1 Aadhaar produces pure-alphanumeric Left-Right Horizontal JPEG (${path.basename(mergedTnpds110 || '')}, ${tnpdsMeta110?.width}x${tnpdsMeta110?.height})`
+                );
+
+                const merged110 = await prodDual110(tmpF110, tmpB110, undefined, {
+                    service: 'TNEGA_COMMUNITY',
+                    portal: 'TNEGA',
                     frontBoundingBox: [0, 0, 1000, 1000],
                     backBoundingBox: [0, 0, 1000, 1000],
                     frontRotation: 0,
@@ -8366,15 +8399,15 @@ async function runTests() {
                 assert(
                     Boolean(merged110 && fs.existsSync(merged110) && pdfRaw110.includes('841.89 595.28')) &&
                     Boolean(prevMeta110 && prevMeta110.width === 1600 && prevMeta110.height === 620),
-                    `TEST 110.leftRightLayout: 2-in-1 Aadhaar produces Landscape A4 PDF (841.89x595.28) + Horizontal Left-Right Preview (${prevMeta110?.width}x${prevMeta110?.height})`
+                    `TEST 110.leftRightLayout: TNeGA 2-in-1 Aadhaar produces Landscape A4 PDF (841.89x595.28) + Horizontal Left-Right Preview (${prevMeta110?.width}x${prevMeta110?.height})`
                 );
 
                 // Clean up synthetic test files immediately (Zero Pollution)
-                [tmpF110, tmpB110, orientedF110, merged110, prev110].forEach(fp => {
+                [tmpF110, tmpB110, orientedF110, mergedTnpds110, merged110, prev110].forEach(fp => {
                     try { if (fp && fs.existsSync(fp)) fs.unlinkSync(fp); } catch (_) {}
                 });
 
-                passedCount += 4;
+                passedCount += 5;
             }
 
             // =========================================================================
@@ -8596,6 +8629,102 @@ async function runTests() {
                 );
 
                 passedCount += 4;
+            }
+
+            // =========================================================================
+            // [TEST 115] VELLORE SAIDAPET PINCODE/DISTRICT PROTECTION + EDIT MODAL
+            //            TAMIL SYNC + TNPDS STRICT JPEG-ONLY & ALPHANUMERIC FILENAMES
+            // =========================================================================
+            console.log('\n🛡️ [TEST 115] Verifying Vellore Saidapet Pincode Guard, Edit Modal Tamil Sync & TNPDS JPEG-Only Alphanumeric Filenames...');
+            {
+                const { resolveTnDistrict: resolveDist115 } = require('../tn_district_mapper');
+                const { applyProfileUpdates: applyUpdates115 } = require('../src/services/profile_update_service');
+                const studio115 = require('../photo_studio');
+                const sharp115 = require('sharp');
+                const PDFDoc115 = require('pdfkit');
+
+                // 1. Vellore + Saidapet + 632012 must NEVER be hijacked to Chennai/Mambalam!
+                const vel115 = resolveDist115('Vellore', '', 'Saidapet', '632012', '495, Main Bazaar Road, Saidapet, Vellore, Tamil Nadu 632012');
+                assert(
+                    vel115.district === 'Vellore' && vel115.taluk === 'Vellore',
+                    `TEST 115.velloreSaidapetFull: Vellore+Saidapet+632012 -> Vellore/Vellore (got ${vel115.district}/${vel115.taluk})`
+                );
+                const velEmptyDist115 = resolveDist115('', '', 'Saidapet', '632012', '495, Main Bazaar Road, Saidapet, Vellore 632012');
+                assert(
+                    velEmptyDist115.district === 'Vellore' && velEmptyDist115.taluk === 'Vellore',
+                    `TEST 115.velloreSaidapetEmptyDist: Empty district + Saidapet + 632012 -> Vellore (got ${velEmptyDist115.district}/${velEmptyDist115.taluk})`
+                );
+                const velNoAddr115 = resolveDist115('Vellore', '', 'Saidapet', '632012');
+                assert(
+                    velNoAddr115.district === 'Vellore',
+                    `TEST 115.velloreSaidapetNoAddr: Vellore+Saidapet+632012 (no fullAddr) stays Vellore (got ${velNoAddr115.district})`
+                );
+                const chn115 = resolveDist115('Chennai', '', 'Saidapet', '600015');
+                assert(
+                    chn115.district === 'Chennai' && chn115.taluk === 'Mambalam',
+                    `TEST 115.chennaiSaidapetIntact: Chennai+Saidapet+600015 still resolves to Chennai/Mambalam (got ${chn115.district}/${chn115.taluk})`
+                );
+
+                // 2. Edit Modal changing district from Chennai -> vellore MUST sync districtTam='வேலூர்' (no stale 'சென்னை')
+                const mockSess115 = {
+                    citizenProfile: {
+                        district: 'Chennai',
+                        districtTam: 'சென்னை',
+                        taluk: 'Mambalam',
+                        talukTam: 'மாம்பலம்',
+                        village: 'Saidapet',
+                        villageTam: 'சைதாபேட்',
+                        pincode: '632012'
+                    }
+                };
+                applyUpdates115(mockSess115, { fromEditModal: true, district: 'vellore', taluk: 'vellore' });
+                assert(
+                    mockSess115.citizenProfile.district === 'Vellore' &&
+                    mockSess115.citizenProfile.districtTam === 'வேலூர்' &&
+                    mockSess115.citizenProfile.taluk === 'Vellore' &&
+                    mockSess115.citizenProfile.talukTam === 'வேலூர்',
+                    `TEST 115.editModalTamilSync: Edit Modal clears stale சென்னை -> வேலூர் (got ${mockSess115.citizenProfile.district}/${mockSess115.citizenProfile.districtTam}/${mockSess115.citizenProfile.taluk}/${mockSess115.citizenProfile.talukTam})`
+                );
+
+                // 3. Dirty special-char filenames + PDF input -> pure alphanumeric JPEG for TNPDS
+                const dirtyImg115 = path.join(__dirname, '..', 'compressed', 'Aadhaar@Card#1 (copy) - சைதாப்பேட்டை_v2!.jpg');
+                await sharp115({ create: { width: 500, height: 320, channels: 3, background: { r: 240, g: 245, b: 255 } } }).jpeg({ quality: 88 }).toFile(dirtyImg115);
+                const cleanImgOut115 = await studio115.produceCompliantDocument(dirtyImg115, { service: 'TNPDS_NEW_CARD', portal: 'TNPDS' });
+                assert(
+                    cleanImgOut115 && /^[A-Za-z0-9]+\.jpeg$/.test(path.basename(cleanImgOut115)),
+                    `TEST 115.alphanumericDoc: Dirty filename sanitized to pure alphanumeric JPEG (${path.basename(cleanImgOut115 || '')})`
+                );
+
+                const dirtyPdf115 = path.join(__dirname, '..', 'compressed', 'Gas@Book#2 (2026) - Vellore_copy!.pdf');
+                const tinyPdfImg115 = await sharp115({ create: { width: 400, height: 300, channels: 3, background: { r: 250, g: 240, b: 230 } } }).jpeg({ quality: 85 }).toBuffer();
+                await new Promise((resolve) => {
+                    const d115 = new PDFDoc115({ size: 'A4' });
+                    const ws115 = fs.createWriteStream(dirtyPdf115);
+                    d115.pipe(ws115);
+                    d115.image(tinyPdfImg115, 40, 40, { width: 320 });
+                    d115.end();
+                    ws115.on('finish', resolve);
+                });
+                const pdfToJpgOut115 = await studio115.produceCompliantDocument(dirtyPdf115, { service: 'TNPDS_NEW_CARD', portal: 'TNPDS' });
+                const pdfToJpgMeta115 = (pdfToJpgOut115 && fs.existsSync(pdfToJpgOut115)) ? await sharp115(pdfToJpgOut115).metadata() : null;
+                assert(
+                    pdfToJpgOut115 && /^[A-Za-z0-9]+\.jpeg$/.test(path.basename(pdfToJpgOut115)) && pdfToJpgMeta115 && pdfToJpgMeta115.format === 'jpeg',
+                    `TEST 115.tnpdsPdfConvertedToJpeg: TNPDS converts PDF -> pure alphanumeric JPEG (${path.basename(pdfToJpgOut115 || '')})`
+                );
+
+                const dirtyPhoto115 = path.join(__dirname, '..', 'compressed', 'Photo@(1)#தலை!.jpg');
+                await sharp115({ create: { width: 300, height: 360, channels: 3, background: { r: 255, g: 255, b: 255 } } }).jpeg({ quality: 90 }).toFile(dirtyPhoto115);
+                const cleanPhotoOut115 = await studio115.produceCompliantPassportPhoto(dirtyPhoto115, { service: 'TNPDS_NEW_CARD', skipFaceExtraction: true });
+                assert(
+                    cleanPhotoOut115 && /^[A-Za-z0-9]+\.jpeg$/.test(path.basename(cleanPhotoOut115)),
+                    `TEST 115.alphanumericPhoto: Passport photo filename is pure alphanumeric (${path.basename(cleanPhotoOut115 || '')})`
+                );
+
+                [dirtyImg115, cleanImgOut115, dirtyPdf115, pdfToJpgOut115, dirtyPhoto115, cleanPhotoOut115].forEach(fp => {
+                    try { if (fp && fs.existsSync(fp)) fs.unlinkSync(fp); } catch (_) {}
+                });
+
+                passedCount += 8;
             }
 
             passedCount += cartridgeDirs81.length + 25;

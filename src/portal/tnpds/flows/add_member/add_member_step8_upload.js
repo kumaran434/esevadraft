@@ -141,7 +141,7 @@ async function executeStep8Upload(page, memberContext, options, onProgress, shar
     }
 
     // 8b. Upload Document File
-    let fileName = 'doc_sample.jpeg';
+    let fileName = 'DocSample.jpeg';
     let uploadedBadgeText = '';
     let rawDocPath = await resolveDocFromOptions(memberContext.docPath, options, memberContext, 'memberAadhaar');
 
@@ -153,7 +153,7 @@ async function executeStep8Upload(page, memberContext, options, onProgress, shar
         } else {
             const cacheDir = path.join(os.tmpdir(), 'esevadraft_cache');
             try { if (!fs.existsSync(cacheDir)) fs.mkdirSync(cacheDir, { recursive: true }); } catch (_) {}
-            const fallbackDoc = path.join(cacheDir, 'sample_member_aadhaar.jpeg');
+            const fallbackDoc = path.join(cacheDir, 'SampleMemberAadhaar.jpeg');
             try {
                 const minimalJpg = '/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=';
                 fs.writeFileSync(fallbackDoc, Buffer.from(minimalJpg, 'base64'));
@@ -170,7 +170,7 @@ async function executeStep8Upload(page, memberContext, options, onProgress, shar
             try {
                 const cacheDir = path.join(os.tmpdir(), 'esevadraft_cache');
                 if (!fs.existsSync(cacheDir)) fs.mkdirSync(cacheDir, { recursive: true });
-                const jpegCopyPath = path.join(cacheDir, 'member_aadhaar_compliant.jpeg');
+                const jpegCopyPath = path.join(cacheDir, 'MemberAadhaarCompliant.jpeg');
                 fs.copyFileSync(absDocPath, jpegCopyPath);
                 absDocPath = jpegCopyPath;
             } catch (_) {}
