@@ -512,16 +512,80 @@ function applyExtractedIncomeDetails(targetProfile, extracted) {
  */
 function normalizeOilCompanyCode(rawCompany = '', rawDisplay = '', fallbackAgency = '') {
     const combined = `${rawCompany} ${rawDisplay} ${fallbackAgency}`.toLowerCase();
-    if (/indane|iocl|indian\s*oil|\bioc\b/.test(combined)) {
+    if (/indane|iocl|indian\s*oil|\bioc\b|இந்தேன்|இண்டேன்|இந்தியன்\s*ஆயில்/.test(combined)) {
         return { code: 'IOC', display: 'Indane Gas (IOCL)' };
     }
-    if (/\bhp\b|hp\s*gas|hindustan|hpcl|\bhpc\b/.test(combined)) {
+    if (/\bhp\b|hp\s*gas|hindustan|hpcl|\bhpc\b|எச்பி|ஹெச்பி|இந்துஸ்தான்/.test(combined)) {
         return { code: 'HPC', display: 'HP Gas (HPC)' };
     }
-    if (/bharat|bpcl|\bbpc\b/.test(combined)) {
+    if (/bharat|bpcl|\bbpc\b|பாரத்/.test(combined)) {
         return { code: 'BPC', display: 'Bharat Gas (BPCL)' };
     }
     return { code: 'IOC', display: 'Indane Gas (IOCL)' };
+}
+
+/**
+ * Normalizes an extracted LPG Consumer Number:
+ * - Splits slash-separated "Cons No/ID" (e.g. "7214495961/7200000014495961") and picks the short Consumer No.
+ * - Rejects decimal cylinder weights (e.g. "14.2"), 15+ digit LPG IDs, <5 digit tokens, and address pincodes.
+ */
+function normalizeGasConsumerNumber(rawValue = '', pincode = '') {
+    let s = String(rawValue || '').trim();
+    if (!s) return '';
+    s = s.replace(/^\s*(cons(?:umer)?\s*no\.?|reg\.?\s*no\.?|id)\s*[:\-]?\s*/i, '').trim();
+
+    if (s.includes('/')) {
+        const parts = s.split('/').map(p => p.trim()).filter(Boolean);
+        for (const part of parts) {
+            if (/^\d{1,2}\.\d+$/.test(part)) continue;
+            const partDigits = part.replace(/\D/g, '');
+            if (partDigits.length >= 5 && partDigits.length <= 12) {
+                s = part;
+                break;
+            }
+        }
+    }
+
+    if (/^\d{1,2}\.\d+$/.test(s)) return '';
+
+    const cleanToken = s.replace(/\s+/g, '');
+    const digits = cleanToken.replace(/\D/g, '');
+    if (digits.length >= 15) return '';
+    if (digits.length < 5) return '';
+
+    const pinDigits = String(pincode || '').replace(/\D/g, '');
+    if (pinDigits.length === 6 && digits === pinDigits) return '';
+
+    return cleanToken;
+}
+
+/**
+ * Normalizes Gas Agency / Distributor Name:
+ * - Strips parenthesized distributor codes (e.g. "(0000161041)") and stray punctuation.
+ * - Ensures clean English uppercase output when Latin text is present or transliterates Tamil.
+ */
+function normalizeGasAgencyName(rawAgency = '') {
+    let s = String(rawAgency || '').trim();
+    if (!s) return '';
+    s = s.replace(/\([^)]*\)/g, ' ');
+    s = s.replace(/^[,.\-:/\s]+|[,.\-:/\s]+$/g, '').replace(/\s+/g, ' ').trim();
+    if (!s) return '';
+
+    if (/[\u0B80-\u0BFF]/.test(s)) {
+        const latinOnly = s.replace(/[\u0B80-\u0BFF]+/g, ' ').replace(/\s+/g, ' ').trim();
+        if (/[A-Za-z]{3,}/.test(latinOnly)) {
+            s = latinOnly;
+        } else {
+            try {
+                const { transliterateToEnglish } = require('../utils/bilingual_helper');
+                const tr = String(transliterateToEnglish(s) || '').trim();
+                if (tr) s = tr;
+            } catch (_) {}
+        }
+    }
+
+    s = s.replace(/^[,.\-:/\s]+|[,.\-:/\s]+$/g, '').replace(/\s+/g, ' ').trim();
+    return /[A-Za-z]/.test(s) ? s.toUpperCase() : s;
 }
 
 /**
@@ -531,8 +595,10 @@ function applyExtractedGasDetails(targetProfile, extracted, gasBookPath = null, 
     if (!targetProfile) return null;
     const prevGas = targetProfile.gasDetails || {};
     const gas = extracted?.gasDetails || {};
-    const rawNo = String(gas.consumerNumber || gas.consumerNo || gas.lpgId || prevGas.consumerNumber || '').trim();
-    const agency = String(gas.agencyName || prevGas.agencyName || '').trim();
+    const pinRef = extracted?.pincode || targetProfile?.pincode || '';
+    const extractedNo = normalizeGasConsumerNumber(gas.consumerNumber || gas.consumerNo || '', pinRef);
+    const rawNo = extractedNo || normalizeGasConsumerNumber(prevGas.consumerNumber || '', pinRef);
+    const agency = normalizeGasAgencyName(gas.agencyName || prevGas.agencyName || '');
     const { code, display } = normalizeOilCompanyCode(
         gas.oilCompany || prevGas.oilCompany || '',
         gas.oilCompanyDisplay || prevGas.oilCompanyDisplay || '',
@@ -593,5 +659,7 @@ module.exports = {
     applyExtractedSmartCardDetails,
     applyExtractedIncomeDetails,
     normalizeOilCompanyCode,
+    normalizeGasConsumerNumber,
+    normalizeGasAgencyName,
     applyExtractedGasDetails
 };

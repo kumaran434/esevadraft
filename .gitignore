@@ -40,3 +40,6 @@ public/previews/
 public/videos/
 public/logs/
 .tmp_asar_sync/
+
+# Marketing recordings & rendered demo videos (local only)
+marketing/

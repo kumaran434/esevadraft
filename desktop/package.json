@@ -1,6 +1,6 @@
 {
   "name": "esevadraft-desktop",
-  "version": "1.1.62",
+  "version": "1.1.63",
   "description": "eSevaDraft Tamil Nadu Government e-Seva AI Desktop Automation Suite",
   "main": "main.js",
   "scripts": {
@@ -79,6 +79,7 @@
           "**/tn_pincode_taluk_map.*",
           "**/tn_village_lexicon*",
           "**/services_registry_data.json",
+          "**/models/*.onnx",
           "!**/drafts/**",
           "!**/citizens/**",
           "!**/applications/**",

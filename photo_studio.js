@@ -17,7 +17,7 @@ const {
     generatePreviewFromPdf
 } = require('./src/services/document_pdf_generator');
 const { resolveServiceDocumentPolicy } = require('./src/services/govt_document_policy');
-const { replacePortraitBackgroundWithWhite } = require('./src/services/passport_bg_cleaner');
+const { cleanPortraitBackgroundToWhite } = require('./src/services/ai_portrait_segmenter');
 
 const studioDir = getSafeStudioDir();
 
@@ -134,9 +134,11 @@ async function produceCompliantPassportPhoto(inputPath, options = {}) {
 
         let bgCleaned = false;
         let bgRatio = 0;
+        let bgEngine = 'none';
         if (options.keepOriginalBackground !== true) {
             try {
-                const bgRes = replacePortraitBackgroundWithWhite(studioRgbBuf, baseW, baseH, { hasFaceCrop });
+                const bgRes = await cleanPortraitBackgroundToWhite(studioRgbBuf, baseW, baseH, { hasFaceCrop });
+                bgEngine = bgRes?.engine || 'none';
                 if (bgRes && bgRes.bgApplied && Buffer.isBuffer(bgRes.buffer)) {
                     studioRgbBuf = bgRes.buffer;
                     bgCleaned = true;
@@ -187,7 +189,7 @@ async function produceCompliantPassportPhoto(inputPath, options = {}) {
         }
 
         const fileSizeKB = (fileSizeBytes / 1024).toFixed(1);
-        console.log(`✨ AI Passport Studio Photo [${policy.serviceId || policy.portal} <= ${targetMaxKb} KB]: ${outputPath} (${fileSizeKB} KB, ${baseW}x${baseH}, faceCropped: ${hasFaceCrop}, whiteBg: ${bgCleaned} [${Math.round(bgRatio * 100)}%])`);
+        console.log(`✨ AI Passport Studio Photo [${policy.serviceId || policy.portal} <= ${targetMaxKb} KB]: ${outputPath} (${fileSizeKB} KB, ${baseW}x${baseH}, faceCropped: ${hasFaceCrop}, whiteBg: ${bgCleaned} [${Math.round(bgRatio * 100)}%, ${bgEngine}])`);
         return outputPath;
     } catch (e) {
         console.error('Photo Studio notice:', e.message);

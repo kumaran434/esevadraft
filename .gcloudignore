@@ -33,3 +33,5 @@ data/citizens*
 data/operator_vault.json
 data/*cookies.json
 tests/**
+marketing
+marketing/**

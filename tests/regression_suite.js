@@ -4771,7 +4771,7 @@ async function runTests() {
         {
             const { handleTnegaIntake } = require('../src/routes/chat/chat_tnega_intake');
             const { handleResidenceProof } = require('../src/routes/chat/chat_residence_proof');
-            const { applyExtractedGasDetails, normalizeOilCompanyCode } = require('../src/services/profile_helpers');
+            const { applyExtractedGasDetails, normalizeOilCompanyCode, normalizeGasConsumerNumber, normalizeGasAgencyName } = require('../src/services/profile_helpers');
             const { getPortalDocumentPolicy } = require('../src/services/govt_document_policy');
 
             // 1. handleTnegaIntake MUST NEVER intercept New Ration Card RESIDENCE_PROOF_TYPE / RESIDENCE_PROOF_DOC
@@ -4811,8 +4811,14 @@ async function runTests() {
 
             // 3. Oil Company Normalization & Gas Extraction Helper
             assert(normalizeOilCompanyCode('IndianOil / Indane', '', '').code === 'IOC', 'Normalizes Indane / IOCL cleanly to IOC');
+            assert(normalizeOilCompanyCode('இந்தேன் காஸ்', '', 'சாருமதி இந்தேன் காஸ் ஏஜென்சீஸ்').code === 'IOC', 'Normalizes Tamil Indane cleanly to IOC');
             assert(normalizeOilCompanyCode('HPCL', '', 'Sri HP Gas').code === 'HPC', 'Normalizes HP Gas / HPCL cleanly to HPC');
             assert(normalizeOilCompanyCode('', 'Bharat Gas', '').code === 'BPC', 'Normalizes Bharat Gas cleanly to BPC');
+            assert(normalizeGasConsumerNumber('7214495961/7200000014495961', '631052') === '7214495961', 'Extracts short consumer number before slash and skips 16-digit LPG ID');
+            assert(normalizeGasConsumerNumber('2 9111 0049 0010 4487', '631151') === '', 'Rejects 17-digit LPG ID as consumerNumber');
+            assert(normalizeGasConsumerNumber('14.2', '631151') === '', 'Rejects cylinder weight 14.2 as consumerNumber');
+            assert(normalizeGasConsumerNumber('631151', '631151') === '', 'Rejects address pincode as consumerNumber');
+            assert(normalizeGasAgencyName('SARUMATHY INDANE GAS AGENCIES (0000161041)') === 'SARUMATHY INDANE GAS AGENCIES', 'Strips parenthesized agency code cleanly');
 
             const gasProf = { fullNameTam: 'குமரன்' };
             const gasOut = applyExtractedGasDetails(gasProf, {
@@ -8202,7 +8208,31 @@ async function runTests() {
                     `TEST 108.tnegaDimensions: TNeGA passport photo resized to 200x230 <= 46KB (${(tnegaSz108 / 1024).toFixed(1)}KB)`
                 );
 
-                // 3. Change Head intake, Edit Modal extractor & portal form steps all wire produceCompliantPassportPhoto
+                // 3. On-device MODNet AI segmenter handles colored backdrops & skips already-white passport photos
+                const { cleanPortraitBackgroundToWhite } = require('../src/services/ai_portrait_segmenter');
+                const blueRaw108 = await sharp108(sampleBluePhoto108).resize(400, 460, { fit: 'cover' }).removeAlpha().raw().toBuffer();
+                const aiRes108 = await cleanPortraitBackgroundToWhite(blueRaw108, 400, 460, { forceAi: true });
+                assert(
+                    aiRes108 && aiRes108.engine === 'onnx_modnet' && aiRes108.bgApplied === true && aiRes108.buffer[0] >= 248,
+                    `TEST 108.onnxModnet: On-device MODNet AI segments colored backdrop to pure white (engine=${aiRes108?.engine})`
+                );
+
+                const w108 = 200, h108 = 230;
+                const whitePortraitBuf108 = Buffer.alloc(w108 * h108 * 3, 245);
+                for (let y = 85; y < 115; y++) {
+                    for (let x = 48; x < 62; x++) {
+                        const p = (y * w108 + x) * 3;
+                        whitePortraitBuf108[p] = 215; whitePortraitBuf108[p + 1] = 175; whitePortraitBuf108[p + 2] = 150;
+                    }
+                }
+                const whiteRes108 = await cleanPortraitBackgroundToWhite(whitePortraitBuf108, w108, h108, { hasFaceCrop: true });
+                const earPx108 = (100 * w108 + 55) * 3;
+                assert(
+                    whiteRes108.engine === 'skip_already_white' && whiteRes108.alreadyWhiteBg === true && whiteRes108.bgApplied === false && whiteRes108.buffer[earPx108] === 215,
+                    'TEST 108.alreadyWhitePreserved: Already-white passport photo skips segmentation so ears and collar are never bleached'
+                );
+
+                // 4. Change Head intake, Edit Modal extractor & portal form steps all wire produceCompliantPassportPhoto
                 const chIntake108 = fs.readFileSync(path.join(__dirname, '..', 'src', 'cartridges', 'tnpds_change_head', 'intake.js'), 'utf8');
                 const chExt108 = fs.readFileSync(path.join(__dirname, '..', 'src', 'cartridges', 'tnpds_change_head', 'extractor.js'), 'utf8');
                 assert(
@@ -8210,7 +8240,7 @@ async function runTests() {
                     'TEST 108.changeHeadWired: Change Head chat intake & Edit Modal extractor both normalize photos through universal Passport Studio'
                 );
 
-                passedCount += 4;
+                passedCount += 6;
             }
 
             // =========================================================================
@@ -8522,6 +8552,50 @@ async function runTests() {
                 );
 
                 passedCount += Object.keys(FROZEN_TNPDS_FILES_113).length * 2 + 2;
+            }
+
+            // =========================================================================
+            // [TEST 114] 🔗 Home Sidebar Share Link & Firebase Operator Feedback Lock
+            // =========================================================================
+            console.log('\n🔗 [TEST 114] Verifying Share App Link & Firebase Operator Feedback API/UI...');
+            {
+                const fbPost114 = await request('POST', '/api/feedback', {
+                    operatorUid: 'test_uid_114',
+                    operatorName: 'Test Operator',
+                    category: 'புதிய டூல் கோரிக்கை',
+                    rating: 5,
+                    comment: 'Regression test feedback entry 114'
+                });
+                assert(
+                    fbPost114.status === 200 && fbPost114.body.success === true && fbPost114.body.id,
+                    'TEST 114.postFeedback: POST /api/feedback saves operator comment cleanly'
+                );
+
+                const fbGet114 = await request('GET', '/api/feedback?operatorUid=test_uid_114&limit=5');
+                assert(
+                    fbGet114.status === 200 && fbGet114.body.success === true &&
+                    Array.isArray(fbGet114.body.items) &&
+                    fbGet114.body.items.some(i => i.id === fbPost114.body.id),
+                    'TEST 114.getFeedback: GET /api/feedback returns saved operator comment'
+                );
+
+                const fbDel114 = await request('DELETE', `/api/feedback/${fbPost114.body.id}`);
+                assert(
+                    fbDel114.status === 200 && fbDel114.body.success === true,
+                    'TEST 114.deleteFeedback: DELETE /api/feedback/:id cleans up test feedback (Zero Pollution)'
+                );
+
+                const idxHtml114 = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
+                assert(
+                    idxHtml114.includes('id="sidebarShareAppCard"') &&
+                    idxHtml114.includes('id="sidebarFeedbackCard"') &&
+                    idxHtml114.includes('id="operatorFeedbackInput"') &&
+                    idxHtml114.includes('id="btnSaveOperatorFeedback"') &&
+                    idxHtml114.includes('js/modules/share_and_feedback.js'),
+                    'TEST 114.uiWired: public/index.html renders Share App Link & Feedback cards wired to share_and_feedback.js'
+                );
+
+                passedCount += 4;
             }
 
             passedCount += cartridgeDirs81.length + 25;

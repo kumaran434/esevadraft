@@ -17,26 +17,33 @@ function colorDistSq(r1, g1, b1, r2, g2, b2) {
 
 function buildCoreProtectionMask(w, h, hasFaceCrop = true) {
     const mask = new Uint8Array(w * h);
-    // Tight inner core protection (eyes/nose/mouth center + center chest) so flood-fill
-    // cleanly reaches the true silhouette edge of hair, ears, neck & shoulders without halos
+    // Inner face, jaw, neck & center chest protection so flood-fill
+    // cleanly reaches the outer silhouette without eating bright ears, neck, or collars
     const faceCx = w * 0.50;
     const faceCy = h * (hasFaceCrop ? 0.40 : 0.43);
-    const faceRx = w * 0.11;
-    const faceRy = h * 0.13;
+    const faceRx = w * 0.14;
+    const faceRy = h * 0.17;
     const invRx2 = 1 / (faceRx * faceRx);
     const invRy2 = 1 / (faceRy * faceRy);
 
-    const torsoTop = Math.floor(h * 0.72);
+    const neckTop = Math.floor(h * 0.54);
+    const neckBot = Math.floor(h * 0.73);
+    const neckHalfW = w * 0.12;
+    const torsoTop = Math.floor(h * 0.70);
     for (let y = 0; y < h; y++) {
         const dy = y - faceCy;
         const dy2 = dy * dy * invRy2;
         const rowOff = y * w;
         const torsoHalfW = y >= torsoTop
-            ? w * Math.min(0.24, 0.08 + ((y - torsoTop) / Math.max(1, h - torsoTop)) * 0.18)
+            ? w * Math.min(0.24, 0.10 + ((y - torsoTop) / Math.max(1, h - torsoTop)) * 0.16)
             : 0;
         for (let x = 0; x < w; x++) {
             const dx = x - faceCx;
             if (dx * dx * invRx2 + dy2 <= 1.0) {
+                mask[rowOff + x] = 1;
+                continue;
+            }
+            if (y >= neckTop && y <= neckBot && Math.abs(dx) <= neckHalfW) {
                 mask[rowOff + x] = 1;
                 continue;
             }
@@ -132,6 +139,29 @@ function sampleBorderSeeds(rgb, w, h) {
     return { seeds, prototypes };
 }
 
+function isSkinTone(r, g, b) {
+    return r > 85 && g > 45 && b > 25 && r > g && r > b && (r - b) >= 18 && (r - g) >= 6;
+}
+
+function isAlreadyCleanWhiteBackdrop(rgb, seeds, prototypes) {
+    if (!seeds || seeds.length === 0 || !prototypes || prototypes.length === 0) return false;
+    let whiteSeeds = 0;
+    for (let i = 0; i < seeds.length; i++) {
+        const p = seeds[i] * 3;
+        const r = rgb[p], g = rgb[p + 1], b = rgb[p + 2];
+        const minC = Math.min(r, g, b);
+        const maxC = Math.max(r, g, b);
+        if (minC >= 205 && (maxC - minC) <= 28) {
+            whiteSeeds++;
+        }
+    }
+    const whiteSeedRatio = whiteSeeds / seeds.length;
+    const top = prototypes[0];
+    const topMin = Math.min(top.r, top.g, top.b);
+    const topMax = Math.max(top.r, top.g, top.b);
+    return whiteSeedRatio >= 0.65 && topMin >= 205 && (topMax - topMin) <= 28;
+}
+
 function runFloodFillPass({ rgb, grad, protectMask, seeds, prototypes, w, h, directThresh, gradStepThresh, maxGradThresh, edgeBarrier }) {
     const bgMask = new Uint8Array(w * h);
     const visited = new Uint8Array(w * h);
@@ -142,6 +172,7 @@ function runFloodFillPass({ rgb, grad, protectMask, seeds, prototypes, w, h, dir
     const directSq = directThresh * directThresh * 9;
     const stepSq = gradStepThresh * gradStepThresh * 9;
     const maxSq = maxGradThresh * maxGradThresh * 9;
+    const protoIsSkin = prototypes.some(pr => isSkinTone(pr.r, pr.g, pr.b));
 
     const minProtoDistSq = (r, g, b) => {
         let best = Infinity;
@@ -188,6 +219,9 @@ function runFloodFillPass({ rgb, grad, protectMask, seeds, prototypes, w, h, dir
 
             const np = nxt * 3;
             const nr = rgb[np], ng = rgb[np + 1], nb = rgb[np + 2];
+            if (!protoIsSkin && nx >= w * 0.20 && nx <= w * 0.80 && ny >= h * 0.16 && ny <= h * 0.78 && isSkinTone(nr, ng, nb)) {
+                continue;
+            }
             const pDist = minProtoDistSq(nr, ng, nb);
             const localDist = colorDistSq(cr, cg, cb, nr, ng, nb);
 
@@ -254,7 +288,11 @@ function replacePortraitBackgroundWithWhite(rgbBuffer, width, height, options = 
     const { seeds, prototypes } = sampleBorderSeeds(rgbBuffer, width, height);
 
     if (!prototypes.length) {
-        return { buffer: rgbBuffer, bgApplied: false, bgRatio: 0 };
+        return { buffer: rgbBuffer, bgApplied: false, bgRatio: 0, alreadyWhiteBg: false };
+    }
+
+    if (isAlreadyCleanWhiteBackdrop(rgbBuffer, seeds, prototypes)) {
+        return { buffer: rgbBuffer, bgApplied: false, bgRatio: 0, alreadyWhiteBg: true };
     }
 
     // Standard studio / wall backdrop pass

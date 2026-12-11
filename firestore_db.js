@@ -14,6 +14,7 @@ const {
 } = require('./src/services/app_store');
 const { saveUserProfile, getUserProfile, deleteUserProfile, lookupUserByMobile, saveActiveOperatorSession, getActiveOperatorSession, clearActiveOperatorSession } = require('./src/services/db/user_profile_store');
 const { logOperatorCorrection, listOperatorCorrections, logOperatorError, listOperatorErrors, listOperatorErrorSummaries } = require('./src/services/db/telemetry_store');
+const { saveOperatorFeedback, listOperatorFeedback, deleteOperatorFeedback } = require('./src/services/db/feedback_store');
 
 module.exports = {
     saveCitizenDraft,
@@ -35,6 +36,9 @@ module.exports = {
     logOperatorError,
     listOperatorErrors,
     listOperatorErrorSummaries,
+    saveOperatorFeedback,
+    listOperatorFeedback,
+    deleteOperatorFeedback,
     downloadDocFromStorage,
     fileToBase64,
     STORAGE_BUCKET

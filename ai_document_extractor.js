@@ -162,9 +162,18 @@ Extract ONLY the fields actually visible on the uploaded image and classify the 
 - If Gas Book / LPG Receipt / Subscription Voucher (SV) / Gas Passbook / Refill Cash Memo:
   * Set "documentType": "GAS_BOOK", "residenceProofCategory": "GAS_BOOK", and "gasDetails.hasGas": true ALWAYS when ANY Gas / LPG document is detected.
   * Extract the EXACT Registered Consumer Name printed on the Gas Book / LPG Bill into "gasDetails.consumerNameEng" and "gasDetails.consumerNameTam" (and also "gasDetails.consumerName"). Strip prefixes like "Mr.", "Mrs.", "Smt.", "Shri", "M/s", "A/C", "TNCS". Do NOT substitute another person's name — extract the exact person named on the Gas Book!
-  * Extract LPG Consumer Number (look for Consumer No / Cons. No / Reg. No / Subscription Voucher No / BP No / 10-digit Consumer No / 17-digit LPG ID) into "gasDetails.consumerNumber" (do not confuse distributor phone number with Consumer No).
-  * Normalize "gasDetails.oilCompany" strictly to "IOC" (Indane / IndianOil / IOCL), "HPC" (HP Gas / Hindustan Petroleum / HPCL), or "BPC" (Bharat Gas / Bharat Petroleum / BPCL), and set "gasDetails.oilCompanyDisplay" to "Indane Gas (IOCL)", "HP Gas (HPC)", or "Bharat Gas (BPCL)".
-  * Extract Distributor / Gas Agency Name into "gasDetails.agencyName" (e.g. "RAJAM GAS AGENCY"), and cylinder count ("1" or "2") into "gasDetails.cylinders".
+  * CONSUMER NUMBER RULE ("gasDetails.consumerNumber") — CRITICAL:
+    - Extract ONLY the short Consumer Number (typically 6 digits on HP Gas such as "622601", or 6–10 digits on Indane/Bharat Gas such as "7214495961").
+    - NEVER put a 16-digit or 17-digit LPG ID (e.g. "2 9111 0049 0010 4487", "7200000014495961") into "gasDetails.consumerNumber"!
+    - Indane "Cons No/ID" slash format: When printed as "7214495961/7200000014495961", extract ONLY the left-side Consumer Number before "/" ("7214495961").
+    - HP Gas dot-matrix misalignment: On Indian HP Gas receipts, printed values often shift vertically from pre-printed labels ("CONSUMER NO.", "NAME", "ADDRESS", "ORDER NO/DATE"). The real 6-digit Consumer Number (e.g. "622601") is printed directly ABOVE the Consumer Name line (even if it sits beside "ADDRESS:").
+    - STRICT EXCLUSIONS: NEVER pick "14.2" (cylinder weight), "ORDER NO/DATE" (e.g. "9003471619"), "Booking No" (e.g. "2-004513962109"), "Tax Invoice" (e.g. "5-104952844706"), "Cash Memo" / "Subsidy" number, "IVRS" (e.g. "7718955555"), phone/helpline/emergency/complaint numbers, agency distributor codes in parentheses like "(0000161041)", or 6-digit address PINCODEs (e.g. "631151", "631052") as "gasDetails.consumerNumber".
+  * OIL COMPANY RULE ("gasDetails.oilCompany" & "gasDetails.oilCompanyDisplay"):
+    - Recognize BOTH English AND Tamil labels/logos: IndianOil / Indane / இந்தேன் / இண்டேன் -> "IOC" / "Indane Gas (IOCL)"; HP Gas / HPCL / எச்பி -> "HPC" / "HP Gas (HPC)"; Bharat Gas / BPCL / பாரத் -> "BPC" / "Bharat Gas (BPCL)".
+  * AGENCY NAME RULE ("gasDetails.agencyName"):
+    - Always output the FULL Gas Agency / Distributor Name in clean ENGLISH UPPERCASE (letters and spaces only, stripping numeric codes in parentheses like "(0000161041)").
+    - If the agency name is printed in Tamil (e.g. "சாருமதி இந்தேன் காஸ் ஏஜென்சீஸ் (0000161041)"), transliterate it accurately into clean English uppercase using any English clues on the receipt such as the distributor email (e.g. "sarumathyindane@gmail.com" -> "SARUMATHY INDANE GAS AGENCIES").
+  * CYLINDERS RULE ("gasDetails.cylinders"): If "DBC" / "Double Bottle" / "2" is printed (e.g. "Refill Order (DBC)"), extract "2"; otherwise "1".
   * Note: On Gas Books, the customer address is under NAME/ADDRESS and the distributor's office address is under DISTRIBUTOR'S NAME/ADDRESS—always extract ONLY the CUSTOMER'S residential address (excluding customer name line / A/C label / consumer number) for doorNo/street/area/village/pincode, and the DISTRIBUTOR'S name for agencyName!
 - If EB Bill / Electricity Bill / Property Tax Receipt:
   * Extract ONLY the residential service address (Door No, Street, Area/Village, Pincode) — NEVER put the 12-digit EB Service Connection No / Assessment No or Consumer Name into "doorNo" or "streetEng"!
@@ -253,6 +262,21 @@ Respond strictly in JSON format (use null for fields not present in the image):
         const isSuspiciousUtilityExtraction = (resObj) => {
             if (!resObj || typeof resObj !== 'object') return false;
             const dt = String(resObj.documentType || '').toUpperCase();
+            const isGasDoc = dt === 'GAS_BOOK' || resObj.gasDetails?.hasGas === true;
+            if (isGasDoc) {
+                const cNo = String(resObj.gasDetails?.consumerNumber || '').trim();
+                const cDigits = cNo.replace(/\D/g, '');
+                const pinDigits = String(resObj.pincode || '').replace(/\D/g, '');
+                const ag = String(resObj.gasDetails?.agencyName || '').trim();
+                const badConsumer = !cNo ||
+                    cNo.includes('/') ||
+                    cDigits.length >= 15 ||
+                    cDigits.length < 5 ||
+                    /^\d{1,2}\.\d+$/.test(cNo) ||
+                    (pinDigits.length === 6 && cDigits === pinDigits);
+                const badAgency = !ag || /[\u0B80-\u0BFF]/.test(ag) || /\(\d+\)/.test(ag);
+                if (badConsumer || badAgency) return true;
+            }
             const isUtility = ['GAS_BOOK', 'EB_BILL', 'PROPERTY_TAX', 'WATER_TAX', 'RENT_AGREEMENT', 'BANK_PASSBOOK'].includes(dt) ||
                 options?.subService === 'CHANGE_ADDRESS';
             if (!isUtility || dt.includes('AADHAAR')) return false;
@@ -306,6 +330,7 @@ Respond strictly in JSON format (use null for fields not present in the image):
         }
         if (!result) throw (lastModelErr || new Error('All Gemini extractor models failed'));
         sanitizeUtilityAddressFields(result, options);
+        sanitizeGasDetails(result);
         sanitizeAadhaarAddressFields(result);
         try {
             const { normalizeTamilInitialsFromEnglish, ensureBilingualPair } = require('./src/utils/bilingual_helper');
@@ -417,6 +442,28 @@ Respond strictly in JSON format (use null for fields not present in the image):
             documentType: 'DOCUMENT'
         };
     }
+}
+
+function sanitizeGasDetails(result) {
+    if (!result || typeof result !== 'object') return result;
+    const dt = String(result.documentType || '').toUpperCase();
+    if (!result.gasDetails && dt !== 'GAS_BOOK') return result;
+
+    const {
+        normalizeGasConsumerNumber,
+        normalizeGasAgencyName,
+        normalizeOilCompanyCode
+    } = require('./src/services/profile_helpers');
+
+    result.gasDetails = result.gasDetails && typeof result.gasDetails === 'object' ? result.gasDetails : {};
+    const gd = result.gasDetails;
+    gd.consumerNumber = normalizeGasConsumerNumber(gd.consumerNumber || gd.consumerNo || '', result.pincode || '');
+    gd.agencyName = normalizeGasAgencyName(gd.agencyName || '');
+    const normCo = normalizeOilCompanyCode(gd.oilCompany || '', gd.oilCompanyDisplay || '', gd.agencyName || '');
+    gd.oilCompany = normCo.code;
+    gd.oilCompanyDisplay = normCo.display;
+    if (dt === 'GAS_BOOK') gd.hasGas = true;
+    return result;
 }
 
 function sanitizeUtilityAddressFields(result, options = {}) {
