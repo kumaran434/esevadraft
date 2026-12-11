@@ -16,11 +16,11 @@ const PORTAL_DOCUMENT_POLICIES = {
         maxSizeBytes: 850 * 1024, // 850 KB crisp HD ceiling safely under 1 MB
         maxSizeKB: 850,
         govtPhotoLimitKB: 5120, // 5 MB govt photo ceiling
-        photoMaxBytes: 250 * 1024, // 250 KB crisp HD portrait for Smart Card print clarity
-        photoMaxKB: 250,
-        photoWidth: 400,
-        photoHeight: 460,
-        photoQualityTarget: 92,
+        photoMaxBytes: 500 * 1024, // 500 KB Ultra-HD portrait for Smart Card print clarity
+        photoMaxKB: 500,
+        photoWidth: 800,
+        photoHeight: 920,
+        photoQualityTarget: 95,
         docMaxWidth: 1600,
         docMaxHeight: 2200,
         dualSideWidth: 1400,

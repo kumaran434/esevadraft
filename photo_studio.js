@@ -40,11 +40,11 @@ async function produceCompliantPassportPhoto(inputPath, options = {}) {
     }
 
     const policy = resolveServiceDocumentPolicy(options);
-    const targetMaxKb = Number(options.maxPhotoKb || options.maxKb || policy.photoMaxKB || 250);
+    const targetMaxKb = Number(options.maxPhotoKb || options.maxKb || policy.photoMaxKB || 500);
     const targetMaxBytes = targetMaxKb * 1024;
-    const baseW = Number(options.photoWidth || policy.photoWidth || (targetMaxKb >= 100 ? 400 : 200));
-    const baseH = Number(options.photoHeight || policy.photoHeight || (targetMaxKb >= 100 ? 460 : 230));
-    const baseQuality = Number(policy.photoQualityTarget || (targetMaxKb >= 100 ? 92 : 86));
+    const baseW = Number(options.photoWidth || policy.photoWidth || (targetMaxKb >= 100 ? 800 : 200));
+    const baseH = Number(options.photoHeight || policy.photoHeight || (targetMaxKb >= 100 ? 920 : 230));
+    const baseQuality = Number(policy.photoQualityTarget || (targetMaxKb >= 100 ? 95 : 86));
 
     const outputPath = path.join(studioDir, `PassportPhoto${Date.now()}.jpeg`);
 
@@ -123,10 +123,21 @@ async function produceCompliantPassportPhoto(inputPath, options = {}) {
 
         const resizeStrategy = hasFaceCrop ? 'center' : (sharp.strategy ? sharp.strategy.attention : 'attention');
 
+        let outW = baseW;
+        let outH = baseH;
+        if (targetMaxKb >= 100 && !options.photoWidth) {
+            const availW = hasFaceCrop ? extractW : imgW;
+            const availH = hasFaceCrop ? extractH : imgH;
+            const aspect = baseW / baseH;
+            const nativeFitW = Math.round(Math.min(availW, availH * aspect));
+            outW = Math.max(400, Math.min(baseW, nativeFitW));
+            outH = Math.round(outW / aspect);
+        }
+
         // 4. Resize to exact portrait canvas & apply Universal Pure-White Studio Background Cleaner
         let studioRgbBuf = await pipeline
             .flatten({ background: { r: 255, g: 255, b: 255 } })
-            .resize(baseW, baseH, {
+            .resize(outW, outH, {
                 fit: 'cover',
                 position: resizeStrategy
             })
@@ -139,7 +150,7 @@ async function produceCompliantPassportPhoto(inputPath, options = {}) {
         let bgEngine = 'none';
         if (options.keepOriginalBackground !== true) {
             try {
-                const bgRes = await cleanPortraitBackgroundToWhite(studioRgbBuf, baseW, baseH, { hasFaceCrop });
+                const bgRes = await cleanPortraitBackgroundToWhite(studioRgbBuf, outW, outH, { hasFaceCrop });
                 bgEngine = bgRes?.engine || 'none';
                 if (bgRes && bgRes.bgApplied && Buffer.isBuffer(bgRes.buffer)) {
                     studioRgbBuf = bgRes.buffer;
@@ -149,7 +160,7 @@ async function produceCompliantPassportPhoto(inputPath, options = {}) {
             } catch (_) {}
         }
 
-        await sharp(studioRgbBuf, { raw: { width: baseW, height: baseH, channels: 3 } })
+        await sharp(studioRgbBuf, { raw: { width: outW, height: outH, channels: 3 } })
             .modulate({
                 brightness: 1.03,
                 saturation: 1.04
@@ -166,24 +177,25 @@ async function produceCompliantPassportPhoto(inputPath, options = {}) {
             .toFile(outputPath);
 
         let fileSizeBytes = fs.statSync(outputPath).size;
-        // Service-Wise Step-Down Ladder (preserves Pure-White cleaned studio buffer!)
+        // Service-Wise Step-Down Ladder (ONLY runs if file exceeds service limit!)
         const photoSteps = targetMaxKb >= 100
             ? [
-                { w: baseW, h: baseH, q: 84 },
-                { w: Math.round(baseW * 0.85), h: Math.round(baseH * 0.85), q: 78 },
-                { w: 300, h: 345, q: 72 },
-                { w: 240, h: 276, q: 64 }
+                { w: outW, h: outH, q: 88 },
+                { w: outW, h: outH, q: 82 },
+                { w: outW, h: outH, q: 74 },
+                { w: Math.round(outW * 0.8), h: Math.round(outH * 0.8), q: 72 },
+                { w: 400, h: 460, q: 66 }
             ]
             : [
-                { w: baseW, h: baseH, q: 74 },
-                { w: baseW, h: baseH, q: 60 },
-                { w: Math.round(baseW * 0.9), h: Math.round(baseH * 0.9), q: 48 },
+                { w: outW, h: outH, q: 74 },
+                { w: outW, h: outH, q: 60 },
+                { w: Math.round(outW * 0.9), h: Math.round(outH * 0.9), q: 48 },
                 { w: 160, h: 184, q: 38 }
             ];
 
         for (const ps of photoSteps) {
             if (fileSizeBytes <= targetMaxBytes) break;
-            await sharp(studioRgbBuf, { raw: { width: baseW, height: baseH, channels: 3 } })
+            await sharp(studioRgbBuf, { raw: { width: outW, height: outH, channels: 3 } })
                 .resize(ps.w, ps.h, { fit: 'cover', position: 'center' })
                 .jpeg({ quality: ps.q, chromaSubsampling: '4:2:0' })
                 .toFile(outputPath);
@@ -191,7 +203,7 @@ async function produceCompliantPassportPhoto(inputPath, options = {}) {
         }
 
         const fileSizeKB = (fileSizeBytes / 1024).toFixed(1);
-        console.log(`✨ AI Passport Studio Photo [${policy.serviceId || policy.portal} <= ${targetMaxKb} KB]: ${outputPath} (${fileSizeKB} KB, ${baseW}x${baseH}, faceCropped: ${hasFaceCrop}, whiteBg: ${bgCleaned} [${Math.round(bgRatio * 100)}%, ${bgEngine}])`);
+        console.log(`✨ AI Passport Studio Photo [${policy.serviceId || policy.portal} <= ${targetMaxKb} KB]: ${outputPath} (${fileSizeKB} KB, ${outW}x${outH}, faceCropped: ${hasFaceCrop}, whiteBg: ${bgCleaned} [${Math.round(bgRatio * 100)}%, ${bgEngine}])`);
         return outputPath;
     } catch (e) {
         console.error('Photo Studio notice:', e.message);

@@ -22,8 +22,12 @@ async function extractAndNormalizePhoto(sess, uploadedFile) {
 
     let optimizedPath = uploadedFile.path;
     try {
+        const svcStr = [sess?.subService, sess?.service, sess?.pluginId, sess?.intakeState, sess?.citizenProfile?.subService].filter(Boolean).join(' ').toUpperCase();
+        const isExplicitTnega = /(TNEGA|REV-|INCOME|COMMUNITY|RESIDENCE|NATIVITY|FIRST_GRADUATE|OBC|WIDOW|LEGAL_HEIR|CAN_)/.test(svcStr)
+            && !svcStr.includes('RESIDENCE_PROOF');
         optimizedPath = await produceCompliantPassportPhoto(uploadedFile.path, {
             sess,
+            ...(isExplicitTnega ? {} : { portal: 'TNPDS' }),
             faceBoundingBox: extractedPhoto?.faceBoundingBox
         });
     } catch (_) {

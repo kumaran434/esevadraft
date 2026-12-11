@@ -7204,10 +7204,10 @@ async function runTests() {
                     documentLimits: { photoMaxKB: 120, photoWidth: 350, photoHeight: 450, docMaxKB: 500 }
                 });
                 assert(
-                    tnpdsPol.maxSizeKB === 850 && tnpdsPol.photoMaxKB === 250 && tnpdsPol.photoWidth === 400 &&
+                    tnpdsPol.maxSizeKB === 850 && tnpdsPol.photoMaxKB === 500 && tnpdsPol.photoWidth === 800 && tnpdsPol.photoHeight === 920 &&
                     tnegaPol.maxSizeKB === 185 && tnegaPol.photoMaxKB === 46 && tnegaPol.photoWidth === 200 &&
                     futurePol.maxSizeKB === 500 && futurePol.photoMaxKB === 120 && futurePol.photoWidth === 350,
-                    `TEST 96.policySplit: TNPDS uses HD 850KB/250KB(400px), TNeGA uses strict 185KB/46KB(200px), custom future manifest limits respected`
+                    `TEST 96.policySplit: TNPDS uses Ultra-HD 850KB/500KB(800x920), TNeGA uses strict 185KB/46KB(200px), custom future manifest limits respected`
                 );
 
                 // 2. Passport Photo Studio produces HD 400x460 for TNPDS vs strict <=46KB 200x230 for TNeGA
@@ -7223,9 +7223,9 @@ async function runTests() {
                 const tnpdsPhotoSz = fs.statSync(tnpdsPhoto).size;
                 const tnegaPhotoSz = fs.statSync(tnegaPhoto).size;
                 assert(
-                    tnpdsPhotoMeta.width === 400 && tnpdsPhotoMeta.height === 460 && tnpdsPhotoSz <= 250 * 1024 &&
+                    tnpdsPhotoMeta.width >= 500 && tnpdsPhotoMeta.width <= 800 && tnpdsPhotoMeta.height >= 575 && tnpdsPhotoSz <= 500 * 1024 &&
                     tnegaPhotoMeta.width <= 200 && tnegaPhotoSz <= 46 * 1024,
-                    `TEST 96.servicePhotoQuality: TNPDS portrait is HD ${tnpdsPhotoMeta.width}x${tnpdsPhotoMeta.height} (${(tnpdsPhotoSz/1024).toFixed(1)}KB <= 250KB); TNeGA portrait is ${tnegaPhotoMeta.width}x${tnegaPhotoMeta.height} (${(tnegaPhotoSz/1024).toFixed(1)}KB <= 46KB)`
+                    `TEST 96.servicePhotoQuality: TNPDS portrait is Ultra-HD ${tnpdsPhotoMeta.width}x${tnpdsPhotoMeta.height} (${(tnpdsPhotoSz/1024).toFixed(1)}KB <= 500KB); TNeGA portrait is ${tnpdsPhotoMeta.width ? tnegaPhotoMeta.width : 0}x${tnegaPhotoMeta.height} (${(tnegaPhotoSz/1024).toFixed(1)}KB <= 46KB)`
                 );
 
                 // 3. Smart No-Downgrade Rule for TNeGA PDFs + Strict JPEG-Only Auto-Conversion for TNPDS:
@@ -8205,8 +8205,8 @@ async function runTests() {
                 try { if (tnpdsOut108 !== sampleBluePhoto108 && fs.existsSync(tnpdsOut108)) fs.unlinkSync(tnpdsOut108); } catch (_) {}
 
                 assert(
-                    tnpdsMeta108.width === 400 && tnpdsMeta108.height === 460 && tnpdsSz108 <= 250 * 1024,
-                    `TEST 108.tnpdsDimensions: TNPDS passport photo resized to 400x460 <= 250KB (${(tnpdsSz108 / 1024).toFixed(1)}KB)`
+                    tnpdsMeta108.width >= 400 && tnpdsMeta108.width <= 800 && tnpdsMeta108.height >= 460 && tnpdsSz108 <= 500 * 1024,
+                    `TEST 108.tnpdsDimensions: TNPDS passport photo preserves HD ${tnpdsMeta108.width}x${tnpdsMeta108.height} <= 500KB (${(tnpdsSz108 / 1024).toFixed(1)}KB)`
                 );
                 assert(
                     tlR >= 248 && tlG >= 248 && tlB >= 248 && trR >= 248 && trG >= 248 && trB >= 248 && ctrIsSubject,
@@ -8720,11 +8720,25 @@ async function runTests() {
                     `TEST 115.alphanumericPhoto: Passport photo filename is pure alphanumeric (${path.basename(cleanPhotoOut115 || '')})`
                 );
 
-                [dirtyImg115, cleanImgOut115, dirtyPdf115, pdfToJpgOut115, dirtyPhoto115, cleanPhotoOut115].forEach(fp => {
+                // 4. Direct/Master Profile photo upload (no service selected yet) MUST preserve HD (>=500px), NOT shrink to TNeGA 200x230!
+                const { extractAndNormalizePhoto: extractNormPhoto115 } = require('../src/services/doc_upload_primitives');
+                const directPhoto115 = path.join(__dirname, '..', 'compressed', 'DirectMasterPhoto115.jpg');
+                await sharp115({ create: { width: 700, height: 805, channels: 3, background: { r: 225, g: 235, b: 245 } } }).jpeg({ quality: 92 }).toFile(directPhoto115);
+                const freshMasterSess115 = { citizenProfile: {}, tempUploads: {} };
+                const origValidate115 = require.cache[require.resolve('../src/services/document_validator')];
+                const directRes115 = await extractNormPhoto115(freshMasterSess115, { path: directPhoto115, originalname: 'DirectMasterPhoto115.jpg' }).catch(() => null);
+                const directOutPath115 = directRes115?.optimizedPath;
+                const directMeta115 = (directOutPath115 && fs.existsSync(directOutPath115)) ? await sharp115(directOutPath115).metadata() : null;
+                assert(
+                    Boolean(directMeta115 && directMeta115.width >= 500 && directMeta115.height >= 575),
+                    `TEST 115.directMasterPhotoHD: Direct/Master Profile photo upload preserves HD (${directMeta115?.width}x${directMeta115?.height} >= 500px, NOT crushed to 200x230)`
+                );
+
+                [dirtyImg115, cleanImgOut115, dirtyPdf115, pdfToJpgOut115, dirtyPhoto115, cleanPhotoOut115, directPhoto115, directOutPath115].forEach(fp => {
                     try { if (fp && fs.existsSync(fp)) fs.unlinkSync(fp); } catch (_) {}
                 });
 
-                passedCount += 8;
+                passedCount += 9;
             }
 
             passedCount += cartridgeDirs81.length + 25;

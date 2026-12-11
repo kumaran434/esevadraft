@@ -33,10 +33,16 @@ async function handleChatCommands(ctx, req, res) {
     if (uploadedFile && replStatus.isWaitingForFile) {
         let processed = uploadedFile.path;
         if (replStatus.fileType === 'HEAD_PHOTO') {
-            processed = await produceCompliantPassportPhoto(uploadedFile.path);
+            const svcStr = [sess?.subService, sess?.service, sess?.pluginId, sess?.intakeState].filter(Boolean).join(' ').toUpperCase();
+            const isExplicitTnega = /(TNEGA|REV-|INCOME|COMMUNITY|RESIDENCE|NATIVITY|FIRST_GRADUATE|OBC|WIDOW|LEGAL_HEIR|CAN_)/.test(svcStr)
+                && !svcStr.includes('RESIDENCE_PROOF');
+            processed = await produceCompliantPassportPhoto(uploadedFile.path, {
+                sess,
+                ...(isExplicitTnega ? {} : { portal: 'TNPDS' })
+            });
             sess.citizenProfile.headPhotoPath = processed;
         } else {
-            processed = await produceCompliantDocument(uploadedFile.path);
+            processed = await produceCompliantDocument(uploadedFile.path, { sess });
         }
         provideReplacementFile(processed);
         sess.chatHistory.push({
