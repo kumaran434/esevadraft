@@ -4759,7 +4759,7 @@ async function runTests() {
             assert(desktopPkg69.build?.nsis?.include === 'build/installer.nsh' && desktopPkg69.build?.nsis?.runAfterFinish === true, 'desktop/package.json wires build/installer.nsh and runAfterFinish');
             assert(installerNsh69.includes('!macro customCheckAppRunning') && installerNsh69.includes('taskkill.exe') && installerNsh69.includes('${APP_EXECUTABLE_FILENAME}'), 'installer.nsh cleanly closes running eSevaDraft Desktop instances before file replacement');
             assert(localSrvSrc69.includes('function stopLocalServer()') && localSrvSrc69.includes('closeAllConnections') && localSrvSrc69.includes('stopLocalServer,'), 'desktop/local_server.js exports stopLocalServer closing keep-alive HTTP connections');
-            assert(deskSvcSrc69.includes('disableWebInstaller = true') && deskSvcSrc69.includes('disableDifferentialDownload = true') && deskSvcSrc69.includes("autoUpdater.on('download-progress'") && deskSvcSrc69.includes('global.__esevaUpdating = true') && deskSvcSrc69.includes('autoUpdater.quitAndInstall(false, true)'), 'desktop_services.js enforces full non-differential installer download, progress bar, stall watchdog, stopLocalServer, and visible quitAndInstall(false, true)');
+            assert(deskSvcSrc69.includes('disableWebInstaller = true') && deskSvcSrc69.includes('disableDifferentialDownload = true') && deskSvcSrc69.includes("autoUpdater.on('download-progress'") && deskSvcSrc69.includes('global.__esevaUpdating = true') && deskSvcSrc69.includes('autoUpdater.quitAndInstall(true, true)'), 'desktop_services.js enforces full non-differential installer download, progress bar, stall watchdog, stopLocalServer, and silent 1-click quitAndInstall(true, true)');
             assert(deskMainSrc69.includes('!global.__esevaUpdating') && deskMainSrc69.includes('stopLocalServer()'), 'desktop/main.js stops local server and skips 1200ms hard process.exit during active updater handoff');
             assert(firebaseCfg69.includes(`eSevaDraft-Desktop-Setup-${rootPkg69.version}.exe`), 'firebase.json redirect points to current hyphenated installer release');
 
@@ -6694,7 +6694,7 @@ async function runTests() {
                 const htmlSrc = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
 
                 assert(svcSrc.includes('/api/download/version'), 'TEST 88.verEndpoint: Auto-updater fallback uses esevadraft.in/api/download/version without GitHub 403 rate limit');
-                assert(svcSrc.includes('quitAndInstall(false, true)'), 'TEST 88.visibleQuitInstall: Auto-updater uses visible quitAndInstall(false, true) so assisted NSIS completes and relaunches cleanly');
+                assert(svcSrc.includes('quitAndInstall(true, true)'), 'TEST 88.silentQuitInstall: Auto-updater uses Antigravity-style 1-click silent quitAndInstall(true, true) with auto-relaunch');
                 assert(pubRelSrc.includes('latest.yml') && pubRelSrc.includes('.blockmap'), 'TEST 88.releaseAssets: publish_release.js uploads latest.yml and .blockmap alongside .exe');
                 assert(!htmlSrc.includes('href="/api/download/desktop-app" target="_blank"'), 'TEST 88.directDl: Web download links avoid popup-blocked target=_blank');
 
@@ -7316,9 +7316,9 @@ async function runTests() {
                 );
                 assert(
                     deskSvcSrc97.includes('disableDifferentialDownload = true') &&
-                    deskSvcSrc97.includes('Download stalled for >45s') &&
-                    deskSvcSrc97.includes('autoUpdater.quitAndInstall(false, true)'),
-                    'TEST 97.updaterResilience: Auto-updater disables stalled blockmap diff downloads, has 45s stall watchdog, and uses visible NSIS relaunch'
+                    deskSvcSrc97.includes('Download stalled for >90s') &&
+                    deskSvcSrc97.includes('autoUpdater.quitAndInstall(true, true)'),
+                    'TEST 97.updaterResilience: Auto-updater disables stalled blockmap diff downloads, has 90s stall watchdog, and uses Antigravity-style silent 1-click relaunch'
                 );
 
                 // Verify live Tools JPG->PDF endpoint responds cleanly on Express server
@@ -8739,6 +8739,62 @@ async function runTests() {
                 });
 
                 passedCount += 9;
+            }
+
+            // =========================================================================
+            // [TEST 116] ⚡ Fast Cold-Boot Startup + Antigravity-Style Silent Auto-Update & Header "Restart to Update" Pill
+            // =========================================================================
+            console.log('\n⚡ [TEST 116] Verifying Fast Cold-Boot Startup & Antigravity-Style Silent Auto-Update Header Pill...');
+            {
+                const mainSrc116 = fs.readFileSync(path.join(__dirname, '../desktop/main.js'), 'utf8');
+                const ipcSrc116 = fs.readFileSync(path.join(__dirname, '../desktop/ipc_handlers.js'), 'utf8');
+                const localSrvSrc116 = fs.readFileSync(path.join(__dirname, '../desktop/local_server.js'), 'utf8');
+                const deskSvcSrc116 = fs.readFileSync(path.join(__dirname, '../desktop/desktop_services.js'), 'utf8');
+                const preloadSrc116 = fs.readFileSync(path.join(__dirname, '../desktop/preload.js'), 'utf8');
+                const htmlSrc116 = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+                const hdrNavSrc116 = fs.readFileSync(path.join(__dirname, '../public/js/header_nav_manager.js'), 'utf8');
+
+                assert(
+                    !ipcSrc116.includes("const { executeLiveDesktopAutomation") &&
+                    ipcSrc116.includes('function getAutomationRunner()'),
+                    'TEST 116.lazyAutomationRunner: ipc_handlers.js lazy-loads automation_runner on demand instead of blocking cold boot'
+                );
+                assert(
+                    !mainSrc116.includes("const { setupAutoUpdater") &&
+                    mainSrc116.includes('const getDesktopServices = () => require') &&
+                    mainSrc116.includes('Deferred Startup Hygiene'),
+                    'TEST 116.deferredBootServices: desktop/main.js defers non-critical background modules & disk hygiene until after window paint'
+                );
+                assert(
+                    localSrvSrc116.includes('const staticFilePathCache = new Map()') &&
+                    localSrvSrc116.includes('staticFilePathCache.set(clean, cand)'),
+                    'TEST 116.staticPathCache: desktop/local_server.js caches resolved static UI paths to eliminate redundant cold disk stat syscalls'
+                );
+                assert(
+                    deskSvcSrc116.includes('autoUpdater.autoDownload = true') &&
+                    deskSvcSrc116.includes('autoUpdater.autoInstallOnAppQuit = true') &&
+                    deskSvcSrc116.includes('autoUpdater.quitAndInstall(true, true)') &&
+                    deskSvcSrc116.includes('function installDownloadedUpdateNow()') &&
+                    !deskSvcSrc116.includes('dialog.showMessageBox(mainWindow,'),
+                    'TEST 116.antigravitySilentUpdater: desktop_services.js silently auto-downloads in background with ZERO blocking modal popups and 1-click silent restart'
+                );
+                assert(
+                    preloadSrc116.includes('installAppUpdate:') &&
+                    preloadSrc116.includes('onAppUpdateStatus:') &&
+                    preloadSrc116.includes('getAppUpdateState:') &&
+                    ipcSrc116.includes("ipcMain.handle('install-app-update'") &&
+                    ipcSrc116.includes("ipcMain.handle('get-app-update-state'"),
+                    'TEST 116.updateIpcBridge: preload.js and ipc_handlers.js expose installAppUpdate, getAppUpdateState, and onAppUpdateStatus'
+                );
+                assert(
+                    htmlSrc116.includes('id="btnHeaderRestartUpdate"') &&
+                    hdrNavSrc116.includes('function initAppUpdateHeaderPill()') &&
+                    hdrNavSrc116.includes('Restart to Update') &&
+                    hdrNavSrc116.includes('bridge.installAppUpdate()'),
+                    'TEST 116.headerRestartPill: Top header renders sleek Antigravity-style "Restart to Update" button wired to 1-click silent install'
+                );
+
+                passedCount += 6;
             }
 
             passedCount += cartridgeDirs81.length + 25;

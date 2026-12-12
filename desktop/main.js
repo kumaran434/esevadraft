@@ -39,25 +39,30 @@ if (typeof app !== 'undefined' && app.on) {
     });
 }
 
-// Load environment variables across potential runtimes (strictly from .env — never hardcodes secrets)
-try { require('dotenv').config({ path: path.join(__dirname, '..', '.env') }); } catch (_) {}
-try { require('dotenv').config({ path: path.join(process.resourcesPath || '', '.env') }); } catch (_) {}
+// Fast single-pass .env loader (only invokes dotenv on paths that physically exist)
 try {
-    const uData = (typeof app !== 'undefined' && app.getPath) ? app.getPath('userData') : '';
-    if (uData) {
-        if (!fs.existsSync(uData)) fs.mkdirSync(uData, { recursive: true });
-        const userEnv = path.join(uData, '.env');
-        require('dotenv').config({ path: userEnv });
+    const dotenv = require('dotenv');
+    const uDataEnv = (typeof app !== 'undefined' && app.getPath) ? path.join(app.getPath('userData'), '.env') : '';
+    const envCandidates = [
+        path.join(__dirname, '..', '.env'),
+        process.resourcesPath ? path.join(process.resourcesPath, '.env') : '',
+        uDataEnv
+    ].filter((p, idx, arr) => p && arr.indexOf(p) === idx);
+    for (const envPath of envCandidates) {
+        if (fs.existsSync(envPath)) {
+            dotenv.config({ path: envPath });
+        }
     }
 } catch (_) {}
-try { require('dotenv').config(); } catch (_) {}
 
 const { createMainWindow, getMainWindow } = require('./window_manager');
-const { setupAutoUpdater, detectOrphanedMidRunOnStartup } = require('./desktop_services');
 const { startLocalServer } = require('./local_server');
-const { startAssetSyncService } = require('./asset_sync_service');
 const { registerIpcHandlers } = require('./ipc_handlers');
-const { startDesktopRuntimeWatchdog } = require('./app_runtime_watchdog');
+
+// Deferred non-critical background modules (lazy-loaded AFTER main window paints for faster cold boot)
+const getDesktopServices = () => require('./desktop_services');
+const getAssetSyncService = () => require('./asset_sync_service');
+const getRuntimeWatchdog = () => require('./app_runtime_watchdog');
 
 let activeAutomationModule = null;
 
@@ -100,9 +105,9 @@ if (!gotTheLock) {
         console.error('⚠️ [Desktop Runtime] Caught uncaught exception:', err ? (err.message || err) : 'Unknown');
     });
 
-    // App Lifecycle
+    // App Lifecycle — Window-First Instant Cold Boot
     app.whenReady().then(() => {
-        // Stale Cache Purge upon Version Upgrade: Prevents zombie UI cache across installer updates
+        // 1. Minimal version-transition cache guard (only runs disk purge when version actually changed)
         try {
             const userData = (typeof app !== 'undefined' && app.getPath) ? app.getPath('userData') : '';
             const currentVer = app.getVersion() || '1.1.24';
@@ -116,7 +121,6 @@ if (!gotTheLock) {
                     if (fs.existsSync(userPublic)) {
                         try { fs.rmSync(userPublic, { recursive: true, force: true }); } catch (_) {}
                     }
-                    // Self-heal any corrupted Chromium IndexedDB from legacy app.exit(0) while preserving Local Storage & user profiles
                     const userIndexedDb = path.join(userData, 'IndexedDB');
                     if (fs.existsSync(userIndexedDb)) {
                         try { fs.rmSync(userIndexedDb, { recursive: true, force: true }); } catch (_) {}
@@ -124,72 +128,74 @@ if (!gotTheLock) {
                     try { fs.writeFileSync(verFile, currentVer, 'utf8'); } catch (_) {}
                 }
             }
-
-            // Startup Leakage & Legacy Artifacts Purge: Completely wipes any leaked dev drafts or vault from older installers
-            const resData = path.join(process.resourcesPath || '', 'data');
-            if (fs.existsSync(resData)) {
-                const resDrafts = path.join(resData, 'drafts');
-                if (fs.existsSync(resDrafts)) {
-                    try { fs.rmSync(resDrafts, { recursive: true, force: true }); } catch (_) {}
-                }
-                const resVault = path.join(resData, 'operator_vault.json');
-                if (fs.existsSync(resVault)) {
-                    try { fs.unlinkSync(resVault); } catch (_) {}
-                }
-                const resCitizens = path.join(resData, 'citizens.json');
-                if (fs.existsSync(resCitizens)) {
-                    try { fs.writeFileSync(resCitizens, '{}', 'utf8'); } catch (_) {}
-                }
-                const resSessions = path.join(resData, 'sessions.json');
-                if (fs.existsSync(resSessions)) {
-                    try { fs.writeFileSync(resSessions, '{}', 'utf8'); } catch (_) {}
-                }
-            }
-
-            // If running on an external user's machine (not the dev machine with source repo), purge legacy test drafts from userData
-            const isLocalDevPC = process.env.USERNAME === 'ADMIN' && fs.existsSync('d:\\downloads\\ai assitant 2');
-            if (!isLocalDevPC && userData) {
-                const uDrafts = path.join(userData, 'data', 'drafts');
-                const leakedDraft = path.join(uDrafts, '9790170026.json');
-                if (fs.existsSync(leakedDraft)) {
-                    try { fs.unlinkSync(leakedDraft); } catch (_) {}
-                }
-                if (fs.existsSync(uDrafts)) {
-                    try {
-                        const dfList = fs.readdirSync(uDrafts);
-                        for (const df of dfList) {
-                            if (df.endsWith('.json')) {
-                                const fullP = path.join(uDrafts, df);
-                                try {
-                                    const parsed = JSON.parse(fs.readFileSync(fullP, 'utf8'));
-                                    if (!parsed.operatorUid && df === '9790170026.json') {
-                                        fs.unlinkSync(fullP);
-                                    }
-                                } catch (_) {}
-                            }
-                        }
-                    } catch (_) {}
-                }
-            }
         } catch (e) {
-            console.warn('[Cache & Leakage Purge Error]:', e.message);
+            console.warn('[Version Cache Purge Error]:', e.message);
         }
 
+        // 2. Immediately boot local UI server & show main window (zero blocking disk scans before paint!)
         startLocalServer(() => activeAutomationModule, (mod) => { activeAutomationModule = mod; });
         createMainWindow();
 
-        // Defer non-critical background services to ensure UI thread remains 100% responsive (<50ms) on startup
+        // 3. Defer legacy artifact/leakage hygiene until AFTER UI is painted & interactive
         setTimeout(() => {
-            detectOrphanedMidRunOnStartup();
-            setupAutoUpdater(getMainWindow);
-        }, 5000);
+            try {
+                const userData = (typeof app !== 'undefined' && app.getPath) ? app.getPath('userData') : '';
+                const resData = path.join(process.resourcesPath || '', 'data');
+                if (fs.existsSync(resData)) {
+                    const resDrafts = path.join(resData, 'drafts');
+                    if (fs.existsSync(resDrafts)) {
+                        try { fs.rmSync(resDrafts, { recursive: true, force: true }); } catch (_) {}
+                    }
+                    const resVault = path.join(resData, 'operator_vault.json');
+                    if (fs.existsSync(resVault)) {
+                        try { fs.unlinkSync(resVault); } catch (_) {}
+                    }
+                    const resCitizens = path.join(resData, 'citizens.json');
+                    if (fs.existsSync(resCitizens)) {
+                        try { fs.writeFileSync(resCitizens, '{}', 'utf8'); } catch (_) {}
+                    }
+                    const resSessions = path.join(resData, 'sessions.json');
+                    if (fs.existsSync(resSessions)) {
+                        try { fs.writeFileSync(resSessions, '{}', 'utf8'); } catch (_) {}
+                    }
+                }
+
+                const isLocalDevPC = process.env.USERNAME === 'ADMIN' && fs.existsSync('d:\\downloads\\ai assitant 2');
+                if (!isLocalDevPC && userData) {
+                    const uDrafts = path.join(userData, 'data', 'drafts');
+                    const leakedDraft = path.join(uDrafts, '9790170026.json');
+                    if (fs.existsSync(leakedDraft)) {
+                        try { fs.unlinkSync(leakedDraft); } catch (_) {}
+                    }
+                }
+            } catch (e) {
+                console.warn('[Deferred Startup Hygiene Notice]:', e.message);
+            }
+        }, 3500);
+
+        // 4. Defer non-critical background services (lazy-required only after UI is responsive)
+        setTimeout(() => {
+            try {
+                const { detectOrphanedMidRunOnStartup, setupAutoUpdater } = getDesktopServices();
+                detectOrphanedMidRunOnStartup();
+                setupAutoUpdater(getMainWindow);
+            } catch (e) {
+                console.warn('[Background Services Init Notice]:', e.message);
+            }
+        }, 4500);
 
         setTimeout(() => {
-            startDesktopRuntimeWatchdog(getMainWindow);
+            try {
+                const { startDesktopRuntimeWatchdog } = getRuntimeWatchdog();
+                startDesktopRuntimeWatchdog(getMainWindow);
+            } catch (_) {}
         }, 8000);
 
         setTimeout(() => {
-            startAssetSyncService();
+            try {
+                const { startAssetSyncService } = getAssetSyncService();
+                startAssetSyncService();
+            } catch (_) {}
         }, 20000);
 
         app.on('activate', () => {

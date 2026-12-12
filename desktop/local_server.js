@@ -35,10 +35,22 @@ const MIME_TYPES = {
     '.woff': 'font/woff'
 };
 
+// In-memory static UI asset path cache to eliminate hundreds of redundant cold-boot disk stat syscalls
+const staticFilePathCache = new Map();
+const CACHEABLE_UI_EXTS = new Set(['.html', '.js', '.css', '.woff2', '.woff', '.ttf', '.svg', '.ico', '.png', '.jpg', '.jpeg']);
+
 function resolveLocalFile(reqPath) {
     let clean = (reqPath || '').split('?')[0].replace(/^\/+/, '');
     if (!clean || clean === '') clean = 'index.html';
     if (clean.includes('..')) return null;
+
+    const extLower = path.extname(clean).toLowerCase();
+    const isDynamicUpload = clean.startsWith('uploads/') || clean.startsWith('compressed/') || clean.startsWith('data/uploads/');
+    if (!isDynamicUpload && CACHEABLE_UI_EXTS.has(extLower) && staticFilePathCache.has(clean)) {
+        const cached = staticFilePathCache.get(clean);
+        if (cached && fs.existsSync(cached)) return cached;
+        staticFilePathCache.delete(clean);
+    }
 
     const candidates = [];
 
@@ -108,6 +120,9 @@ function resolveLocalFile(reqPath) {
     for (const cand of candidates) {
         try {
             if (fs.existsSync(cand) && fs.statSync(cand).isFile()) {
+                if (!isDynamicUpload && CACHEABLE_UI_EXTS.has(extLower)) {
+                    staticFilePathCache.set(clean, cand);
+                }
                 return cand;
             }
         } catch (_) {}
@@ -1390,7 +1405,7 @@ function startLocalServer(getActiveAutomationModule, setActiveAutomationModule) 
                         }
                     } catch (_) {}
                 }
-                const isVendorOrFont = urlPath.startsWith('/vendor/') || ext === '.woff2' || ext === '.woff' || ext === '.png' || ext === '.ico';
+                const isVendorOrFont = urlPath.startsWith('/vendor/') || ext === '.woff2' || ext === '.woff' || ext === '.ttf' || ext === '.png' || ext === '.ico';
                 const cacheControl = isVendorOrFont ? 'public, max-age=31536000, immutable' : 'no-cache';
                 res.writeHead(200, {
                     'Content-Type': mime,
@@ -1426,10 +1441,10 @@ function startLocalServer(getActiveAutomationModule, setActiveAutomationModule) 
             }
             if (serverReadyResolve) serverReadyResolve(activeServerUrl);
             // UI-First Non-Blocking Boot: let Electron fetch & paint index.html/CSS/JS immediately (<50ms),
-            // then warm up local Express in the background (or on-demand if an API call arrives sooner).
+            // then warm up local Express promptly in the background (400ms) so first API calls don't cold-stall.
             setTimeout(() => {
                 try { getLocalExpressApp(); } catch (_) {}
-            }, 1200);
+            }, 400);
         });
 
         activeHttpServer = localServer;

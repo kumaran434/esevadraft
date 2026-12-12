@@ -5,7 +5,14 @@ const { ipcMain, shell, app } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
-const { executeLiveDesktopAutomation, loadAutomationModule } = require('./automation_runner');
+// Lazy-load heavy automation_runner only when an automation IPC is actually invoked (speeds up cold boot!)
+let _automationRunnerCache = null;
+function getAutomationRunner() {
+    if (!_automationRunnerCache) {
+        _automationRunnerCache = require('./automation_runner');
+    }
+    return _automationRunnerCache;
+}
 
 function registerIpcHandlers({ getMainWindow, getActiveModule, setActiveModule }) {
     // Custom frameless window controls
@@ -31,14 +38,14 @@ function registerIpcHandlers({ getMainWindow, getActiveModule, setActiveModule }
 
     // Start Live Automation
     ipcMain.handle('start-live-automation', async (_event, draftData) => {
-        return executeLiveDesktopAutomation(draftData, getMainWindow(), getActiveModule, setActiveModule);
+        return getAutomationRunner().executeLiveDesktopAutomation(draftData, getMainWindow(), getActiveModule, setActiveModule);
     });
 
     // Stop Live Automation
     ipcMain.handle('stop-live-automation', async (_event, payload) => {
         try {
             const isSilent = Boolean(payload && payload.silent);
-            const activeMod = getActiveModule() || loadAutomationModule();
+            const activeMod = getActiveModule() || getAutomationRunner().loadAutomationModule();
             let wasRunning = false;
             if (activeMod) {
                 if (typeof activeMod.isAutomationRunning === 'function') {
@@ -88,7 +95,7 @@ function registerIpcHandlers({ getMainWindow, getActiveModule, setActiveModule }
         try {
             const proceedSubmit = (payload && typeof payload === 'object') ? payload.proceedSubmit !== false : true;
             const action = (payload && payload.action) || (proceedSubmit ? 'submit' : 'halt_dry_run');
-            const activeMod = getActiveModule() || loadAutomationModule();
+            const activeMod = getActiveModule() || getAutomationRunner().loadAutomationModule();
             if (activeMod && activeMod.provideOperatorApproval) {
                 return activeMod.provideOperatorApproval(true, proceedSubmit, action);
             }
@@ -103,7 +110,7 @@ function registerIpcHandlers({ getMainWindow, getActiveModule, setActiveModule }
         try {
             const clean = String(otp || '').replace(/\D/g, '').trim();
             let handled = false;
-            const activeMod = getActiveModule() || loadAutomationModule();
+            const activeMod = getActiveModule() || getAutomationRunner().loadAutomationModule();
             if (activeMod && typeof activeMod.provideOtp === 'function') {
                 handled = activeMod.provideOtp(clean);
             }
@@ -155,7 +162,7 @@ function registerIpcHandlers({ getMainWindow, getActiveModule, setActiveModule }
                 }
             }
 
-            const autoMod = getActiveModule() || loadAutomationModule();
+            const autoMod = getActiveModule() || getAutomationRunner().loadAutomationModule();
             if (autoMod && autoMod.downloadTnpdsApplicationPdf) {
                 const res = await autoMod.downloadTnpdsApplicationPdf(cleanRef);
                 if (res && res.success && res.pdfPath) {
@@ -218,6 +225,29 @@ function registerIpcHandlers({ getMainWindow, getActiveModule, setActiveModule }
         } catch (e) {
             return { success: false, error: e.message };
         }
+    });
+
+    // Antigravity-style 1-Click Silent Update & Restart IPC
+    ipcMain.handle('get-app-update-state', async () => {
+        try {
+            const ds = require('./desktop_services');
+            if (typeof ds.getAppUpdateState === 'function') {
+                return ds.getAppUpdateState();
+            }
+        } catch (_) {}
+        return { status: 'idle', version: null, percent: 0 };
+    });
+
+    ipcMain.handle('install-app-update', async () => {
+        try {
+            const ds = require('./desktop_services');
+            if (typeof ds.installDownloadedUpdateNow === 'function') {
+                return ds.installDownloadedUpdateNow();
+            }
+        } catch (e) {
+            return { success: false, error: e.message };
+        }
+        return { success: false, error: 'Updater unavailable' };
     });
 }
 

@@ -240,11 +240,82 @@
         }
     }
 
+    function initAppUpdateHeaderPill() {
+        const btn = document.getElementById('btnHeaderRestartUpdate');
+        const txt = document.getElementById('btnHeaderRestartUpdateText');
+        const bridge = window.esevaDesktopBridge;
+        if (!btn || !txt || !isDesktopAppRuntime() || !bridge) return;
+
+        const applyUpdateUi = (state) => {
+            if (!state || !state.status || state.status === 'idle') {
+                btn.style.display = 'none';
+                return;
+            }
+            const verLabel = state.version ? ` v${String(state.version).replace(/^v/i, '')}` : '';
+            const icon = btn.querySelector('i');
+            if (state.status === 'downloading') {
+                const pct = typeof state.percent === 'number' ? Math.max(0, Math.min(100, Math.round(state.percent))) : 0;
+                btn.style.display = 'inline-flex';
+                btn.disabled = true;
+                btn.style.cursor = 'default';
+                btn.style.background = 'rgba(30, 41, 59, 0.85)';
+                btn.style.borderColor = 'rgba(148, 163, 184, 0.4)';
+                btn.style.boxShadow = 'none';
+                if (icon) icon.className = 'fa-solid fa-spinner fa-spin';
+                txt.textContent = `அப்டேட்${verLabel}: ${pct}%`;
+                btn.title = 'புதிய பதிப்பு பின்னணியில் தானாகவே பதிவிறக்கம் ஆகிறது...';
+            } else if (state.status === 'ready') {
+                btn.style.display = 'inline-flex';
+                btn.disabled = false;
+                btn.style.cursor = 'pointer';
+                btn.style.background = 'linear-gradient(135deg, #10b981 0%, #059669 100%)';
+                btn.style.borderColor = 'rgba(52, 211, 153, 0.78)';
+                btn.style.boxShadow = '0 2px 10px rgba(16, 185, 129, 0.42)';
+                if (icon) icon.className = 'fa-solid fa-arrows-rotate';
+                txt.textContent = `Restart to Update${verLabel}`;
+                btn.title = `புதிய பதிப்பு${verLabel} தயார்! கிளிக் செய்தால் தானாகவே புதுப்பித்து ஆப் மீண்டும் திறக்கும்.`;
+            } else if (state.status === 'fallback-available') {
+                btn.style.display = 'inline-flex';
+                btn.disabled = false;
+                btn.style.cursor = 'pointer';
+                btn.style.background = 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)';
+                btn.style.borderColor = 'rgba(96, 165, 250, 0.75)';
+                btn.style.boxShadow = '0 2px 10px rgba(37, 99, 235, 0.35)';
+                if (icon) icon.className = 'fa-solid fa-download';
+                txt.textContent = `Update${verLabel}`;
+                btn.title = `புதிய பதிப்பு${verLabel} கிடைக்கிறது — பதிவிறக்க கிளிக் செய்யவும்.`;
+            }
+        };
+
+        if (!btn.dataset.updateBound) {
+            btn.dataset.updateBound = 'true';
+            btn.addEventListener('click', () => {
+                if (btn.disabled || typeof bridge.installAppUpdate !== 'function') return;
+                btn.disabled = true;
+                const icon = btn.querySelector('i');
+                if (icon) icon.className = 'fa-solid fa-spinner fa-spin';
+                txt.textContent = 'புதுப்பிக்கிறது...';
+                bridge.installAppUpdate().catch(() => {
+                    btn.disabled = false;
+                });
+            });
+        }
+
+        if (typeof bridge.onAppUpdateStatus === 'function' && !btn.dataset.updateListening) {
+            btn.dataset.updateListening = 'true';
+            bridge.onAppUpdateStatus(applyUpdateUi);
+        }
+        if (typeof bridge.getAppUpdateState === 'function') {
+            bridge.getAppUpdateState().then(applyUpdateUi).catch(() => {});
+        }
+    }
+
     // Auto-init on page load
     function initHeaderNav() {
         initDesktopWindowControls();
         initWebDownloadTriggers();
         syncHeaderAppVersionBadge();
+        initAppUpdateHeaderPill();
         updateHeaderNavigationState();
 
         const authEl = document.getElementById('authScreen');

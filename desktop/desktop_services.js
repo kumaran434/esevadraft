@@ -262,34 +262,73 @@ function parseSemver(verStr) {
     return parseInt(m[1], 10) * 1000000 + parseInt(m[2], 10) * 1000 + parseInt(m[3], 10);
 }
 
+let currentAppUpdateState = { status: 'idle', version: null, percent: 0, downloadUrl: null };
+let latestGetMainWindowRef = null;
+
+function broadcastAppUpdateState(getMainWindow, patch = {}) {
+    currentAppUpdateState = { ...currentAppUpdateState, ...patch };
+    try {
+        const resolver = getMainWindow || latestGetMainWindowRef;
+        const win = typeof resolver === 'function' ? resolver() : null;
+        if (win && !win.isDestroyed() && win.webContents) {
+            win.webContents.send('app-update-status', currentAppUpdateState);
+        }
+    } catch (_) {}
+}
+
+function getAppUpdateState() {
+    return { ...currentAppUpdateState };
+}
+
+function installDownloadedUpdateNow() {
+    try {
+        if (currentAppUpdateState.status === 'fallback-available' && currentAppUpdateState.downloadUrl) {
+            const { shell } = require('electron');
+            shell.openExternal(currentAppUpdateState.downloadUrl);
+            return { success: true, mode: 'external-fallback' };
+        }
+        if (!autoUpdater) {
+            try { autoUpdater = require('electron-updater').autoUpdater; } catch (_) {}
+        }
+        if (autoUpdater && currentAppUpdateState.status === 'ready') {
+            global.__esevaUpdating = true;
+            try {
+                const { stopLocalServer } = require('./local_server');
+                if (typeof stopLocalServer === 'function') stopLocalServer();
+            } catch (_) {}
+            setImmediate(() => {
+                // Antigravity-style 1-click silent NSIS upgrade (isSilent=true, isForceRunAfter=true):
+                // Zero Next->Next wizard clicks; cleanly installs in background and reopens the new version!
+                autoUpdater.quitAndInstall(true, true);
+            });
+            return { success: true, mode: 'silent-restart' };
+        }
+        return { success: false, error: 'Update is not ready yet' };
+    } catch (e) {
+        return { success: false, error: e.message };
+    }
+}
+
 function checkRemoteVersionFallback(getMainWindow, getPromptShown, setPromptShown) {
     try {
         const https = require('https');
-        const { shell } = require('electron');
         const currentVer = (typeof app !== 'undefined' && app.getVersion) ? app.getVersion() : '1.1.24';
         const currentNum = parseSemver(currentVer);
         const baseUrl = process.env.ESEVA_DEV_URL || 'https://esevadraft.in';
 
-        const promptDownload = (latestTag, dlUrl) => {
+        const notifyFallbackHeaderPill = (latestTag, dlUrl) => {
             const latestNum = parseSemver(latestTag);
             if (latestNum <= currentNum || getPromptShown()) return false;
+            // Never clobber an active background download or ready-to-restart state
+            if (currentAppUpdateState.status === 'downloading' || currentAppUpdateState.status === 'ready') return false;
             setPromptShown(true);
-            const mainWindow = getMainWindow ? getMainWindow() : null;
-            if (mainWindow && !mainWindow.isDestroyed()) {
-                dialog.showMessageBox(mainWindow, {
-                    type: 'info',
-                    title: 'புதிய பதிப்பு வெளியாகியுள்ளது (New Update Available)',
-                    message: `eSevaDraft புதிய பதிப்பு (v${latestTag}) வெளியாகியுள்ளது! (தற்போதைய பதிப்பு: v${currentVer})`,
-                    detail: 'புதிய பதிப்பில் அனைத்து லாகின் மற்றும் ஆட்டோமேஷன் மேம்பாடுகளும் உள்ளன. இப்போதே பதிவிறக்கம் செய்து அப்டேட் செய்யவா?',
-                    buttons: ['📥 இப்போதே பதிவிறக்கு (Download Update)', 'பின்னர் (Later)'],
-                    defaultId: 0,
-                    cancelId: 1
-                }).then((result) => {
-                    if (result.response === 0) {
-                        shell.openExternal(dlUrl);
-                    }
-                });
-            }
+            // Non-intrusive header pill ONLY (ZERO blocking modal popups interrupting operator work!)
+            broadcastAppUpdateState(getMainWindow, {
+                status: 'fallback-available',
+                version: latestTag,
+                percent: 0,
+                downloadUrl: dlUrl
+            });
             return true;
         };
 
@@ -307,7 +346,7 @@ function checkRemoteVersionFallback(getMainWindow, getPromptShown, setPromptShow
                         const latestTag = String(data.tag_name || '').replace(/^v/i, '');
                         const exeAsset = Array.isArray(data.assets) ? data.assets.find(a => a.name && a.name.endsWith('.exe')) : null;
                         const dlUrl = (exeAsset && exeAsset.browser_download_url) || `https://github.com/kumaran434/esevadraft/releases/download/v${latestTag}/eSevaDraft-Desktop-Setup-${latestTag}.exe`;
-                        promptDownload(latestTag, dlUrl);
+                        notifyFallbackHeaderPill(latestTag, dlUrl);
                     } catch (_) {}
                 });
             });
@@ -332,7 +371,7 @@ function checkRemoteVersionFallback(getMainWindow, getPromptShown, setPromptShow
                     const latestTag = String(data.latestVersion || '').replace(/^v/i, '');
                     if (!latestTag) return checkGitHubBackup();
                     const dlUrl = `${baseUrl}/api/download/desktop-app`;
-                    promptDownload(latestTag, dlUrl);
+                    notifyFallbackHeaderPill(latestTag, dlUrl);
                 } catch (_) {
                     checkGitHubBackup();
                 }
@@ -344,6 +383,7 @@ function checkRemoteVersionFallback(getMainWindow, getPromptShown, setPromptShow
 }
 
 function setupAutoUpdater(getMainWindow) {
+    latestGetMainWindowRef = getMainWindow;
     let promptShown = false;
     let updateDownloading = false;
     const isLocalDev = process.env.USERNAME === 'ADMIN' && fs.existsSync('d:\\downloads\\ai assitant 2');
@@ -360,16 +400,18 @@ function setupAutoUpdater(getMainWindow) {
     }
 
     if (autoUpdater) {
+        // Antigravity-style silent background download + seamless 1-click restart (or auto-install on quit)
         autoUpdater.autoDownload = true;
-        autoUpdater.autoInstallOnAppQuit = false;
+        autoUpdater.autoInstallOnAppQuit = true;
         autoUpdater.disableWebInstaller = true;
         // Disable differential .blockmap range downloads that frequently stall mid-way on unstable broadband/4G
         autoUpdater.disableDifferentialDownload = true;
 
         let lastProgressAt = 0;
         let lastBytesTransferred = 0;
+        let lastSentPct = -1;
         let stallTimer = null;
-        const baseTitle = 'eSevaDraft — தமிழ்நாடு அரசு சேவைகள் ஏஐ';
+        let activeUpdateVersion = '';
 
         const clearDownloadWatchdog = () => {
             if (stallTimer) {
@@ -380,16 +422,23 @@ function setupAutoUpdater(getMainWindow) {
                 const mainWindow = getMainWindow ? getMainWindow() : null;
                 if (mainWindow && !mainWindow.isDestroyed()) {
                     mainWindow.setProgressBar(-1);
-                    mainWindow.setTitle(baseTitle);
                 }
             } catch (_) {}
         };
 
         autoUpdater.on('update-available', (info) => {
             updateDownloading = true;
+            activeUpdateVersion = String(info?.version || '').replace(/^v/i, '');
             lastProgressAt = Date.now();
             lastBytesTransferred = 0;
-            console.log('[AutoUpdater] New update found on GitHub, downloading full installer:', info?.version);
+            lastSentPct = 0;
+            console.log('[AutoUpdater] New update found on GitHub, silently downloading in background:', activeUpdateVersion);
+            broadcastAppUpdateState(getMainWindow, {
+                status: 'downloading',
+                version: activeUpdateVersion,
+                percent: 0,
+                downloadUrl: null
+            });
             if (stallTimer) clearInterval(stallTimer);
             stallTimer = setInterval(() => {
                 if (!updateDownloading) {
@@ -397,19 +446,20 @@ function setupAutoUpdater(getMainWindow) {
                     stallTimer = null;
                     return;
                 }
-                if (Date.now() - lastProgressAt > 45000) {
-                    console.warn('[AutoUpdater] Download stalled for >45s — switching to reliable browser download fallback.');
+                if (Date.now() - lastProgressAt > 90000) {
+                    console.warn('[AutoUpdater] Download stalled for >90s — showing non-blocking header fallback.');
                     updateDownloading = false;
                     clearDownloadWatchdog();
                     if (!promptShown) {
                         checkRemoteVersionFallback(getMainWindow, () => promptShown, (v) => { promptShown = v; });
                     }
                 }
-            }, 10000);
+            }, 15000);
         });
 
         autoUpdater.on('download-progress', (progressObj) => {
             const pct = typeof progressObj?.percent === 'number' ? Math.max(0, Math.min(100, progressObj.percent)) : 0;
+            const roundedPct = Math.round(pct);
             const transferred = Number(progressObj?.transferred || 0);
             if (transferred > lastBytesTransferred || pct > 0) {
                 lastBytesTransferred = transferred;
@@ -419,74 +469,66 @@ function setupAutoUpdater(getMainWindow) {
                 const mainWindow = getMainWindow ? getMainWindow() : null;
                 if (mainWindow && !mainWindow.isDestroyed()) {
                     mainWindow.setProgressBar(pct / 100);
-                    mainWindow.setTitle(`${baseTitle} • அப்டேட் பதிவிறக்கம்: ${Math.round(pct)}%`);
                 }
             } catch (_) {}
+            if (roundedPct !== lastSentPct && (roundedPct === 100 || roundedPct - lastSentPct >= 2)) {
+                lastSentPct = roundedPct;
+                broadcastAppUpdateState(getMainWindow, {
+                    status: 'downloading',
+                    version: activeUpdateVersion,
+                    percent: roundedPct,
+                    downloadUrl: null
+                });
+            }
         });
 
         autoUpdater.on('error', (err) => {
             updateDownloading = false;
             clearDownloadWatchdog();
             console.warn('[AutoUpdater] Updater error:', err?.message || err);
-            if (!promptShown) {
+            if (!promptShown && currentAppUpdateState.status !== 'ready') {
                 checkRemoteVersionFallback(getMainWindow, () => promptShown, (v) => { promptShown = v; });
             }
         });
 
         autoUpdater.on('update-downloaded', (info) => {
-            console.log('[AutoUpdater] New update downloaded:', info.version);
+            const ver = String(info?.version || activeUpdateVersion || '').replace(/^v/i, '');
+            console.log('[AutoUpdater] New update silently downloaded & ready for 1-click Restart:', ver);
             updateDownloading = false;
             clearDownloadWatchdog();
             promptShown = true;
-            const mainWindow = getMainWindow ? getMainWindow() : null;
-            if (mainWindow && !mainWindow.isDestroyed()) {
-                dialog.showMessageBox(mainWindow, {
-                    type: 'info',
-                    title: 'புதிய பதிப்பு தயார் (Update Ready)',
-                    message: `eSevaDraft புதிய பதிப்பு (v${info.version}) பதிவிறக்கம் செய்யப்பட்டு தயார் நிலையில் உள்ளது.`,
-                    detail: 'செயலியை இப்போது மறுதொடக்கம் (Restart) செய்து புதிய பதிப்பை நிறுவவா? (நிறுவல் முடிந்ததும் ஆப் தானாகவே மீண்டும் திறக்கும்.)',
-                    buttons: ['இப்போதே Update & Restart செய்', 'பின்னர் (Later)'],
-                    defaultId: 0,
-                    cancelId: 1
-                }).then((result) => {
-                    if (result.response === 0) {
-                        global.__esevaUpdating = true;
-                        try {
-                            const { stopLocalServer } = require('./local_server');
-                            if (typeof stopLocalServer === 'function') stopLocalServer();
-                        } catch (_) {}
-                        setImmediate(() => {
-                            // Visible NSIS upgrade (isSilent=false, isForceRunAfter=true) for assisted oneClick=false installer
-                            // so Windows SmartScreen never swallows it silently and the updated app always reopens cleanly!
-                            autoUpdater.quitAndInstall(false, true);
-                        });
-                    }
-                });
-            }
+            // Zero blocking modal popups! Light up the sleek Antigravity-style "Restart to Update" button in the top header.
+            broadcastAppUpdateState(getMainWindow, {
+                status: 'ready',
+                version: ver,
+                percent: 100,
+                downloadUrl: null
+            });
         });
 
         setTimeout(() => {
-            autoUpdater.checkForUpdatesAndNotify().catch((err) => {
+            autoUpdater.checkForUpdates().catch((err) => {
                 console.warn('[AutoUpdater] Check notice:', err.message);
-                if (!updateDownloading) {
+                if (!updateDownloading && currentAppUpdateState.status !== 'ready') {
                     checkRemoteVersionFallback(getMainWindow, () => promptShown, (v) => { promptShown = v; });
                 }
             });
-        }, 3000);
+        }, 2500);
 
         setInterval(() => {
-            autoUpdater.checkForUpdatesAndNotify().catch((err) => {
+            if (currentAppUpdateState.status === 'ready' || updateDownloading) return;
+            autoUpdater.checkForUpdates().catch((err) => {
                 console.warn('[AutoUpdater] Periodic check notice:', err.message);
             });
         }, 60 * 60 * 1000);
     }
 
-    // Fallback GitHub release check after 18s ONLY if electron-updater is not actively downloading an update
+    // Gentle non-blocking fallback check after 60s ONLY if electron-updater is idle (never interrupts an active download!)
     setTimeout(() => {
-        if (!promptShown && !updateDownloading) {
+        if (!promptShown && !updateDownloading && currentAppUpdateState.status === 'idle') {
             checkRemoteVersionFallback(getMainWindow, () => promptShown, (v) => { promptShown = v; });
         }
-    }, 18000);
+    }, 60000);
 }
 
 function detectOrphanedMidRunOnStartup(telemetryReporter = reportOperatorTelemetry) {
@@ -525,6 +567,8 @@ module.exports = {
     reportOperatorCorrection,
     launchVisibleBrowser,
     setupAutoUpdater,
+    getAppUpdateState,
+    installDownloadedUpdateNow,
     getActiveFlightFilePath,
     writeActiveRunFlight,
     clearActiveRunFlight,

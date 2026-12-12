@@ -63,6 +63,13 @@ contextBridge.exposeInMainWorld('esevaDesktopBridge', {
     // Listen for final automation result
     onAutomationFinished: (callback) => {
         ipcRenderer.on('automation-finished', (_event, res) => callback(res));
+    },
+
+    // Antigravity-style Silent Auto-Update Bridge
+    getAppUpdateState: () => ipcRenderer.invoke('get-app-update-state'),
+    installAppUpdate: () => ipcRenderer.invoke('install-app-update'),
+    onAppUpdateStatus: (callback) => {
+        ipcRenderer.on('app-update-status', (_event, statusObj) => callback(statusObj));
     }
 });
 
