@@ -25,7 +25,6 @@
         const currentTab = tab || (isOp ? 'operator' : 'citizen');
 
         const btnBackDesk = document.getElementById('btnBackToOperator');
-        const btnSaveDraft = document.getElementById('btnSaveDraftTop');
         const btnHome = document.getElementById('btnHeaderHome');
         const btnTools = document.getElementById('btnHeaderTools');
         const btnFieldLab = document.getElementById('btnHeaderFieldLab');
@@ -38,7 +37,6 @@
         // 1. If Auth Screen is visible, hide all interactive header action buttons but KEEP window controls
         if (isAuthScreenVisible) {
             if (btnBackDesk) btnBackDesk.style.display = 'none';
-            if (btnSaveDraft) btnSaveDraft.style.display = 'none';
             if (btnHome) btnHome.style.display = 'none';
             if (btnTools) btnTools.style.display = 'none';
             if (btnFieldLab) btnFieldLab.style.display = 'none';
@@ -64,8 +62,6 @@
             // Operator Dashboard / Table view:
             // Desk button: Hidden (already on desk)
             if (btnBackDesk) btnBackDesk.style.display = 'none';
-            // Save Draft button: Hidden on main desk (no single draft active)
-            if (btnSaveDraft) btnSaveDraft.style.display = 'none';
             // Counter QR button: Visible for instant customer scanning
             if (btnCounterQr) btnCounterQr.style.display = isOp ? 'inline-flex' : 'none';
             // Reset button: Hidden on desk overview (operator uses desk table controls)
@@ -75,20 +71,17 @@
             if (isOp) {
                 // Operator in chat:
                 if (btnBackDesk) btnBackDesk.style.display = 'inline-flex';
-                if (btnSaveDraft) btnSaveDraft.style.display = hasActiveCustomer ? 'inline-flex' : 'none';
                 if (btnCounterQr) btnCounterQr.style.display = 'inline-flex';
                 if (btnReset) btnReset.style.display = 'inline-flex';
             } else {
                 // Public Citizen in chat:
                 if (btnBackDesk) btnBackDesk.style.display = 'none';
-                if (btnSaveDraft) btnSaveDraft.style.display = 'none';
                 if (btnCounterQr) btnCounterQr.style.display = 'none';
                 if (btnReset) btnReset.style.display = 'inline-flex';
             }
         } else {
             // Other tabs (locker, admin):
             if (btnBackDesk) btnBackDesk.style.display = isOp ? 'inline-flex' : 'none';
-            if (btnSaveDraft) btnSaveDraft.style.display = 'none';
             if (btnCounterQr) btnCounterQr.style.display = isOp ? 'inline-flex' : 'none';
             if (btnReset) btnReset.style.display = 'none';
         }
@@ -97,10 +90,6 @@
         if (btnBackDesk) {
             btnBackDesk.setAttribute('title', 'மையம் பணிப்பகுதிக்குத் திரும்பு (Operator Desk)');
             btnBackDesk.setAttribute('data-tooltip', 'மையம் பணிப்பகுதி (Desk)');
-        }
-        if (btnSaveDraft) {
-            btnSaveDraft.setAttribute('title', 'வாடிக்கையாளர் வரைவாகச் சேமி (Save Draft)');
-            btnSaveDraft.setAttribute('data-tooltip', 'வரைவாகச் சேமி (Save)');
         }
         if (btnReset) {
             btnReset.setAttribute('title', 'நடப்பு உரையாடலை மீட்டமை (Reset Session)');
