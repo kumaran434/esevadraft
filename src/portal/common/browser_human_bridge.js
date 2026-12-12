@@ -286,13 +286,70 @@ async function applyStealthWebdriverMask(context) {
     }).catch(() => {});
 }
 
+function isBlankStartupTabUrl(url) {
+    const u = String(url || '').trim().toLowerCase();
+    return u === '' || u === 'about:blank' || u === 'chrome://newtab/' || u === 'chrome://newtab' || u === 'edge://newtab/' || u === 'edge://newtab';
+}
+
+function attachSingleBlankTabReuse(context) {
+    if (!context || context.__esevaSingleBlankTabReuseAttached) return;
+    context.__esevaSingleBlankTabReuseAttached = true;
+
+    if (typeof context.newPage === 'function') {
+        const origNewPage = context.newPage.bind(context);
+        context.newPage = async function (...args) {
+            try {
+                const openPages = typeof context.pages === 'function'
+                    ? context.pages().filter(p => p && (typeof p.isClosed !== 'function' || !p.isClosed()))
+                    : [];
+                if (openPages.length === 1) {
+                    const onlyPage = openPages[0];
+                    const curUrl = typeof onlyPage.url === 'function' ? onlyPage.url() : '';
+                    if (!onlyPage.__esevaBlankTabClaimed && isBlankStartupTabUrl(curUrl)) {
+                        onlyPage.__esevaBlankTabClaimed = true;
+                        console.log('⚡ [Single-Tab Guard] Reusing Chrome initial blank tab instead of opening a duplicate 2nd tab.');
+                        return onlyPage;
+                    }
+                }
+            } catch (_) {}
+            return origNewPage(...args);
+        };
+    }
+
+    // Safety net: if Chrome opens a real automation tab while an unused blank startup tab lingers beside it, close the empty blank tab
+    if (typeof context.on === 'function') {
+        context.on('page', (newPage) => {
+            setTimeout(() => {
+                try {
+                    const openPages = typeof context.pages === 'function'
+                        ? context.pages().filter(p => p && (typeof p.isClosed !== 'function' || !p.isClosed()))
+                        : [];
+                    if (openPages.length < 2) return;
+                    for (const p of openPages) {
+                        if (p === newPage || p.__esevaBlankTabClaimed) continue;
+                        const u = typeof p.url === 'function' ? p.url() : '';
+                        if (isBlankStartupTabUrl(u) && typeof p.close === 'function') {
+                            p.close().catch(() => {});
+                        }
+                    }
+                } catch (_) {}
+            }, 350);
+        });
+    }
+}
+
 function attachHumanContextBridge(context, {
     dialogMode = 'automation',
     enableDownloadSaver = true,
-    stealth = false
+    stealth = false,
+    reuseBlankTab = true
 } = {}) {
     if (!context || context.__esevaHumanContextBridgeAttached) return;
     context.__esevaHumanContextBridgeAttached = true;
+
+    if (reuseBlankTab) {
+        attachSingleBlankTabReuse(context);
+    }
 
     if (stealth) {
         applyStealthWebdriverMask(context).catch(() => {});
@@ -420,6 +477,8 @@ module.exports = {
     launchNativeChromeForCdp,
     attachHumanDownloadBridge,
     attachHumanDialogBridge,
+    isBlankStartupTabUrl,
+    attachSingleBlankTabReuse,
     attachHumanContextBridge,
     ensureAcceptDownloadsAndStealthOptions,
     ensurePersistentLaunchOptions,

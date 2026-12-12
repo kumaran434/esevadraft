@@ -136,7 +136,16 @@ if (!gotTheLock) {
         startLocalServer(() => activeAutomationModule, (mod) => { activeAutomationModule = mod; });
         createMainWindow();
 
-        // 3. Defer legacy artifact/leakage hygiene until AFTER UI is painted & interactive
+        // 3. Silent Post-Paint Background Pre-Warm (2.8s after window is visible):
+        // Keeps 1st app open instant while pre-loading Playwright + portal engines into RAM so clicking "Submit to Portal" launches Chrome immediately!
+        setTimeout(() => {
+            try {
+                const { prewarmAutomationEngines } = require('./automation_runner');
+                if (typeof prewarmAutomationEngines === 'function') prewarmAutomationEngines();
+            } catch (_) {}
+        }, 2800);
+
+        // 4. Defer legacy artifact/leakage hygiene until AFTER UI is painted & interactive
         setTimeout(() => {
             try {
                 const userData = (typeof app !== 'undefined' && app.getPath) ? app.getPath('userData') : '';

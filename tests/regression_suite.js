@@ -8797,6 +8797,61 @@ async function runTests() {
                 passedCount += 6;
             }
 
+            // =========================================================================
+            // [TEST 117] ⚡ Single-Tab Blank Reuse (Zero Duplicate Chrome Tab) + Instant Submit-to-Portal Pre-Warm
+            // =========================================================================
+            console.log('\n⚡ [TEST 117] Verifying Single-Tab Blank Reuse (Zero Duplicate Chrome Tab) & Zero-Delay Submit-to-Portal Pre-Warm...');
+            {
+                const EventEmitter = require('events');
+                const bridge117 = require('../src/portal/common/browser_human_bridge');
+
+                // 1. Fresh Chrome context with 1 blank startup tab ('about:blank'): calling context.newPage() MUST reuse Tab #1 (zero 2nd tab!)
+                let origNewPageCalls117 = 0;
+                let curBlankUrl117 = 'about:blank';
+                const blankTab117 = new EventEmitter();
+                blankTab117.isClosed = () => false;
+                blankTab117.url = () => curBlankUrl117;
+                const fakeCtx117 = new EventEmitter();
+                const tabList117 = [blankTab117];
+                fakeCtx117.pages = () => tabList117;
+                fakeCtx117.addInitScript = async () => {};
+                fakeCtx117.newPage = async () => {
+                    origNewPageCalls117++;
+                    const extra = new EventEmitter();
+                    extra.isClosed = () => false;
+                    extra.url = () => 'about:blank';
+                    tabList117.push(extra);
+                    return extra;
+                };
+
+                bridge117.attachHumanContextBridge(fakeCtx117, { dialogMode: 'automation', enableDownloadSaver: false, stealth: false });
+                const firstPage117 = await fakeCtx117.newPage();
+                assert(
+                    firstPage117 === blankTab117 && origNewPageCalls117 === 0 && tabList117.length === 1,
+                    `TEST 117.reuseBlankTab: First newPage() reuses Chrome's initial about:blank tab (tabs=${tabList117.length}, extraCreated=${origNewPageCalls117})`
+                );
+
+                // 2. Once Tab #1 navigated to a real government portal URL, subsequent newPage() MUST genuinely open a 2nd tab (e.g., PDF preview!)
+                curBlankUrl117 = 'https://www.tnpds.gov.in/pages/newsmartcard';
+                const secondPage117 = await fakeCtx117.newPage();
+                assert(
+                    secondPage117 !== blankTab117 && origNewPageCalls117 === 1 && tabList117.length === 2,
+                    `TEST 117.realSecondTabAllowed: After portal navigation, explicit newPage() opens real 2nd tab cleanly (tabs=${tabList117.length})`
+                );
+
+                // 3. Submit-to-Portal NEVER awaits blocking cloud sync & Desktop pre-warms automation engines after window paint
+                const runnerSrc117 = fs.readFileSync(path.join(__dirname, '../desktop/automation_runner.js'), 'utf8');
+                const mainSrc117 = fs.readFileSync(path.join(__dirname, '../desktop/main.js'), 'utf8');
+                assert(
+                    !runnerSrc117.includes('await syncLatestAutomationEngine()') &&
+                    runnerSrc117.includes('function prewarmAutomationEngines()') &&
+                    mainSrc117.includes('prewarmAutomationEngines()'),
+                    'TEST 117.instantSubmitPrewarm: Submit-to-Portal never blocks on cloud sync and engines silently pre-warm post-paint'
+                );
+
+                passedCount += 3;
+            }
+
             passedCount += cartridgeDirs81.length + 25;
         }
 

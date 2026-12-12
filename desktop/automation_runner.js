@@ -844,7 +844,8 @@ async function executeLiveDesktopAutomation(draftData, mainWindow, getActiveModu
         } catch (_) {}
     };
 
-    await syncLatestAutomationEngine().catch(() => {});
+    // Non-blocking background engine check (NEVER stall clicking "Submit to Portal" waiting on HTTPS!)
+    syncLatestAutomationEngine().catch(() => {});
     let playwrightChromium = null;
     try {
         playwrightChromium = require('playwright-core').chromium;
@@ -1384,11 +1385,30 @@ async function stopActiveAutomation() {
     } catch (_) {}
 }
 
+let _prewarmDone = false;
+function prewarmAutomationEngines() {
+    if (_prewarmDone) return true;
+    _prewarmDone = true;
+    try {
+        try {
+            require('playwright-core');
+        } catch (_) {
+            const unpacked = path.join(process.resourcesPath || '', 'app.asar.unpacked', 'node_modules', 'playwright-core');
+            if (fs.existsSync(unpacked)) require(unpacked);
+        }
+    } catch (_) {}
+    try { loadAutomationModule(); } catch (_) {}
+    try { loadTnegaAutomationModule(); } catch (_) {}
+    try { loadCartridgesRegistry(); } catch (_) {}
+    return true;
+}
+
 module.exports = {
     executeLiveDesktopAutomation,
     runRevenueServiceWithAutoCan,
     resolveDiskDraftAndGas,
     loadAutomationModule,
+    prewarmAutomationEngines,
     resolveStorageService,
     resolveAutomationTarget,
     loadServicePluginManifest,
