@@ -178,12 +178,15 @@
                             👤 ஆபரேட்டர்கள்: <strong>${escapeHtml(opsList)}</strong>
                             ${g.appVersions && g.appVersions.length ? ` • பதிப்பு: v${escapeHtml(g.appVersions.join(', v'))}` : ''}
                         </span>
-                        <div style="display:flex; gap:6px;">
+                        <div style="display:flex; gap:6px; flex-wrap:wrap;">
                             <button type="button" onclick="window.__adminRadarCopyGroup('${copyKey}')" style="height:28px; padding:0 10px; border-radius:7px; border:1px solid #cbd5e1; background:#ffffff; color:#1e293b; font-size:11px; font-weight:700; cursor:pointer;">
                                 📋 AI-க்கு நகலெடு
                             </button>
                             <button type="button" onclick="window.__adminRadarToggleResolve('${fpEncoded}', ${g.isResolved ? 'false' : 'true'})" style="height:28px; padding:0 10px; border-radius:7px; border:none; background:${g.isResolved ? '#64748b' : '#16a34a'}; color:#ffffff; font-size:11px; font-weight:700; cursor:pointer;">
                                 ${g.isResolved ? '↩️ மீண்டும் திற' : '✅ சரி ஆனது'}
+                            </button>
+                            <button type="button" onclick="window.__adminRadarDeleteGroup('${fpEncoded}')" title="இந்த எரரைப் பட்டியலிலிருந்து நீக்கு" style="height:28px; padding:0 10px; border-radius:7px; border:1px solid #fecaca; background:#ffffff; color:#dc2626; font-size:11px; font-weight:700; cursor:pointer;">
+                                🗑️ நீக்கு
                             </button>
                         </div>
                     </div>
@@ -213,7 +216,10 @@
                             </span>
                             ${stars ? `<span style="margin-left:6px;">${stars}</span>` : ''}
                         </div>
-                        <span style="font-size:11px; color:#64748b;">v${escapeHtml(fb.appVersion || '')} • ${escapeHtml(formatTimeTamil(fb.createdAt))}</span>
+                        <div style="display:flex; align-items:center; gap:8px;">
+                            <span style="font-size:11px; color:#64748b;">v${escapeHtml(fb.appVersion || '')} • ${escapeHtml(formatTimeTamil(fb.createdAt))}</span>
+                            ${fb.id ? `<button type="button" onclick="window.__adminRadarDeleteFeedback('${encodeURIComponent(fb.id)}')" style="height:24px; padding:0 8px; border-radius:6px; border:1px solid #fecaca; background:#fff; color:#dc2626; font-size:10.5px; font-weight:700; cursor:pointer;">🗑️ நீக்கு</button>` : ''}
+                        </div>
                     </div>
                     <div style="margin-top:7px; font-size:12.5px; color:#1e293b; line-height:1.5;">
                         ${escapeHtml(fb.comment || '')}
@@ -401,6 +407,69 @@
             });
             if (res.ok) {
                 showToastMsg(resolved ? '✅ சரி செய்யப்பட்டதாகக் குறிக்கப்பட்டது!' : '↩️ மீண்டும் திறக்கப்பட்டது!');
+                await fetchAdminRadarSummary(true);
+                renderAdminRadarModal();
+            }
+        } catch (_) {}
+    };
+
+    window.__adminRadarDeleteGroup = async function (encodedFp) {
+        const uid = getOperatorUid();
+        if (!uid) return;
+        const fingerprint = decodeURIComponent(encodedFp || '');
+        try {
+            const res = await fetch('/api/admin-radar/delete', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'x-operator-uid': uid
+                },
+                body: JSON.stringify({ fingerprint })
+            });
+            if (res.ok) {
+                showToastMsg('🗑️ எரர் நீக்கப்பட்டது!');
+                await fetchAdminRadarSummary(true);
+                renderAdminRadarModal();
+            }
+        } catch (_) {}
+    };
+
+    window.clearAllResolvedRadarAlerts = async function () {
+        const uid = getOperatorUid();
+        if (!uid) return;
+        try {
+            const res = await fetch('/api/admin-radar/delete', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'x-operator-uid': uid
+                },
+                body: JSON.stringify({ clearResolved: true })
+            });
+            if (res.ok) {
+                const data = await res.json();
+                showToastMsg(`🧹 சரி ஆன ${data.clearedCount || 0} எரர்கள் நீக்கப்பட்டன!`);
+                await fetchAdminRadarSummary(true);
+                renderAdminRadarModal();
+            }
+        } catch (_) {}
+    };
+
+    window.__adminRadarDeleteFeedback = async function (encodedId) {
+        const uid = getOperatorUid();
+        if (!uid) return;
+        const feedbackId = decodeURIComponent(encodedId || '');
+        try {
+            const res = await fetch('/api/admin-radar/delete', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'x-operator-uid': uid
+                },
+                body: JSON.stringify({ feedbackId })
+            });
+            if (res.ok) {
+                showToastMsg('🗑️ கருத்து நீக்கப்பட்டது!');
                 await fetchAdminRadarSummary(true);
                 renderAdminRadarModal();
             }

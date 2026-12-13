@@ -8,6 +8,9 @@ const {
     isAdminRadarAuthorized,
     buildAdminRadarSnapshot,
     markRadarAlertResolved,
+    deleteRadarAlert,
+    deleteAllResolvedRadarAlerts,
+    deleteRadarFeedback,
     reportPortalMismatchGuard,
     reportUnknownDocumentGuard,
     reportOperatorOverrideGuard
@@ -36,6 +39,23 @@ router.post('/api/admin-radar/resolve', (req, res) => {
     }
     const { fingerprint, resolved = true } = req.body || {};
     const out = markRadarAlertResolved(fingerprint, resolved !== false);
+    return res.status(out.success ? 200 : 400).json(out);
+});
+
+// 2B. POST /api/admin-radar/delete — Delete single error alert, clear all resolved alerts, or delete a feedback item
+router.post('/api/admin-radar/delete', async (req, res) => {
+    if (!isAdminRadarAuthorized(req)) {
+        return res.status(403).json({ success: false, error: 'Admin access required' });
+    }
+    const { fingerprint, clearResolved, feedbackId } = req.body || {};
+    if (clearResolved === true) {
+        return res.json(deleteAllResolvedRadarAlerts());
+    }
+    if (feedbackId) {
+        const fbRes = await deleteRadarFeedback(feedbackId);
+        return res.status(fbRes.success ? 200 : 400).json(fbRes);
+    }
+    const out = deleteRadarAlert(fingerprint);
     return res.status(out.success ? 200 : 400).json(out);
 });
 

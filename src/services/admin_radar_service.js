@@ -99,12 +99,18 @@ function readRadarState() {
                     resolvedFingerprints: parsed.resolvedFingerprints && typeof parsed.resolvedFingerprints === 'object'
                         ? parsed.resolvedFingerprints
                         : {},
+                    dismissedFingerprints: parsed.dismissedFingerprints && typeof parsed.dismissedFingerprints === 'object'
+                        ? parsed.dismissedFingerprints
+                        : {},
+                    dismissedFeedbackIds: parsed.dismissedFeedbackIds && typeof parsed.dismissedFeedbackIds === 'object'
+                        ? parsed.dismissedFeedbackIds
+                        : {},
                     lastViewedAt: parsed.lastViewedAt || null
                 };
             }
         }
     } catch (_) {}
-    return { resolvedFingerprints: {}, lastViewedAt: null };
+    return { resolvedFingerprints: {}, dismissedFingerprints: {}, dismissedFeedbackIds: {}, lastViewedAt: null };
 }
 
 function writeRadarState(state) {
@@ -184,12 +190,15 @@ function summarizeExtraInfo(extraInfo) {
     return parts.join(' | ');
 }
 
-function groupRadarEntries(entries = [], resolvedMap = {}) {
+function groupRadarEntries(entries = [], resolvedMap = {}, dismissedMap = {}) {
     const map = new Map();
     for (const item of entries) {
         if (!item || typeof item !== 'object') continue;
         const fp = normalizeFingerprint(item);
         const ts = item.timestamp || new Date().toISOString();
+        const dismissedAt = dismissedMap[fp] || null;
+        // Skip historical entries already deleted by Admin (new occurrences strictly AFTER deletion still appear!)
+        if (dismissedAt && String(ts) <= String(dismissedAt)) continue;
         const opName = String(item.operatorName || item.operatorKey || 'Operator').trim();
 
         let group = map.get(fp);
@@ -440,7 +449,9 @@ async function buildAdminRadarSnapshot(options = {}) {
     feedbacks.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
 
     const state = readRadarState();
-    const allGroups = groupRadarEntries(rawErrors || [], state.resolvedFingerprints || {});
+    const allGroups = groupRadarEntries(rawErrors || [], state.resolvedFingerprints || {}, state.dismissedFingerprints || {});
+    const dismissedFb = state.dismissedFeedbackIds || {};
+    const visibleFeedbacks = feedbacks.filter(fb => !(fb && fb.id && dismissedFb[fb.id]));
     const criticalGroups = allGroups.filter(g => !g.isSilent);
     const silentGroups = allGroups.filter(g => g.isSilent);
 
@@ -503,12 +514,12 @@ async function buildAdminRadarSnapshot(options = {}) {
         unreadSilent,
         totalCriticalGroups: criticalGroups.length,
         totalSilentGroups: silentGroups.length,
-        feedbackCount: Array.isArray(feedbacks) ? feedbacks.length : 0,
+        feedbackCount: visibleFeedbacks.length,
         learnedCount,
         minPromoteCount: MIN_PROMOTE_COUNT,
         criticalGroups,
         silentGroups,
-        feedbacks: Array.isArray(feedbacks) ? feedbacks : [],
+        feedbacks: visibleFeedbacks,
         learnedMemory: {
             villages: learnedVillages,
             initials: learnedInitials,
@@ -531,6 +542,63 @@ function markRadarAlertResolved(fingerprint, resolved = true) {
     return { success: true, fingerprint: fp, resolved: Boolean(resolved), resolvedAt: state.resolvedFingerprints[fp] || null };
 }
 
+function deleteRadarAlert(fingerprint) {
+    const fp = String(fingerprint || '').trim();
+    if (!fp) return { success: false, error: 'Invalid fingerprint' };
+    const state = readRadarState();
+    state.dismissedFingerprints = state.dismissedFingerprints || {};
+    state.dismissedFingerprints[fp] = new Date().toISOString();
+    if (state.resolvedFingerprints) delete state.resolvedFingerprints[fp];
+    writeRadarState(state);
+
+    // Also purge matching local telemetry files cleanly
+    let localDeleted = 0;
+    try {
+        if (fs.existsSync(RADAR_STATE_DIR)) {
+            for (const f of fs.readdirSync(RADAR_STATE_DIR)) {
+                if (!f.startsWith('err_') || !f.endsWith('.json')) continue;
+                const full = path.join(RADAR_STATE_DIR, f);
+                try {
+                    const parsed = JSON.parse(fs.readFileSync(full, 'utf8'));
+                    if (normalizeFingerprint(parsed) === fp) {
+                        fs.unlinkSync(full);
+                        localDeleted++;
+                    }
+                } catch (_) {}
+            }
+        }
+    } catch (_) {}
+
+    return { success: true, fingerprint: fp, localDeleted, deletedAt: state.dismissedFingerprints[fp] };
+}
+
+function deleteAllResolvedRadarAlerts() {
+    const state = readRadarState();
+    const resolvedFps = Object.keys(state.resolvedFingerprints || {});
+    const nowIso = new Date().toISOString();
+    state.dismissedFingerprints = state.dismissedFingerprints || {};
+    for (const fp of resolvedFps) {
+        state.dismissedFingerprints[fp] = nowIso;
+    }
+    state.resolvedFingerprints = {};
+    writeRadarState(state);
+    return { success: true, clearedCount: resolvedFps.length };
+}
+
+async function deleteRadarFeedback(feedbackId) {
+    const id = String(feedbackId || '').trim();
+    if (!id) return { success: false, error: 'Invalid feedbackId' };
+    const state = readRadarState();
+    state.dismissedFeedbackIds = state.dismissedFeedbackIds || {};
+    state.dismissedFeedbackIds[id] = new Date().toISOString();
+    writeRadarState(state);
+    try {
+        const { deleteOperatorFeedback } = require('./db/feedback_store');
+        await deleteOperatorFeedback(id);
+    } catch (_) {}
+    return { success: true, feedbackId: id };
+}
+
 module.exports = {
     FOUNDER_ADMIN_UIDS,
     RADAR_STATE_FILE,
@@ -544,6 +612,9 @@ module.exports = {
     reportOperatorOverrideGuard,
     buildAdminRadarSnapshot,
     markRadarAlertResolved,
+    deleteRadarAlert,
+    deleteAllResolvedRadarAlerts,
+    deleteRadarFeedback,
     readRadarState,
     writeRadarState
 };

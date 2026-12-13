@@ -9088,7 +9088,24 @@ async function runTests() {
                     `TEST 120.deskEditSubmitAndStaleDistrictTamHeal: Stale districtTam (சென்னை) heals immediately to வேலூர் even when district is unchanged, and Desk Edit->Submit always syncs fresh data (got ${staleGeoSess120.citizenProfile.districtTam}/${staleGeoSess120.citizenProfile.talukTam})`
                 );
 
-                passedCount += 6;
+                // 7. Admin Radar Delete removes old errors cleanly & re-surfaces only if bug recurs strictly after deletion
+                const gDismissed120 = radarSvc120.groupRadarEntries(sampleErrs120, {}, { [fp120]: '2026-12-13T10:05:00Z' });
+                const gRecurred120 = radarSvc120.groupRadarEntries(
+                    [...sampleErrs120, { id: 'e4', serviceName: 'TNPDS_NEW_CARD', errorType: 'SILENT_PORTAL_MISMATCH', step: 'STEP_38', errorMessage: 'Rent mismatch 44444', operatorName: 'Suman', timestamp: '2026-12-13T12:00:00Z' }],
+                    {},
+                    { [fp120]: '2026-12-13T10:05:00Z' }
+                );
+                const radarJsDel120 = fs.readFileSync(path.join(__dirname, '../public/js/modules/admin_radar.js'), 'utf8');
+                assert(
+                    gDismissed120.length === 0 &&
+                    gRecurred120.length === 1 && gRecurred120[0].count === 1 &&
+                    radarJsDel120.includes('__adminRadarDeleteGroup') &&
+                    radarJsDel120.includes('clearAllResolvedRadarAlerts') &&
+                    typeof radarSvc120.deleteRadarAlert === 'function',
+                    'TEST 120.adminRadarDeleteAndRecur: Delete removes historical alerts cleanly, supports Clear Resolved, and re-alerts if the same bug happens again later'
+                );
+
+                passedCount += 7;
             }
 
             passedCount += cartridgeDirs81.length + 25;
