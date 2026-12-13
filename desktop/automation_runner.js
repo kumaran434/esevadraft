@@ -116,20 +116,31 @@ function resolveDiskDraftAndGas(customerMobile, draftData) {
 
     const diskProfile = diskDraft?.citizenProfile || diskDraft || {};
     const diskGas = diskProfile.gasDetails || {};
-    const existingGas = draftData?.gasDetails?.gasBookPath || 
-                        draftData?.citizenProfile?.gasDetails?.gasBookPath || 
+    const effectiveResidence = draftData?.residenceProof ||
+                               draftData?.citizenProfile?.residenceProof ||
+                               diskProfile.residenceProof ||
+                               null;
+    const resTypeUp = String(effectiveResidence?.type || '').toUpperCase();
+    const isNonGasResProof = Boolean(resTypeUp && resTypeUp !== 'GAS_BOOK');
+
+    // NEVER treat a non-Gas residence proof (Rent Agreement, EB Bill, Property Tax, Water Tax, Aadhaar) as a Gas Book!
+    const existingGas = draftData?.gasDetails?.gasBookPath ||
+                        draftData?.citizenProfile?.gasDetails?.gasBookPath ||
                         diskGas?.gasBookPath ||
-                        draftData?.residenceProof?.docPath || 
-                        draftData?.citizenProfile?.residenceProof?.docPath || 
-                        diskProfile?.residenceProof?.docPath ||
-                        draftData?.documents?.gasBook || 
-                        draftData?.documents?.residenceProof || 
+                        draftData?.documents?.gasBook ||
                         diskDraft?.documents?.gasBook ||
-                        localGasFound;
+                        (!isNonGasResProof ? (
+                            draftData?.residenceProof?.docPath ||
+                            draftData?.citizenProfile?.residenceProof?.docPath ||
+                            diskProfile?.residenceProof?.docPath ||
+                            draftData?.documents?.residenceProof ||
+                            localGasFound
+                        ) : null);
 
     const isGasExplicitOff = Boolean(
         draftData?.gasDetails?.hasGas === false ||
-        draftData?.citizenProfile?.gasDetails?.hasGas === false
+        draftData?.citizenProfile?.gasDetails?.hasGas === false ||
+        (isNonGasResProof && !draftData?.gasDetails?.consumerNumber && !draftData?.citizenProfile?.gasDetails?.consumerNumber && draftData?.gasDetails?.hasGas !== true && draftData?.citizenProfile?.gasDetails?.hasGas !== true)
     );
     const effectiveGasDetails = isGasExplicitOff
         ? { ...(draftData?.citizenProfile?.gasDetails || {}), ...(draftData?.gasDetails || {}), hasGas: false }
@@ -144,7 +155,7 @@ function resolveDiskDraftAndGas(customerMobile, draftData) {
         if (diskGas.cylinders && (!effectiveGasDetails.cylinders || effectiveGasDetails.cylinders === '0')) effectiveGasDetails.cylinders = diskGas.cylinders;
         if (diskGas.oilCompany && !effectiveGasDetails.oilCompany) effectiveGasDetails.oilCompany = diskGas.oilCompany;
         if (diskGas.oilCompanyDisplay && !effectiveGasDetails.oilCompanyDisplay) effectiveGasDetails.oilCompanyDisplay = diskGas.oilCompanyDisplay;
-        if (existingGas || effectiveGasDetails.consumerNumber) {
+        if (effectiveGasDetails.consumerNumber || (existingGas && !isNonGasResProof)) {
             effectiveGasDetails.hasGas = true;
             if (!effectiveGasDetails.gasBookPath && existingGas) effectiveGasDetails.gasBookPath = existingGas;
             if (!effectiveGasDetails.cylinders || effectiveGasDetails.cylinders === '0') effectiveGasDetails.cylinders = '1';
@@ -153,12 +164,10 @@ function resolveDiskDraftAndGas(customerMobile, draftData) {
         }
     }
 
-    const effectiveResidence = draftData?.residenceProof || 
-                               draftData?.citizenProfile?.residenceProof || 
-                               diskProfile.residenceProof || 
-                               (existingGas ? { type: 'GAS_BOOK', typeTam: 'எரிவாயு நுகர்வோர் அட்டை', docPath: existingGas } : null);
+    const finalEffectiveResidence = effectiveResidence ||
+                                    (existingGas ? { type: 'GAS_BOOK', typeTam: 'எரிவாயு நுகர்வோர் அட்டை', docPath: existingGas } : null);
 
-    return { diskDraft, effectiveGasDetails, effectiveResidence, existingGas, mobClean };
+    return { diskDraft, effectiveGasDetails, effectiveResidence: finalEffectiveResidence, existingGas, mobClean };
 }
 
 function purgeAutomationRequireCache() {

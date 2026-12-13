@@ -134,7 +134,8 @@ async function produceCompliantPassportPhoto(inputPath, options = {}) {
             outH = Math.round(outW / aspect);
         }
 
-        // 4. Resize to exact portrait canvas & apply Universal Pure-White Studio Background Cleaner
+        // 4. Resize to exact portrait canvas (Preserve citizen's original background by default;
+        //    only whiten background when caller explicitly opts in with { cleanBackgroundToWhite: true })
         let studioRgbBuf = await pipeline
             .flatten({ background: { r: 255, g: 255, b: 255 } })
             .resize(outW, outH, {
@@ -147,8 +148,8 @@ async function produceCompliantPassportPhoto(inputPath, options = {}) {
 
         let bgCleaned = false;
         let bgRatio = 0;
-        let bgEngine = 'none';
-        if (options.keepOriginalBackground !== true) {
+        let bgEngine = 'original_preserved';
+        if (options.cleanBackgroundToWhite === true && options.keepOriginalBackground !== true) {
             try {
                 const bgRes = await cleanPortraitBackgroundToWhite(studioRgbBuf, outW, outH, { hasFaceCrop });
                 bgEngine = bgRes?.engine || 'none';

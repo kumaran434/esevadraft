@@ -71,14 +71,22 @@ async function executeCommoditiesAndGasSteps(page, citizenProfile, docPrep, opti
         }
     }
 
-    onProgress(`📍 [படி 38/51] குடியிருப்புச் சான்று வகை (${proofDocType === 'GAS_BOOK' ? 'எரிவாயு நுகர்வோர் அட்டை / Gas Book' : 'குடியிருப்புச் சான்று'}) தேர்ந்தெடுக்கப்படுகிறது...`);
+    onProgress(`📍 [படி 38/51] குடியிருப்புச் சான்று வகை (${citizenProfile.residenceProof?.typeTam || proofDocType}) தேர்ந்தெடுக்கப்படுகிறது...`);
     const proofSel = page.locator('select[formcontrolname="proofOfResidence"]').first();
     if (await proofSel.count() > 0) {
         const pOpts = await proofSel.evaluate(s => Array.from(s.options).map(o => ({ value: o.value, text: o.text }))).catch(() => []);
+        const ptUp = String(proofDocType || '').toUpperCase();
+        const matchOpt = (re) => pOpts.find(o => re.test(`${o.text || ''} ${o.value || ''}`));
         let matched = null;
-        if (proofDocType === 'PROPERTY_TAX') matched = pOpts.find(o => o.text.includes('சொத்து') || o.text.includes('வரி') || o.value.includes('TAX'));
-        else if (proofDocType === 'GAS_BOOK') matched = pOpts.find(o => o.text.includes('எரிவாயு') || o.text.includes('Gas') || o.value.includes('GAS'));
-        else if (proofDocType === 'EB_BILL') matched = pOpts.find(o => o.text.includes('மின்') || o.text.includes('Electricity'));
+        if (ptUp.includes('RENT')) matched = matchOpt(/வாடகை|rent|lease|tenant/i);
+        else if (ptUp.includes('PROPERTY') || ptUp.includes('HOUSE_TAX') || ptUp === 'TAX_RECEIPT') matched = matchOpt(/சொத்து|வரி|property|tax/i);
+        else if (ptUp.includes('GAS')) matched = matchOpt(/எரிவாயு|gas|lpg/i);
+        else if (ptUp.includes('EB') || ptUp.includes('ELECTRIC')) matched = matchOpt(/மின்|electricity|eb/i);
+        else if (ptUp.includes('WATER')) matched = matchOpt(/குடிநீர்|water/i);
+        else if (ptUp.includes('AADHAAR')) matched = matchOpt(/ஆதார்|aadhaar|aadhar/i);
+        else if (ptUp.includes('VOTER')) matched = matchOpt(/வாக்காளர்|voter|epic/i);
+        else if (ptUp.includes('BANK') || ptUp.includes('PASSBOOK')) matched = matchOpt(/வங்கி|bank|passbook/i);
+        else if (ptUp.includes('PASSPORT')) matched = matchOpt(/கடவுச்சீட்டு|passport/i);
         const proofLabel = await selectAndVerifyOption(proofSel, 'படி 38 (குடியிருப்புச் சான்று வகை)', {
             value: matched ? matched.value : null,
             index: matched ? null : (pOpts.length > 2 ? 2 : 1),
@@ -172,9 +180,24 @@ async function executeCommoditiesAndGasSteps(page, citizenProfile, docPrep, opti
     onProgress('✅ [படி 40/51] குடியிருப்புச் சான்று வெற்றிகரமாகப் பதிவேற்றப்பட்டு பச்சைக் குறியீடு உறுதி செய்யப்பட்டது!');
 
     // பகுதி 6: எரிவாயு இணைப்பு விவரங்கள் (படிகள் 41 முதல் 46)
-    let gasDetails = citizenProfile.gasDetails || {};
-    const hasGasDoc = Boolean(citizenProfile.documents?.gasBook || citizenProfile.documents?.residenceProof || (citizenProfile.residenceProof?.type === 'GAS_BOOK'));
-    const hasGasConnection = Boolean((gasDetails && gasDetails.hasGas === true && gasDetails.consumerNumber) || (gasDetails && gasDetails.consumerNumber) || hasGasDoc);
+    // STRICT ZERO-FAKE-GAS INVARIANT:
+    // NEVER tick Gas Connection and NEVER fill dummy agency/consumer numbers when customer uploaded
+    // a non-gas residence proof (e.g. Rent Agreement, EB Bill, Property Tax, Aadhaar) without Gas details!
+    const gasDetails = citizenProfile.gasDetails || {};
+    const resProofTypeUp = String(citizenProfile.residenceProof?.type || '').toUpperCase();
+    const isExplicitGasProof = resProofTypeUp === 'GAS_BOOK';
+    const isExplicitGasOff = gasDetails.hasGas === false;
+    const realGasNo = String(gasDetails.consumerNumber || '').trim();
+    const realGasAgency = String(gasDetails.agencyName || '').trim();
+    const hasDedicatedGasBookDoc = Boolean(
+        citizenProfile.documents?.gasBook &&
+        (!resProofTypeUp || isExplicitGasProof)
+    );
+    const hasGasConnection = !isExplicitGasOff && Boolean(
+        realGasNo ||
+        (gasDetails.hasGas === true && realGasAgency) ||
+        (isExplicitGasProof && (realGasNo || realGasAgency || hasDedicatedGasBookDoc))
+    );
 
     if (hasGasConnection) {
         onProgress('⏳ **[படி 41-46/51] காத்திருக்கவும்:** எரிவாயு இணைப்பு விவரங்கள் போர்ட்டலில் புதுப்பிக்கப்படுகின்றன...');
@@ -227,21 +250,25 @@ async function executeCommoditiesAndGasSteps(page, citizenProfile, docPrep, opti
             await page.waitForTimeout(400);
         }
 
-        const gasNo = citizenProfile.gasDetails?.consumerNumber || '622601';
-        onProgress(`📍 [படி 44/51] எல்.பி.ஜி நுகர்வோர் எண் (${gasNo}) உள்ளிடப்படுகிறது...`);
-        const cInp = page.locator('input[formcontrolname="lPGConsumerNumber1"], input[name="lpgConsumerNo1"]').first()
-            .or(page.getByRole('textbox', { name: '-20 இலக்காக இருக்க வேண்டும்' })).first();
-        await fillAndVerifyInput(page, cInp, gasNo, 'படி 44 (எல்.பி.ஜி நுகர்வோர் எண்)', { required: !isMockSandboxMode });
-        onProgress(`✅ [படி 44/51] நுகர்வோர் எண் (${gasNo}) உறுதி செய்யப்பட்டது!`);
-        await page.waitForTimeout(400);
+        const gasNo = realGasNo;
+        if (gasNo) {
+            onProgress(`📍 [படி 44/51] எல்.பி.ஜி நுகர்வோர் எண் (${gasNo}) உள்ளிடப்படுகிறது...`);
+            const cInp = page.locator('input[formcontrolname="lPGConsumerNumber1"], input[name="lpgConsumerNo1"]').first()
+                .or(page.getByRole('textbox', { name: '-20 இலக்காக இருக்க வேண்டும்' })).first();
+            await fillAndVerifyInput(page, cInp, gasNo, 'படி 44 (எல்.பி.ஜி நுகர்வோர் எண்)', { required: !isMockSandboxMode });
+            onProgress(`✅ [படி 44/51] நுகர்வோர் எண் (${gasNo}) உறுதி செய்யப்பட்டது!`);
+            await page.waitForTimeout(400);
+        }
 
-        const gasAgency = citizenProfile.gasDetails?.agencyName || 'RAJAM GAS AGENCY';
-        onProgress(`📍 [படி 45/51] கேஸ் ஏஜென்சி பெயர் (${gasAgency}) உள்ளிடப்படுகிறது...`);
-        const aInp = page.locator('input[formcontrolname="nameOfTheGasAgency1"], input[name="nameOfTheGasAgency1"]').first()
-            .or(page.getByRole('textbox', { name: 'எழுத்துக்களாக இருக்க வேண்டும்' })).first();
-        await fillAndVerifyInput(page, aInp, gasAgency, 'படி 45 (கேஸ் ஏஜென்சி பெயர்)', { required: !isMockSandboxMode });
-        onProgress(`✅ [படி 45/51] கேஸ் ஏஜென்சி (${gasAgency}) உறுதி செய்யப்பட்டது!`);
-        await page.waitForTimeout(400);
+        const gasAgency = realGasAgency;
+        if (gasAgency) {
+            onProgress(`📍 [படி 45/51] கேஸ் ஏஜென்சி பெயர் (${gasAgency}) உள்ளிடப்படுகிறது...`);
+            const aInp = page.locator('input[formcontrolname="nameOfTheGasAgency1"], input[name="nameOfTheGasAgency1"]').first()
+                .or(page.getByRole('textbox', { name: 'எழுத்துக்களாக இருக்க வேண்டும்' })).first();
+            await fillAndVerifyInput(page, aInp, gasAgency, 'படி 45 (கேஸ் ஏஜென்சி பெயர்)', { required: !isMockSandboxMode });
+            onProgress(`✅ [படி 45/51] கேஸ் ஏஜென்சி (${gasAgency}) உறுதி செய்யப்பட்டது!`);
+            await page.waitForTimeout(400);
+        }
 
         const gasCyl = citizenProfile.gasDetails?.cylinders || '1';
         onProgress(`📍 [படி 46/51] சிலிண்டர் எண்ணிக்கை (${gasCyl}) தேர்ந்தெடுக்கப்படுகிறது...`);

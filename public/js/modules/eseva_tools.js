@@ -546,40 +546,43 @@
             const newKb = data.mainFile.sizeKb;
             const parts = data.splitOutputs || [];
 
-            if (statusEl) {
-                statusEl.innerHTML = `<span style="color:#15803d; font-weight:800;">✅ சுருக்கப்பட்டது (${origKb} KB ➔ ${newKb} KB) மற்றும் ${parts.length} பாகங்களாகப் பிரிக்கப்பட்டது!</span>`;
-            }
-
-            // Auto-download the full compressed file
-            triggerDownloadUrl(data.mainFile.downloadUrl, data.mainFile.filename);
-
-            let partsHtml = '';
             if (parts.length > 0) {
-                partsHtml = renderSplitPartsCardsHtml(parts, `✂️ பிரிக்கப்பட்ட ${parts.length} PDF பாகங்கள் (ஒவ்வொன்றும் சுருக்கப்பட்டது)`);
-            }
-
-            if (resultsBox) {
-                resultsBox.innerHTML = `
-                    <div style="background:#f0fdf4; border:1.5px solid #86efac; border-radius:10px; padding:12px 14px; margin-top:10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-                        <div>
-                            <div style="font-size:13px; font-weight:800; color:#065f46;">
-                                <i class="fa-solid fa-file-circle-check" style="color:#16a34a;"></i> முழு கோப்பு: ${data.mainFile.filename} (${newKb} KB)
+                // Operator Law: When splitting into parts, download ONLY the split parts —
+                // NEVER also download the redundant whole combined file (prevents accidental wrong uploads)!
+                if (statusEl) {
+                    statusEl.innerHTML = `<span style="color:#15803d; font-weight:800;">✅ ${targetKb} KB அளவிற்கு சுருக்கப்பட்டு ${parts.length} பாகங்களாகப் பிரிக்கப்பட்டுப் பதிவிறக்கம் தொடங்கியது!</span>`;
+                }
+                if (resultsBox) {
+                    resultsBox.innerHTML = renderSplitPartsCardsHtml(parts, `✂️ பிரிக்கப்பட்ட ${parts.length} PDF பாகங்கள் (ஒவ்வொன்றும் ≤ ${targetKb} KB)`);
+                }
+                downloadAllSplitParts();
+            } else {
+                if (statusEl) {
+                    statusEl.innerHTML = `<span style="color:#15803d; font-weight:800;">✅ சுருக்கப்பட்டது (${origKb} KB ➔ ${newKb} KB)!</span>`;
+                }
+                triggerDownloadUrl(data.mainFile.downloadUrl, data.mainFile.filename);
+                if (resultsBox) {
+                    resultsBox.innerHTML = `
+                        <div style="background:#f0fdf4; border:1.5px solid #86efac; border-radius:10px; padding:12px 14px; margin-top:10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                            <div>
+                                <div style="font-size:13px; font-weight:800; color:#065f46;">
+                                    <i class="fa-solid fa-file-circle-check" style="color:#16a34a;"></i> ${data.mainFile.filename} (${newKb} KB)
+                                </div>
+                                <div style="font-size:11px; color:#15803d; margin-top:2px;">
+                                    📥 கோப்பு பதிவிறக்கம் தொடங்கியது!
+                                </div>
                             </div>
-                            <div style="font-size:11px; color:#15803d; margin-top:2px;">
-                                📥 முழு கோப்பு பதிவிறக்கம் தொடங்கியது!
+                            <div style="display:flex; gap:8px; align-items:center;">
+                                <a href="${data.mainFile.downloadUrl}?inline=1" target="_blank" style="height:32px; padding:0 12px; background:white; border:1.5px solid #86efac; color:#166534; border-radius:6px; font-size:11.5px; font-weight:700; text-decoration:none; display:inline-flex; align-items:center; gap:5px;">
+                                    <i class="fa-solid fa-eye"></i> பார்
+                                </a>
+                                <a href="${data.mainFile.downloadUrl}" download="${data.mainFile.filename}" style="height:32px; padding:0 14px; background:#16a34a; color:white; border-radius:6px; font-size:11.5px; font-weight:800; text-decoration:none; display:inline-flex; align-items:center; gap:5px;">
+                                    <i class="fa-solid fa-download"></i> பதிவிறக்கு
+                                </a>
                             </div>
                         </div>
-                        <div style="display:flex; gap:8px; align-items:center;">
-                            <a href="${data.mainFile.downloadUrl}?inline=1" target="_blank" style="height:32px; padding:0 12px; background:white; border:1.5px solid #86efac; color:#166534; border-radius:6px; font-size:11.5px; font-weight:700; text-decoration:none; display:inline-flex; align-items:center; gap:5px;">
-                                <i class="fa-solid fa-eye"></i> பார்
-                            </a>
-                            <a href="${data.mainFile.downloadUrl}" download="${data.mainFile.filename}" style="height:32px; padding:0 14px; background:#16a34a; color:white; border-radius:6px; font-size:11.5px; font-weight:800; text-decoration:none; display:inline-flex; align-items:center; gap:5px;">
-                                <i class="fa-solid fa-download"></i> பதிவிறக்கு
-                            </a>
-                        </div>
-                    </div>
-                    ${partsHtml}
-                `;
+                    `;
+                }
             }
         } catch (err) {
             console.error('Compress & Split error:', err);

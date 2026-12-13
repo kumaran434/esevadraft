@@ -8189,10 +8189,11 @@ async function runTests() {
                 const { produceCompliantPassportPhoto } = require('../photo_studio');
                 const sampleBluePhoto108 = path.join(__dirname, '..', 'data', 'golden_samples', 'kumaran_gallery', '16_new_head_photo_suman.jpg');
 
-                // 1. TNPDS HD Portrait (400x460 <= 250KB, pure white corners, subject center preserved)
+                // 1. TNPDS HD Portrait (400x460 <= 250KB, explicit opt-in pure white corners, subject center preserved)
                 const tnpdsOut108 = await produceCompliantPassportPhoto(sampleBluePhoto108, {
                     service: 'TNPDS_CHANGE_HEAD',
-                    skipFaceExtraction: true
+                    skipFaceExtraction: true,
+                    cleanBackgroundToWhite: true
                 });
                 const tnpdsMeta108 = await sharp108(tnpdsOut108).metadata();
                 const tnpdsSz108 = fs.statSync(tnpdsOut108).size;
@@ -8533,7 +8534,7 @@ async function runTests() {
                     'src/portal/tnpds/flows/new_smart_card/card_additional_member_form.js': '2aa940e774ccef2f194129a4ba6596baa58fbf5147d3b6b2bc3a8506a89b2c7c',
                     'src/portal/tnpds/flows/new_smart_card/card_applicant_demographics.js': '1be62bcf5807bcac2dc5c94eb229a0b13732eeb99443ca807d4e2be3ba110577',
                     'src/portal/tnpds/flows/new_smart_card/card_browser_launcher.js': '9d49515c334cfba9186d889e99c33a6e5d771f8310918d3956045f94d5177c24',
-                    'src/portal/tnpds/flows/new_smart_card/card_commodities_gas_steps.js': '772675543193e9424c02fdf706c62b65c7bed50bd45b270239fde681e06fc0b9',
+                    'src/portal/tnpds/flows/new_smart_card/card_commodities_gas_steps.js': 'b4acafd925b916a6b69378530725649cb26986ba1fc051fc4b2250e236ada3d9',
                     'src/portal/tnpds/flows/new_smart_card/card_doc_prep.js': '9c7cc636090d979c21a0455754fedf79f36ac631fb32b4a82ad45a18e678895a',
                     'src/portal/tnpds/flows/new_smart_card/card_family_members_loop.js': 'c4a1699d7cb2d90d3d709b7154bcb947886e7da645e44944c4ef8743719da811',
                     'src/portal/tnpds/flows/new_smart_card/card_head_aadhaar_otp_steps.js': 'f58fbbf0b4734d843d41f8e90c7a52687a4cbc1c9f3ce091872cb27ee29f16e0',
@@ -8930,6 +8931,74 @@ async function runTests() {
                 );
 
                 passedCount += 4;
+            }
+
+            // =========================================================================
+            // TEST 119: 🛡️ Suman Live Field Fixes — Original Photo BG, Rent Agreement
+            //           vs Gas Book Isolation (Zero RAJAM Leak) & PDF Tools 300KB/4-Split
+            // =========================================================================
+            console.log('\n[TEST 119] 🛡️ Verifying Original Photo BG Preservation, Rent/Gas Isolation & PDF Tools 300KB/4-Split...');
+            {
+                const sharp119 = require('sharp');
+                const { produceCompliantPassportPhoto } = require('../photo_studio');
+                const sampleBluePhoto119 = path.join(__dirname, '..', 'data', 'golden_samples', 'kumaran_gallery', '16_new_head_photo_suman.jpg');
+
+                // 1. Default passport photo preserves original background (no auto white-BG stripping)
+                const origInRaw119 = await sharp119(sampleBluePhoto119).resize(420, 483, { fit: 'cover' }).removeAlpha().raw().toBuffer();
+                const inR = origInRaw119[0], inG = origInRaw119[1], inB = origInRaw119[2];
+                const origBgOut119 = await produceCompliantPassportPhoto(sampleBluePhoto119, {
+                    service: 'TNPDS_NEW_CARD',
+                    skipFaceExtraction: true
+                });
+                const origRaw119 = await sharp119(origBgOut119).raw().toBuffer();
+                const origSz119 = fs.statSync(origBgOut119).size;
+                const bR = origRaw119[0], bG = origRaw119[1], bB = origRaw119[2];
+                try { if (origBgOut119 !== sampleBluePhoto119 && fs.existsSync(origBgOut119)) fs.unlinkSync(origBgOut119); } catch (_) {}
+                assert(
+                    Math.abs(bR - inR) <= 15 && Math.abs(bG - inG) <= 15 && Math.abs(bB - inB) <= 15 && bR < 245 && origSz119 <= 500 * 1024,
+                    `TEST 119.originalPhotoBgPreserved: Default passport photo preserves original backdrop untouched (in=${inR},${inG},${inB} -> out=${bR},${bG},${bB}, ${(origSz119 / 1024).toFixed(1)}KB)`
+                );
+
+                // 2. Rent Agreement / Non-Gas Proof NEVER checks Gas or leaks hardcoded RAJAM GAS AGENCY / 622601
+                const gasStepsSrc119 = fs.readFileSync(path.join(__dirname, '../src/portal/tnpds/flows/new_smart_card/card_commodities_gas_steps.js'), 'utf8');
+                const runnerSrc119 = fs.readFileSync(path.join(__dirname, '../desktop/automation_runner.js'), 'utf8');
+                const chatResSrc119 = fs.readFileSync(path.join(__dirname, '../src/routes/chat/chat_residence_proof.js'), 'utf8');
+                assert(
+                    !gasStepsSrc119.includes('RAJAM GAS AGENCY') &&
+                    !gasStepsSrc119.includes("'622601'") &&
+                    gasStepsSrc119.includes('வாடகை') &&
+                    gasStepsSrc119.includes('RENT'),
+                    'TEST 119.noRajamGasLeakAndRentMapping: TNPDS Step 38 maps Rent Agreement accurately and Step 41-46 has zero hardcoded RAJAM GAS AGENCY / 622601 leak'
+                );
+                assert(
+                    runnerSrc119.includes("resTypeUp !== 'GAS_BOOK'") &&
+                    runnerSrc119.includes('isGasExplicitOff') &&
+                    chatResSrc119.includes('hasGas: false'),
+                    'TEST 119.nonGasResidenceIsolation: Non-Gas residence proof explicitly sets hasGas:false in chat & automation runner without treating residence proof as Gas Book'
+                );
+
+                // 3. TNPDS Post-Submit Receipt matches icon-only Download/Print buttons
+                const receiptSrc119 = fs.readFileSync(path.join(__dirname, '../src/portal/tnpds/helpers/tnpds_post_submit_receipt.js'), 'utf8');
+                assert(
+                    receiptSrc119.includes('fa-download') && receiptSrc119.includes('fa-print'),
+                    'TEST 119.receiptIconDownload: TNPDS post-submit receipt downloader matches icon-only Download/Print/PDF buttons'
+                );
+
+                // 4. e-Seva PDF Tools has < 300 KB, 4-part split, and downloads ONLY split parts (no extra whole file)
+                const indexHtml119 = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+                const toolsJs119 = fs.readFileSync(path.join(__dirname, '../public/js/modules/eseva_tools.js'), 'utf8');
+                const splitBranchMatch119 = toolsJs119.match(/if \(parts\.length > 0\) \{([\s\S]*?)\} else \{/);
+                assert(
+                    indexHtml119.includes('setTool1TargetKb(300, this)') &&
+                    indexHtml119.includes('value="300"') &&
+                    indexHtml119.includes('setTool1QuickSplitCount(4, this)') &&
+                    Boolean(splitBranchMatch119) &&
+                    splitBranchMatch119[1].includes('downloadAllSplitParts()') &&
+                    !splitBranchMatch119[1].includes('triggerDownloadUrl(data.mainFile'),
+                    'TEST 119.pdfTools300KbAndClean4Split: PDF Tools includes < 300 KB + 4-part split and skips extra whole-file download when splitting'
+                );
+
+                passedCount += 5;
             }
 
             passedCount += cartridgeDirs81.length + 25;

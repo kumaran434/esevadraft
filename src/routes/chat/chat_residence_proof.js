@@ -137,6 +137,23 @@ async function handleResidenceProof(ctx, req, res) {
                     `• பதிவு பெற்றவர் பெயர்: **${consumerName}** ✅\n`;
             }
         } else {
+            // Non-Gas Residence Proof (Rent Agreement, EB Bill, Property Tax, Water Tax, Aadhaar):
+            // Explicitly mark hasGas: false and clear any stale gasBook doc so automation NEVER ticks Gas or injects fake defaults!
+            sess.citizenProfile.gasDetails = { hasGas: false };
+            if (sess.citizenProfile.documents && sess.citizenProfile.documents.gasBook) {
+                delete sess.citizenProfile.documents.gasBook;
+            }
+            if (sess.tempUploads && sess.tempUploads.gasBook) {
+                delete sess.tempUploads.gasBook;
+            }
+            if (sess.base64Docs) {
+                delete sess.base64Docs.gasBookBase64;
+                delete sess.base64Docs.gasBookName;
+            }
+            if (sess.citizenProfile.base64Docs) {
+                delete sess.citizenProfile.base64Docs.gasBookBase64;
+                delete sess.citizenProfile.base64Docs.gasBookName;
+            }
             applyExtractedGasDetails(sess.citizenProfile, extracted, null, false);
         }
 

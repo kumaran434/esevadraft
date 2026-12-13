@@ -209,7 +209,16 @@ async function downloadOfficialTnpdsApplicationPdf(page, appRefNo, {
             'button:has-text("Print")',
             'a:has-text("Print")',
             'button:has-text("ஒப்புகை")',
-            'a:has-text("ஒப்புகை")'
+            'a:has-text("ஒப்புகை")',
+            'button:has(i.fa-download)',
+            'a:has(i.fa-download)',
+            'button:has(i.fa-print)',
+            'a:has(i.fa-print)',
+            'button:has(i.fa-file-pdf)',
+            'a:has(i.fa-file-pdf)',
+            '[title*="Download" i]',
+            '[title*="Print" i]',
+            '[title*="பதிவிறக்க"]'
         ].join(', ')).first();
 
         if (await dlBtn.count().catch(() => 0) > 0 && await dlBtn.isVisible().catch(() => false)) {
