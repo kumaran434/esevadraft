@@ -155,12 +155,12 @@ function applyProfileUpdates(sess, updated) {
         sess.citizenProfile.district = updated.district;
         if (updated.districtTam !== undefined) {
             sess.citizenProfile.districtTam = updated.districtTam;
-        } else if (String(updated.district || '').trim().toLowerCase() !== String(prevDistrict || '').trim().toLowerCase()) {
+        } else {
             const dNorm = normalizeTnDistrictName(updated.district);
             if (dNorm) {
                 sess.citizenProfile.district = dNorm.district;
                 sess.citizenProfile.districtTam = dNorm.districtTam;
-            } else {
+            } else if (String(updated.district || '').trim().toLowerCase() !== String(prevDistrict || '').trim().toLowerCase()) {
                 sess.citizenProfile.districtTam = '';
             }
         }
@@ -169,12 +169,12 @@ function applyProfileUpdates(sess, updated) {
         sess.citizenProfile.taluk = updated.taluk;
         if (updated.talukTam !== undefined) {
             sess.citizenProfile.talukTam = updated.talukTam;
-        } else if (String(updated.taluk || '').trim().toLowerCase() !== String(prevTaluk || '').trim().toLowerCase()) {
+        } else {
             const tNorm = lookupTnTaluk(updated.taluk, sess.citizenProfile.district || '', '');
             if (tNorm) {
                 sess.citizenProfile.taluk = tNorm.taluk;
                 sess.citizenProfile.talukTam = tNorm.talukTam;
-            } else {
+            } else if (String(updated.taluk || '').trim().toLowerCase() !== String(prevTaluk || '').trim().toLowerCase()) {
                 sess.citizenProfile.talukTam = '';
             }
         }

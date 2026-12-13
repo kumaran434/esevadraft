@@ -1958,6 +1958,14 @@
                 if (!silent) {
                     closeEditModal({ skipHistoryRefresh: true });
                 }
+                // ALWAYS sync freshly saved profile into memory (even when opened from Operator Desk!)
+                // so clicking "Submit to Portal" directly without clicking Save first NEVER submits stale fields!
+                if (data.citizenProfile) {
+                    currentCitizenData = data.citizenProfile;
+                    window.currentCitizenData = data.citizenProfile;
+                    if (data.subService !== undefined) window.lastSubService = data.subService;
+                    if (data.subServiceData !== undefined) window.lastSubServiceData = data.subServiceData;
+                }
                 if (!wasOpenedFromDesk) {
                     if (data.updatedMobile) {
                         localStorage.setItem('eseva_active_customer_mobile', data.updatedMobile);
@@ -1969,10 +1977,6 @@
                     }
                     // Do not spam chat interface with duplicate confirmation prompts
                     if (data.citizenProfile) {
-                        currentCitizenData = data.citizenProfile;
-                        window.currentCitizenData = data.citizenProfile;
-                        if (data.subService !== undefined) window.lastSubService = data.subService;
-                        if (data.subServiceData !== undefined) window.lastSubServiceData = data.subServiceData;
                         updateSidebar(data);
                     }
                     if (!silent && data.chatHistory && typeof renderMessages === 'function') {

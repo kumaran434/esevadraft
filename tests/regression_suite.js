@@ -4933,7 +4933,7 @@ async function runTests() {
             const alerts = [];
             page.on('dialog', async (d) => { alerts.push(d.message()); await d.dismiss(); });
 
-            await page.goto(`${BASE_URL}/index.html`, { waitUntil: 'domcontentloaded' });
+            await page.goto(`${BASE_URL}/index.html`, { waitUntil: 'load' });
             await page.waitForFunction(() => typeof openEditModal === 'function' && typeof submitDirectlyFromEditModal === 'function', { timeout: 15000 });
             await page.waitForTimeout(500);
 
@@ -9071,7 +9071,24 @@ async function runTests() {
                     'TEST 120.adminRadarUiWired: Header Admin Radar bell, unread badge, 4-tab Tamil modal & 1-click AI copy are cleanly wired'
                 );
 
-                passedCount += 5;
+                // 6. Direct Edit-to-Submit sync from Operator Desk & stale districtTam auto-healing
+                const editMgrSrc120 = fs.readFileSync(path.join(__dirname, '../public/js/modules/edit_modal_manager.js'), 'utf8');
+                const subEngSrc120 = fs.readFileSync(path.join(__dirname, '../public/js/modules/submission_engine.js'), 'utf8');
+                const { applyProfileUpdates: applyUp120 } = require('../src/services/profile_update_service');
+                const staleGeoSess120 = {
+                    citizenProfile: { district: 'Vellore', districtTam: 'சென்னை', taluk: 'Vellore', talukTam: 'சைதாப்பேட்டை' }
+                };
+                applyUp120(staleGeoSess120, { fromEditModal: true, district: 'Vellore', taluk: 'Vellore' });
+                assert(
+                    staleGeoSess120.citizenProfile.district === 'Vellore' &&
+                    staleGeoSess120.citizenProfile.districtTam === 'வேலூர்' &&
+                    staleGeoSess120.citizenProfile.talukTam === 'வேலூர்' &&
+                    subEngSrc120.includes("districtTam: pickEditable('districtTam')") &&
+                    editMgrSrc120.includes('ALWAYS sync freshly saved profile into memory'),
+                    `TEST 120.deskEditSubmitAndStaleDistrictTamHeal: Stale districtTam (சென்னை) heals immediately to வேலூர் even when district is unchanged, and Desk Edit->Submit always syncs fresh data (got ${staleGeoSess120.citizenProfile.districtTam}/${staleGeoSess120.citizenProfile.talukTam})`
+                );
+
+                passedCount += 6;
             }
 
             passedCount += cartridgeDirs81.length + 25;

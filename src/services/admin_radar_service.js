@@ -14,6 +14,44 @@
 // =========================================================================
 const fs = require('fs');
 const path = require('path');
+const https = require('https');
+const http = require('http');
+
+function fetchCloudJsonSafe(urlPath, timeoutMs = 4500) {
+    if (isTestMode()) return Promise.resolve(null);
+    return new Promise((resolve) => {
+        try {
+            const baseUrl = process.env.ESEVA_DEV_URL || 'https://esevadraft.in';
+            const urlObj = new URL(`${baseUrl}${urlPath}`);
+            const client = urlObj.protocol === 'https:' ? https : http;
+            const req = client.request({
+                hostname: urlObj.hostname,
+                port: urlObj.port || (urlObj.protocol === 'https:' ? 443 : 80),
+                path: urlObj.pathname + urlObj.search,
+                method: 'GET',
+                timeout: timeoutMs,
+                headers: { 'User-Agent': 'eSevaDraft-AdminRadar/1.0' }
+            }, (resp) => {
+                let raw = '';
+                resp.on('data', c => { raw += c; });
+                resp.on('end', () => {
+                    try {
+                        if (resp.statusCode >= 200 && resp.statusCode < 300) {
+                            resolve(JSON.parse(raw || '{}'));
+                        } else {
+                            resolve(null);
+                        }
+                    } catch (_) { resolve(null); }
+                });
+            });
+            req.on('timeout', () => { try { req.destroy(); } catch (_) {} resolve(null); });
+            req.on('error', () => resolve(null));
+            req.end();
+        } catch (_) {
+            resolve(null);
+        }
+    });
+}
 
 const FOUNDER_ADMIN_UIDS = new Set(['z9tsoaph0hh69du0xpk2gdxk2kr2', 'local_op_dev']);
 const RADAR_STATE_DIR = path.join(__dirname, '..', '..', 'data', 'telemetry');
@@ -367,12 +405,39 @@ async function buildAdminRadarSnapshot(options = {}) {
     const limit = Math.min(120, Math.max(10, Number(options.limit) || 80));
     const { listOperatorErrors } = require('./db/telemetry_store');
     const { listOperatorFeedback } = require('./db/feedback_store');
+    const { isFirestoreAvailable } = require('./db/firestore_client');
     const { loadMemory, MIN_PROMOTE_COUNT } = require('./ai_correction_memory');
 
-    const [rawErrors, feedbacks] = await Promise.all([
+    const needCloudHttpFallback = !isTestMode() && !isFirestoreAvailable();
+    const [localErrors, localFeedbacks, cloudErrResp, cloudFbResp] = await Promise.all([
         listOperatorErrors(limit).catch(() => []),
-        listOperatorFeedback({ limit: 30 }).catch(() => [])
+        listOperatorFeedback({ limit: 30 }).catch(() => []),
+        needCloudHttpFallback ? fetchCloudJsonSafe(`/api/telemetry/errors?limit=${limit}`) : Promise.resolve(null),
+        needCloudHttpFallback ? fetchCloudJsonSafe('/api/feedback?limit=30') : Promise.resolve(null)
     ]);
+
+    // Merge local + Cloud Run errors cleanly without duplicates
+    const seenErrIds = new Set();
+    const rawErrors = [];
+    for (const item of [...(cloudErrResp?.errors || []), ...(localErrors || [])]) {
+        if (!item || typeof item !== 'object') continue;
+        const key = item.id || `${item.timestamp}_${item.operatorKey}_${item.step}`;
+        if (seenErrIds.has(key)) continue;
+        seenErrIds.add(key);
+        rawErrors.push(item);
+    }
+    rawErrors.sort((a, b) => new Date(b.timestamp || 0) - new Date(a.timestamp || 0));
+
+    const seenFbIds = new Set();
+    const feedbacks = [];
+    for (const fb of [...(cloudFbResp?.items || []), ...(localFeedbacks || [])]) {
+        if (!fb || typeof fb !== 'object') continue;
+        const key = fb.id || `${fb.createdAt}_${fb.operatorUid}`;
+        if (seenFbIds.has(key)) continue;
+        seenFbIds.add(key);
+        feedbacks.push(fb);
+    }
+    feedbacks.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
 
     const state = readRadarState();
     const allGroups = groupRadarEntries(rawErrors || [], state.resolvedFingerprints || {});
