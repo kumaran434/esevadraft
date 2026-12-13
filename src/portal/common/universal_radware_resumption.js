@@ -376,9 +376,22 @@ async function executePageBlockWithRadwareRestart(page, blockConfig = {}, legacy
             const res = await runPageStepsFromStart(cycle);
             stopMonitor();
 
-            // Clean terminal outcomes (Pre-Submit Human Gate / Dry Run / Operator closed browser cleanly after review):
-            // NEVER misinterpret a closed browser or completed Pre-Submit Gate as a Radware page wipe!
-            if ((res && (res.isPreSubmitGate || res.isDryRun || res.status === 'PRE_SUBMIT_GATE')) ||
+            // Clean terminal outcomes (Application already submitted / Ref No received / PDF downloaded /
+            // Duplicate Aadhaar refusal / Pre-Submit Human Gate / Dry Run / Operator closed browser):
+            // NEVER misinterpret post-submit confirmation/receipt navigation as a Radware page wipe
+            // and NEVER restart from Step 1 after the application has already completed!
+            const isTerminalCompletedOutcome = Boolean(
+                res && (
+                    res.success === true ||
+                    res.applicationNumber ||
+                    res.receiptPdfUrl ||
+                    res.applicationPdfUrl ||
+                    res.officialPortalPdfDownloaded ||
+                    res.isDuplicateAadhaar ||
+                    res.isPreSubmitGate || res.isDryRun || res.status === 'PRE_SUBMIT_GATE'
+                )
+            );
+            if (isTerminalCompletedOutcome ||
                 (page && typeof page.isClosed === 'function' && page.isClosed())) {
                 return res;
             }

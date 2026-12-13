@@ -187,7 +187,38 @@ function getElectronDialogIfAvailable() {
     return null;
 }
 
-function attachHumanDownloadBridge(page, { showToast = true } = {}) {
+let _lastVisibleOpenAt = 0;
+function openDownloadedFileVisibly(filePath) {
+    if (!filePath || process.env.NODE_ENV === 'test' || process.env.REGRESSION_TEST === 'true') {
+        return false;
+    }
+    try {
+        if (!fs.existsSync(filePath)) return false;
+        const now = Date.now();
+        if (now - _lastVisibleOpenAt < 3000) return true;
+        _lastVisibleOpenAt = now;
+        try {
+            const electron = require('electron');
+            if (electron && electron.shell && typeof electron.shell.openPath === 'function') {
+                electron.shell.openPath(filePath).catch(() => {});
+                return true;
+            }
+        } catch (_) {}
+
+        if (process.platform === 'win32') {
+            const child = spawn('cmd.exe', ['/c', 'start', '""', filePath], {
+                detached: true,
+                stdio: 'ignore',
+                windowsHide: true
+            });
+            child.unref();
+            return true;
+        }
+    } catch (_) {}
+    return false;
+}
+
+function attachHumanDownloadBridge(page, { showToast = true, autoOpen = true } = {}) {
     if (!page || typeof page.on !== 'function' || page.__esevaHumanDownloadBridgeAttached) return;
     page.__esevaHumanDownloadBridgeAttached = true;
 
@@ -202,9 +233,12 @@ function attachHumanDownloadBridge(page, { showToast = true } = {}) {
             await download.saveAs(destPath);
             const savedFileName = path.basename(destPath);
             console.log(`📥 [Human Download Bridge] Saved to Downloads: ${destPath}`);
+            const opened = autoOpen ? openDownloadedFileVisibly(destPath) : false;
             if (showToast) {
                 await showBrowserToast(page, {
-                    title: '📥 பதிவிறக்கம் சேமிக்கப்பட்டது (Download Saved)',
+                    title: opened
+                        ? '📥 பதிவிறக்கம் சேமிக்கப்பட்டு திறக்கப்பட்டது'
+                        : '📥 பதிவிறக்கம் சேமிக்கப்பட்டது (Download Saved)',
                     subtitle: `${savedFileName} — உங்கள் Windows Downloads ஃபோல்டரில் உள்ளது`
                 });
             }
@@ -475,6 +509,7 @@ module.exports = {
     resolveUniqueDownloadPath,
     findLocalChromeExecutable,
     launchNativeChromeForCdp,
+    openDownloadedFileVisibly,
     attachHumanDownloadBridge,
     attachHumanDialogBridge,
     isBlankStartupTabUrl,

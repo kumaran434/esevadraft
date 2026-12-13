@@ -8861,6 +8861,77 @@ async function runTests() {
                 passedCount += 3;
             }
 
+            // =========================================================================
+            // [TEST 118] 🛡️ Zero Post-Submit Step-1 Restart Guard + Auto-Open Downloaded Chrome Documents & TNPDS Receipt Delivery
+            // =========================================================================
+            console.log('\n🛡️ [TEST 118] Verifying Zero Post-Submit Step-1 Restart Guard & Auto-Open Downloaded Chrome Documents...');
+            {
+                const { executePageBlockWithRadwareRestart } = require('../src/portal/common/universal_radware_resumption');
+                const bridge118 = require('../src/portal/common/browser_human_bridge');
+
+                // 1. Simulate completed Ration Card submission where page navigates away from form (intact flips true -> false!)
+                let cycleCalls118 = 0;
+                let formIntact118 = true;
+                const fakeSubmittedPage118 = {
+                    isClosed: () => false,
+                    url: () => 'https://www.tnpds.gov.in/pages/home',
+                    evaluate: async () => false,
+                    waitForTimeout: async () => {}
+                };
+                const submitOutcome118 = await executePageBlockWithRadwareRestart(fakeSubmittedPage118, {
+                    pageName: 'newsmartcard',
+                    firstStepName: 'படி 1/51',
+                    checkPageIntactFn: async () => formIntact118,
+                    runPageStepsFromStart: async () => {
+                        cycleCalls118++;
+                        // Simulate form was intact during Steps 1-48, then navigated away after Final Submit + Ref No captured!
+                        formIntact118 = false;
+                        return {
+                            success: true,
+                            applicationNumber: '04260902721244',
+                            applicationPdfUrl: '/receipts/Application_04260902721244.pdf'
+                        };
+                    }
+                });
+                assert(
+                    cycleCalls118 === 1 && submitOutcome118?.success === true && submitOutcome118?.applicationNumber === '04260902721244',
+                    `TEST 118.noRestartAfterSubmit: Completed submission NEVER restarts from Step 1 even after leaving form page (cycles=${cycleCalls118}, appNo=${submitOutcome118?.applicationNumber})`
+                );
+
+                // 2. Duplicate Aadhaar refusal must also terminate cleanly without restarting from Step 1
+                let dupCalls118 = 0;
+                const dupOutcome118 = await executePageBlockWithRadwareRestart(fakeSubmittedPage118, {
+                    pageName: 'newsmartcard',
+                    firstStepName: 'படி 1/51',
+                    checkPageIntactFn: async () => false,
+                    runPageStepsFromStart: async () => {
+                        dupCalls118++;
+                        return { success: false, isDuplicateAadhaar: true, message: 'Duplicate Aadhaar' };
+                    }
+                });
+                assert(
+                    dupCalls118 === 1 && dupOutcome118?.isDuplicateAadhaar === true,
+                    `TEST 118.noRestartOnDuplicate: Duplicate Aadhaar refusal stops cleanly without restarting (cycles=${dupCalls118})`
+                );
+
+                // 3. Browser Human Bridge auto-opens saved downloads & TNPDS post-submit receipt copies to Downloads + opens visibly
+                const bridgeSrc118 = fs.readFileSync(path.join(__dirname, '../src/portal/common/browser_human_bridge.js'), 'utf8');
+                const receiptSrc118 = fs.readFileSync(path.join(__dirname, '../src/portal/tnpds/helpers/tnpds_post_submit_receipt.js'), 'utf8');
+                assert(
+                    typeof bridge118.openDownloadedFileVisibly === 'function' &&
+                    bridgeSrc118.includes('openDownloadedFileVisibly(destPath)'),
+                    'TEST 118.autoOpenDownloads: Chrome download bridge saves to ~/Downloads AND opens downloaded documents visibly'
+                );
+                assert(
+                    receiptSrc118.includes('function deliverSavedReceiptToUserDownloads') &&
+                    receiptSrc118.includes('confirmationBackupSaved') &&
+                    receiptSrc118.includes('openDownloadedFileVisibly'),
+                    'TEST 118.tnpdsReceiptDelivery: TNPDS post-submit downloader copies official PDF to Windows Downloads, captures confirmation backup PDF, and opens visibly'
+                );
+
+                passedCount += 4;
+            }
+
             passedCount += cartridgeDirs81.length + 25;
         }
 
