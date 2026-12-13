@@ -9001,6 +9001,79 @@ async function runTests() {
                 passedCount += 5;
             }
 
+            // =========================================================================
+            // TEST 120: 📡 Founder-Only Admin Radar & 3 Silent Error Auto-Detectors (₹0 AI Cost)
+            // =========================================================================
+            console.log('\n[TEST 120] 📡 Verifying Admin Radar Access Lock, 3 Silent Guards, Deduplication & UI...');
+            {
+                const radarSvc120 = require('../src/services/admin_radar_service');
+                const aiMem120 = require('../src/services/ai_correction_memory');
+
+                // 1. Strictly Founder-only endpoint lock: non-founder gets 403, Founder loopback gets 200
+                const denied120 = await request('GET', '/api/admin-radar/summary', null, { 'x-operator-uid': 'random_operator_123' });
+                const allowed120 = await request('GET', '/api/admin-radar/summary', null, { 'x-operator-uid': 'local_op_dev' });
+                assert(
+                    denied120.status === 403 && denied120.body?.enabled === false &&
+                    allowed120.status === 200 && allowed120.body?.enabled === true &&
+                    Array.isArray(allowed120.body?.criticalGroups) && Array.isArray(allowed120.body?.silentGroups),
+                    `TEST 120.founderOnlyLock: Admin Radar strictly returns 403 for non-founders (${denied120.status}) and 200 enabled snapshot for Founder (${allowed120.status})`
+                );
+
+                // 2. Guard 1 (Silent Portal Mismatch): catches Rent->EB dropdown mistake & false gas tick, allows valid Rent match
+                const mm1 = radarSvc120.checkPortalDocTypeMismatch('RENTAL_AGREEMENT', 'மின்சார கட்டணம்', false);
+                const mm2 = radarSvc120.checkPortalDocTypeMismatch('RENTAL_AGREEMENT', 'வாடகை ஒப்பந்தம்', true);
+                const mmOk = radarSvc120.checkPortalDocTypeMismatch('RENTAL_AGREEMENT', 'வாடகை ஒப்பந்தம்', false);
+                assert(
+                    mm1.hasMismatch === true && mm2.hasMismatch === true && mmOk.hasMismatch === false,
+                    'TEST 120.guard1PortalMismatch: Guard 1 catches Rent->EB mismatch & false gas tick while passing exact Rent match cleanly'
+                );
+
+                // 3. Smart deduplication + auto-reopen when new error arrives after Founder resolves
+                const sampleErrs120 = [
+                    { id: 'e1', serviceName: 'TNPDS_NEW_CARD', errorType: 'SILENT_PORTAL_MISMATCH', step: 'STEP_38', errorMessage: 'Rent mismatch 11111', operatorName: 'Suman', timestamp: '2026-12-13T09:00:00Z' },
+                    { id: 'e2', serviceName: 'TNPDS_NEW_CARD', errorType: 'SILENT_PORTAL_MISMATCH', step: 'STEP_38', errorMessage: 'Rent mismatch 22222', operatorName: 'Ravi', timestamp: '2026-12-13T10:00:00Z' }
+                ];
+                const fp120 = radarSvc120.normalizeFingerprint(sampleErrs120[0]);
+                const gResolved = radarSvc120.groupRadarEntries(sampleErrs120, { [fp120]: '2026-12-13T10:05:00Z' });
+                const gReopened = radarSvc120.groupRadarEntries(
+                    [...sampleErrs120, { id: 'e3', serviceName: 'TNPDS_NEW_CARD', errorType: 'SILENT_PORTAL_MISMATCH', step: 'STEP_38', errorMessage: 'Rent mismatch 33333', operatorName: 'Karthik', timestamp: '2026-12-13T11:00:00Z' }],
+                    { [fp120]: '2026-12-13T10:05:00Z' }
+                );
+                assert(
+                    gResolved.length === 1 && gResolved[0].count === 2 && gResolved[0].isResolved === true &&
+                    gReopened.length === 1 && gReopened[0].count === 3 && gReopened[0].isResolved === false &&
+                    gReopened[0].operators.length === 3,
+                    'TEST 120.smartDedupAndAutoReopen: Groups identical operator errors with xN count, honors Resolved state, and auto-reopens if error recurs'
+                );
+
+                // 4. All 3 Silent Guards wired across extractor, Edit Modal profile service & automation runner + removeLearnedRule
+                const extSrc120 = fs.readFileSync(path.join(__dirname, '../ai_document_extractor.js'), 'utf8');
+                const profSrc120 = fs.readFileSync(path.join(__dirname, '../src/services/profile_update_service.js'), 'utf8');
+                const runSrc120 = fs.readFileSync(path.join(__dirname, '../desktop/automation_runner.js'), 'utf8');
+                assert(
+                    extSrc120.includes('reportUnknownDocumentGuard') &&
+                    profSrc120.includes('reportOperatorOverrideGuard') &&
+                    runSrc120.includes('reportPortalMismatchGuard') &&
+                    typeof aiMem120.removeLearnedRule === 'function',
+                    'TEST 120.threeSilentGuardsWired: Guard 1 (Mismatch), Guard 2 (Unknown Doc), Guard 3 (Operator Override) & AI Rule Pruner are wired end-to-end'
+                );
+
+                // 5. Frontend Admin Radar Bell, Unread Badge, Modal & Module cleanly wired
+                const html120 = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+                const radarJs120 = fs.readFileSync(path.join(__dirname, '../public/js/modules/admin_radar.js'), 'utf8');
+                assert(
+                    html120.includes('id="btnAdminRadarNav"') &&
+                    html120.includes('id="adminRadarUnreadBadge"') &&
+                    html120.includes('id="adminRadarModal"') &&
+                    html120.includes('src="js/modules/admin_radar.js"') &&
+                    radarJs120.includes('/api/admin-radar/summary') &&
+                    radarJs120.includes('copyAllUnreadRadarAlerts'),
+                    'TEST 120.adminRadarUiWired: Header Admin Radar bell, unread badge, 4-tab Tamil modal & 1-click AI copy are cleanly wired'
+                );
+
+                passedCount += 5;
+            }
+
             passedCount += cartridgeDirs81.length + 25;
         }
 

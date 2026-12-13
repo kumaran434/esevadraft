@@ -361,6 +361,12 @@
                     <i class="fa-solid fa-images" style="color: #fde68a;"></i>
                 </button>
 
+                <!-- 4B3. Founder-Only Admin Radar Bell Button (Strictly hidden for all other users/PCs) -->
+                <button id="btnAdminRadarNav" class="nav-icon-btn" onclick="openAdminRadarModal()" data-tooltip="Admin Radar — ஆபரேட்டர் எரர்கள், அமைதியான பிழைகள் & AI கற்றல்" title="Admin Radar (எரர் & AI கற்றல் கண்காணிப்பு)" style="display: none; position: relative; background: rgba(239, 68, 68, 0.18); border: 1.5px solid rgba(248, 113, 113, 0.55); color: #fecaca;">
+                    <i class="fa-solid fa-bell" style="color: #fca5a5;"></i>
+                    <span id="adminRadarUnreadBadge" style="display: none; position: absolute; top: -5px; right: -5px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #ef4444; color: #ffffff; font-size: 10px; font-weight: 900; align-items: center; justify-content: center; border: 2px solid #0f172a; box-shadow: 0 2px 6px rgba(239,68,68,0.6);">0</span>
+                </button>
+
                 <!-- 4D. Field Lab Recorder Quick Icon Button (Direct Header Access from Home / Desk) -->
                 <button id="btnHeaderFieldLab" class="nav-icon-btn btn-field-lab" onclick="openFieldLabPanel()" data-tooltip="Field Lab Recorder (தளப் பதிவு ஆய்வகம் — Zero-PII Cloud Blueprint)" title="Field Lab Recorder (தளப் பதிவு ஆய்வகம்)" style="display: none; background: rgba(16, 185, 129, 0.16); border: 1.5px solid rgba(52, 211, 153, 0.5); color: #d1fae5;">
                     <i class="fa-solid fa-flask" style="color: #34d399;"></i>
@@ -3739,9 +3745,59 @@
     <script src="js/modules/portal_vault_manager.js"></script>
     <script src="js/modules/edit_modal_manager.js"></script>
     <script src="js/modules/founder_gallery.js"></script>
+    <script src="js/modules/admin_radar.js"></script>
     <!-- PDF libraries (pdf-lib.min.js + pdf.min.js = 826KB) are lazy-loaded on demand by eseva_tools.js for instant app startup -->
     <script src="js/modules/eseva_tools.js"></script>
     <script src="js/modules/field_lab_ui.js"></script>
     <script src="js/modules/share_and_feedback.js"></script>
+
+    <!-- Founder-Only Admin Radar Modal -->
+    <div id="adminRadarModal" onclick="if(event.target===this) closeAdminRadarModal();" style="display:none; position:fixed; inset:0; z-index:9998; background:rgba(15,23,42,0.68); backdrop-filter:blur(4px); align-items:center; justify-content:center; padding:18px;">
+        <div style="width:100%; max-width:860px; max-height:88vh; background:#ffffff; border-radius:18px; overflow:hidden; display:flex; flex-direction:column; box-shadow:0 24px 60px rgba(0,0,0,0.35);">
+            <div style="background:linear-gradient(135deg, #0f172a 0%, #1e293b 100%); color:#ffffff; padding:14px 18px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+                <div style="display:flex; align-items:center; gap:10px;">
+                    <span style="width:34px; height:34px; border-radius:10px; background:rgba(239,68,68,0.22); border:1px solid rgba(248,113,113,0.45); display:inline-flex; align-items:center; justify-content:center; font-size:16px;">📡</span>
+                    <div>
+                        <div style="font-size:15px; font-weight:800; letter-spacing:-0.2px;">Admin Radar — ஆபரேட்டர் எரர் & AI கற்றல் கண்காணிப்பு</div>
+                        <div style="font-size:11px; color:#94a3b8; font-weight:600;">உங்கள் Admin கணக்கிற்கு மட்டுமே தெரியும் • ₹0 கூடுதல் AI செலவு</div>
+                    </div>
+                </div>
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <span id="adminRadarActionToast" style="display:none; font-size:11px; font-weight:700; padding:4px 10px; border-radius:999px; background:#059669; color:#ffffff;"></span>
+                    <button type="button" onclick="copyAllUnreadRadarAlerts()" style="height:32px; padding:0 11px; border-radius:8px; border:1px solid rgba(148,163,184,0.38); background:rgba(255,255,255,0.1); color:#f8fafc; font-size:11.5px; font-weight:700; cursor:pointer;">📋 அனைத்தையும் AI-க்கு நகலெடு</button>
+                    <button type="button" onclick="refreshAdminRadar()" style="height:32px; padding:0 11px; border-radius:8px; border:1px solid rgba(148,163,184,0.38); background:rgba(255,255,255,0.1); color:#f8fafc; font-size:11.5px; font-weight:700; cursor:pointer;">🔄 புதுப்பி</button>
+                    <button type="button" onclick="closeAdminRadarModal()" style="width:32px; height:32px; border-radius:8px; border:none; background:rgba(239,68,68,0.22); color:#fecaca; font-size:15px; font-weight:800; cursor:pointer;">✕</button>
+                </div>
+            </div>
+
+            <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; padding:12px 18px; background:#f8fafc; border-bottom:1px solid #e2e8f0;">
+                <div onclick="switchAdminRadarTab('critical')" style="cursor:pointer; background:#ffffff; border:1.5px solid #fecaca; border-radius:10px; padding:9px 12px;">
+                    <div style="font-size:11px; font-weight:700; color:#991b1b;">🔴 முக்கிய எரர்கள்</div>
+                    <div id="adminRadarStatCritical" style="font-size:20px; font-weight:900; color:#dc2626; margin-top:2px;">0</div>
+                </div>
+                <div onclick="switchAdminRadarTab('silent')" style="cursor:pointer; background:#ffffff; border:1.5px solid #fde68a; border-radius:10px; padding:9px 12px;">
+                    <div style="font-size:11px; font-weight:700; color:#92400e;">⚠️ அமைதியான பிழைகள்</div>
+                    <div id="adminRadarStatSilent" style="font-size:20px; font-weight:900; color:#d97706; margin-top:2px;">0</div>
+                </div>
+                <div onclick="switchAdminRadarTab('feedback')" style="cursor:pointer; background:#ffffff; border:1.5px solid #bfdbfe; border-radius:10px; padding:9px 12px;">
+                    <div style="font-size:11px; font-weight:700; color:#1e40af;">💬 ஆபரேட்டர் கருத்துகள்</div>
+                    <div id="adminRadarStatFeedback" style="font-size:20px; font-weight:900; color:#2563eb; margin-top:2px;">0</div>
+                </div>
+                <div onclick="switchAdminRadarTab('learned')" style="cursor:pointer; background:#ffffff; border:1.5px solid #c4b5fd; border-radius:10px; padding:9px 12px;">
+                    <div style="font-size:11px; font-weight:700; color:#5b21b6;">🧠 AI கற்ற விதிகள்</div>
+                    <div id="adminRadarStatLearned" style="font-size:20px; font-weight:900; color:#7c3aed; margin-top:2px;">0</div>
+                </div>
+            </div>
+
+            <div style="display:flex; gap:8px; padding:10px 18px; border-bottom:1px solid #e2e8f0; background:#ffffff; flex-wrap:wrap;">
+                <button type="button" class="admin-radar-tab-btn" data-radar-tab="critical" onclick="switchAdminRadarTab('critical')" style="height:32px; padding:0 13px; border-radius:999px; border:none; font-size:12px; font-weight:800; cursor:pointer;">🔴 முக்கிய எரர்கள்</button>
+                <button type="button" class="admin-radar-tab-btn" data-radar-tab="silent" onclick="switchAdminRadarTab('silent')" style="height:32px; padding:0 13px; border-radius:999px; border:none; font-size:12px; font-weight:800; cursor:pointer;">⚠️ அமைதியான பிழைகள் (3 Guards)</button>
+                <button type="button" class="admin-radar-tab-btn" data-radar-tab="feedback" onclick="switchAdminRadarTab('feedback')" style="height:32px; padding:0 13px; border-radius:999px; border:none; font-size:12px; font-weight:800; cursor:pointer;">💬 ஆபரேட்டர் கருத்துகள்</button>
+                <button type="button" class="admin-radar-tab-btn" data-radar-tab="learned" onclick="switchAdminRadarTab('learned')" style="height:32px; padding:0 13px; border-radius:999px; border:none; font-size:12px; font-weight:800; cursor:pointer;">🧠 AI கற்ற விதிகள்</button>
+            </div>
+
+            <div id="adminRadarBody" style="padding:14px 18px; overflow-y:auto; flex:1; background:#ffffff;"></div>
+        </div>
+    </div>
 </body>
 </html>

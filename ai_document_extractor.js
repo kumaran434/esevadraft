@@ -408,6 +408,21 @@ Respond strictly in JSON format (use null for fields not present in the image):
         }
         console.log('📄 ------------------------------------\n');
 
+        // Silent Guard 2: Report UNKNOWN / unclassifiable citizen documents to Admin Radar (₹0 extra AI cost, skipped in test mode)
+        if (!result.documentType || String(result.documentType).toUpperCase() === 'UNKNOWN') {
+            try {
+                const { reportUnknownDocumentGuard } = require('./src/services/admin_radar_service');
+                reportUnknownDocumentGuard({
+                    documentType: result.documentType || 'UNKNOWN',
+                    fileName: imagePath,
+                    isQualityAcceptable: Boolean(result.isQualityAcceptable),
+                    feedbackTamil: result.feedbackTamil || '',
+                    serviceName: 'DOCUMENT_AI',
+                    intakeState: 'AI_DOC_CLASSIFY'
+                }).catch(() => {});
+            } catch (_) {}
+        }
+
         // Auto-extracting face passport from Aadhaar is STRICTLY ABOLISHED per Founder Mandate.
         // Profile/passport photo must ONLY exist when the user explicitly uploads a real passport photo.
         result.extractedFacePhotoPath = null;

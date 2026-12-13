@@ -5,6 +5,7 @@ const { resolveTnDistrict, isOfficialTnTaluk, lookupTnTaluk, normalizeTnDistrict
 const { ensureBilingualPair } = require('../utils/bilingual_helper');
 const { normalizeRelationshipPair } = require('../portal/tnpds/helpers/relationship_matcher');
 const { recordVerifiedVillageTaluk, recordInitialCorrection, recordFieldCorrection } = require('./ai_correction_memory');
+const { reportOperatorOverrideGuard } = require('./admin_radar_service');
 
 function applyProfileUpdates(sess, updated) {
     const prevForLearning = (updated && updated.fromEditModal && sess && sess.citizenProfile)
@@ -19,6 +20,7 @@ function applyProfileUpdates(sess, updated) {
             village: sess.citizenProfile.village || '',
             taluk: sess.citizenProfile.taluk || '',
             district: sess.citizenProfile.district || '',
+            proofType: sess.citizenProfile.proofType || sess.citizenProfile.residenceProof?.type || '',
             members: Array.isArray(sess.citizenProfile.members)
                 ? sess.citizenProfile.members.map(m => ({ nameEng: m?.nameEng || '', nameTam: m?.nameTam || '' }))
                 : []
@@ -536,6 +538,21 @@ function applyProfileUpdates(sess, updated) {
                     });
                 }
             }
+            // 4. Silent Guard 3: Detect operator overriding AI doc type or >= 3 extracted fields in Edit Modal (₹0 extra AI cost)
+            const curProofType = curProf.proofType || curProf.residenceProof?.type || '';
+            const trackedOverrideKeys = ['fullNameTam', 'fullNameEng', 'fatherNameTam', 'fatherNameEng', 'streetTam', 'streetEng', 'areaTam', 'village', 'taluk', 'district'];
+            const overriddenFields = trackedOverrideKeys.filter(fk => {
+                const beforeV = String(prevForLearning[fk] || '').trim();
+                const afterV = String(curProf[fk] || '').trim();
+                return Boolean(beforeV && afterV && beforeV !== afterV);
+            });
+            reportOperatorOverrideGuard({
+                serviceName: sess.subService || sess.service || curProf.subService || 'EDIT_MODAL',
+                docTypeChangedFrom: prevForLearning.proofType || '',
+                docTypeChangedTo: curProofType,
+                changedFields: overriddenFields,
+                customerMobile: mobLearn
+            }).catch(() => {});
         } catch (_) {}
     }
 }

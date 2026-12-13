@@ -1212,6 +1212,35 @@ async function executeLiveDesktopAutomation(draftData, mainWindow, getActiveModu
                 applicationNumber: res?.applicationNumber || res?.appRefNo || '',
                 note: res?.message || 'Automation completed cleanly'
             });
+
+            // Silent Guard 1 & 3 Post-Run Audit: Catch silent portal doc-type/gas mismatches or heavy manual portal overrides
+            try {
+                const { reportPortalMismatchGuard, reportOperatorOverrideGuard } = require('../src/services/admin_radar_service');
+                const expectedDocType = targetProfile?.residenceProof?.type || draftData?.residenceProof?.type || targetProfile?.proofType || '';
+                const selectedPortalOption = res?.selectedResidenceOption || res?.selectedProofOption || '';
+                const gasChecked = Boolean(res?.gasChecked === true);
+                reportPortalMismatchGuard({
+                    expectedDocType,
+                    selectedPortalOption,
+                    gasChecked,
+                    serviceName: runCtx.serviceName,
+                    step: 'POST_RUN_MISMATCH_AUDIT',
+                    customerMobile: runCtx.customerMobile,
+                    operatorUid: runCtx.operatorUid,
+                    operatorName: runCtx.operatorName,
+                    operatorMobile: runCtx.operatorMobile
+                }).catch(() => {});
+                if (Array.isArray(runCtx.operatorCorrections) && runCtx.operatorCorrections.length >= 3) {
+                    reportOperatorOverrideGuard({
+                        serviceName: runCtx.serviceName,
+                        changedFields: runCtx.operatorCorrections.map(c => c?.field || c?.name || 'portal_field'),
+                        customerMobile: runCtx.customerMobile,
+                        operatorUid: runCtx.operatorUid,
+                        operatorName: runCtx.operatorName,
+                        operatorMobile: runCtx.operatorMobile
+                    }).catch(() => {});
+                }
+            } catch (_) {}
         } else if (isPortalBlocked) {
             runCtx.midRunTelemetrySent = true;
             try { if (runCtx.stuckWatchdogTimer) { clearInterval(runCtx.stuckWatchdogTimer); runCtx.stuckWatchdogTimer = null; } } catch (_) {}

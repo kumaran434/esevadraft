@@ -414,6 +414,27 @@ function buildDynamicAiPromptHints(maxItems = 14, customMem = null) {
     return `\nLEARNED OPERATOR CORRECTIONS (Auto-learned & shared across Tamil Nadu operators):\n${lines.join('\n')}\n`;
 }
 
+function removeLearnedRule({ category, key, subKey, fromVal, toVal } = {}) {
+    const mem = loadMemory();
+    let removed = false;
+    if (category === 'villageToTaluk' && key && mem.villageToTaluk && mem.villageToTaluk[key]) {
+        delete mem.villageToTaluk[key];
+        removed = true;
+    } else if (category === 'initialMap' && key && subKey && mem.initialMap && mem.initialMap[key] && mem.initialMap[key][subKey] !== undefined) {
+        delete mem.initialMap[key][subKey];
+        if (Object.keys(mem.initialMap[key]).length === 0) delete mem.initialMap[key];
+        removed = true;
+    } else if (category === 'fieldCorrections' && key && Array.isArray(mem.fieldCorrections?.[key])) {
+        const beforeLen = mem.fieldCorrections[key].length;
+        mem.fieldCorrections[key] = mem.fieldCorrections[key].filter(item => !(item && item.from === fromVal && item.to === toVal));
+        removed = mem.fieldCorrections[key].length < beforeLen;
+    }
+    if (removed) {
+        saveMemoryLocal(mem);
+    }
+    return { removed, category, key };
+}
+
 module.exports = {
     MEMORY_PATH,
     MIN_PROMOTE_COUNT,
@@ -426,6 +447,7 @@ module.exports = {
     extractInitialCorrectionPair,
     recordInitialCorrection,
     recordFieldCorrection,
+    removeLearnedRule,
     applyIncomingCloudRelayUpdate,
     buildDynamicAiPromptHints
 };
