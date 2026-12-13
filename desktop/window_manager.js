@@ -89,7 +89,7 @@ function createMainWindow() {
         height: 850,
         minWidth: 1024,
         minHeight: 700,
-        show: true,
+        show: false,
         title: 'eSevaDraft — தமிழ்நாடு அரசு சேவைகள் ஏஐ',
         icon: appIcon,
         backgroundColor: '#0f172a',
@@ -163,7 +163,15 @@ function createMainWindow() {
         }, 1500);
     };
 
-    forceVisibleForeground();
+    let windowRevealed = false;
+    const revealOncePainted = () => {
+        if (windowRevealed) return;
+        windowRevealed = true;
+        forceVisibleForeground();
+    };
+
+    // Never sit on a blank white screen before first paint; reveal immediately on ready-to-show (with 1.8s safety guard)
+    const fallbackRevealTimer = setTimeout(revealOncePainted, 1800);
 
     mainWindow.on('page-title-updated', (event, title) => {
         if (title && (title.includes('http://') || title.includes('https://') || title.includes('.in'))) {
@@ -186,11 +194,17 @@ function createMainWindow() {
     applyAntiTamperShield(mainWindow);
 
     mainWindow.once('ready-to-show', () => {
-        forceVisibleForeground();
+        clearTimeout(fallbackRevealTimer);
+        revealOncePainted();
     });
 
     mainWindow.webContents.on('did-finish-load', () => {
-        forceVisibleForeground();
+        clearTimeout(fallbackRevealTimer);
+        revealOncePainted();
+        // Only warm up heavy Express backend AFTER the main UI has 100% painted (zero white-screen freeze!)
+        if (typeof localServer.notifyMainUiPainted === 'function') {
+            localServer.notifyMainUiPainted();
+        }
     });
 
     (async () => {

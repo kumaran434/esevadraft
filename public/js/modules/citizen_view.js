@@ -79,6 +79,9 @@
             }
 
             citizenSwitchSubTab('chat');
+            if (typeof window.triggerInBetweenEnginePrewarm === 'function') {
+                window.triggerInBetweenEnginePrewarm();
+            }
             const opUid = localStorage.getItem('eseva_operator_uid') || '';
 
             const rBanner = document.getElementById('resumeBanner');

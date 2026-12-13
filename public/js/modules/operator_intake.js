@@ -14,6 +14,15 @@
                 }
             };
             window.restoreDesktopKeyboardFocus = restoreDesktopFocus;
+            window.triggerInBetweenEnginePrewarm = function () {
+                if (window.__esevaPrewarmTriggered) return;
+                window.__esevaPrewarmTriggered = true;
+                try {
+                    if (window.esevaDesktopBridge && typeof window.esevaDesktopBridge.prewarmAutomationEngines === 'function') {
+                        window.esevaDesktopBridge.prewarmAutomationEngines().catch(() => {});
+                    }
+                } catch (_) {}
+            };
             if (window.esevaDesktopBridge && window.esevaDesktopBridge.isDesktopApp) {
                 window._nativeBrowserAlert = window.alert;
                 window.alert = function(msg) {
@@ -26,15 +35,22 @@
                     setTimeout(restoreDesktopFocus, 50);
                 };
                 // After any native Windows file picker closes, restore Chromium WebContents keyboard focus
+                // AND silently pre-warm automation engines during the natural document scan/upload gap!
                 document.addEventListener('change', (e) => {
                     if (e.target && e.target.type === 'file') {
                         setTimeout(restoreDesktopFocus, 120);
+                        if (typeof window.triggerInBetweenEnginePrewarm === 'function') {
+                            window.triggerInBetweenEnginePrewarm();
+                        }
                     }
                 }, true);
             }
         })();
 
         function openNewCustomerModal() {
+            if (typeof window.triggerInBetweenEnginePrewarm === 'function') {
+                window.triggerInBetweenEnginePrewarm();
+            }
             const mobInput = document.getElementById('newCustomerMobileInput');
             const svcBadge = document.getElementById('modalSelectedServiceBadge');
             const box = document.getElementById('customerSuggestionsBox');

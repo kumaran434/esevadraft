@@ -8839,14 +8839,23 @@ async function runTests() {
                     `TEST 117.realSecondTabAllowed: After portal navigation, explicit newPage() opens real 2nd tab cleanly (tabs=${tabList117.length})`
                 );
 
-                // 3. Submit-to-Portal NEVER awaits blocking cloud sync & Desktop pre-warms automation engines after window paint
+                // 3. Submit-to-Portal NEVER awaits blocking cloud sync & Desktop pre-warms automation engines cleanly in the in-between gap (zero white-screen boot freeze!)
                 const runnerSrc117 = fs.readFileSync(path.join(__dirname, '../desktop/automation_runner.js'), 'utf8');
                 const mainSrc117 = fs.readFileSync(path.join(__dirname, '../desktop/main.js'), 'utf8');
+                const winMgrSrc117 = fs.readFileSync(path.join(__dirname, '../desktop/window_manager.js'), 'utf8');
+                const localSrvSrc117 = fs.readFileSync(path.join(__dirname, '../desktop/local_server.js'), 'utf8');
+                const ipcSrc117 = fs.readFileSync(path.join(__dirname, '../desktop/ipc_handlers.js'), 'utf8');
+                const opIntakeSrc117 = fs.readFileSync(path.join(__dirname, '../public/js/modules/operator_intake.js'), 'utf8');
                 assert(
                     !runnerSrc117.includes('await syncLatestAutomationEngine()') &&
                     runnerSrc117.includes('function prewarmAutomationEngines()') &&
-                    mainSrc117.includes('prewarmAutomationEngines()'),
-                    'TEST 117.instantSubmitPrewarm: Submit-to-Portal never blocks on cloud sync and engines silently pre-warm post-paint'
+                    mainSrc117.includes('prewarmAutomationEngines()') &&
+                    winMgrSrc117.includes('show: false') &&
+                    winMgrSrc117.includes('notifyMainUiPainted()') &&
+                    localSrvSrc117.includes('function notifyMainUiPainted()') &&
+                    ipcSrc117.includes("ipcMain.handle('prewarm-automation-engines'") &&
+                    opIntakeSrc117.includes('window.triggerInBetweenEnginePrewarm'),
+                    'TEST 117.instantSubmitPrewarm: Zero white-screen boot (show:false + post-paint Express) & chunked in-between gap engine pre-warm wired end-to-end'
                 );
 
                 passedCount += 3;

@@ -136,14 +136,14 @@ if (!gotTheLock) {
         startLocalServer(() => activeAutomationModule, (mod) => { activeAutomationModule = mod; });
         createMainWindow();
 
-        // 3. Silent Post-Paint Background Pre-Warm (2.8s after window is visible):
-        // Keeps 1st app open instant while pre-loading Playwright + portal engines into RAM so clicking "Submit to Portal" launches Chrome immediately!
+        // 3. Gentle Idle Fallback Pre-Warm (25s after boot — NEVER runs during cold startup!):
+        // Normal pre-warm runs on-demand the moment the operator selects a service or uploads/scans a document.
         setTimeout(() => {
             try {
                 const { prewarmAutomationEngines } = require('./automation_runner');
                 if (typeof prewarmAutomationEngines === 'function') prewarmAutomationEngines();
             } catch (_) {}
-        }, 2800);
+        }, 25000);
 
         // 4. Defer legacy artifact/leakage hygiene until AFTER UI is painted & interactive
         setTimeout(() => {

@@ -25,6 +25,9 @@ contextBridge.exposeInMainWorld('esevaDesktopBridge', {
 
     // Start local visual browser automation
     startLiveAutomation: (data) => ipcRenderer.invoke('start-live-automation', data),
+
+    // Silently pre-warm automation engines in the background during service selection / document upload gap
+    prewarmAutomationEngines: () => ipcRenderer.invoke('prewarm-automation-engines'),
     
     // Stop running local visual browser automation
     stopLiveAutomation: (payload) => ipcRenderer.invoke('stop-live-automation', payload),

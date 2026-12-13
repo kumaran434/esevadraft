@@ -41,6 +41,19 @@ function registerIpcHandlers({ getMainWindow, getActiveModule, setActiveModule }
         return getAutomationRunner().executeLiveDesktopAutomation(draftData, getMainWindow(), getActiveModule, setActiveModule);
     });
 
+    // Silent In-Between Gap Pre-Warm (triggered when operator selects a service or uploads/scans a document)
+    ipcMain.handle('prewarm-automation-engines', async () => {
+        try {
+            const runner = getAutomationRunner();
+            if (runner && typeof runner.prewarmAutomationEngines === 'function') {
+                runner.prewarmAutomationEngines();
+            }
+            return { success: true };
+        } catch (_) {
+            return { success: false };
+        }
+    });
+
     // Stop Live Automation
     ipcMain.handle('stop-live-automation', async (_event, payload) => {
         try {

@@ -61,7 +61,12 @@
                         resetSidebarToOperatorView(dispName);
                         renderDefaultWelcomeMessage();
                         switchTab('citizen');
-                        fetchOperatorDrafts();
+                        // Paint first frame completely BEFORE firing /api/drafts so local Express never stalls first paint!
+                        if (typeof requestAnimationFrame === 'function') {
+                            requestAnimationFrame(() => setTimeout(() => fetchOperatorDrafts(), 180));
+                        } else {
+                            setTimeout(() => fetchOperatorDrafts(), 180);
+                        }
                         window._instantOperatorBootDone = true;
                     }
                     console.log('Operator session detected. Awaiting Firebase Auth state verification...');

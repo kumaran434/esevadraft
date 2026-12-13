@@ -1389,17 +1389,24 @@ let _prewarmDone = false;
 function prewarmAutomationEngines() {
     if (_prewarmDone) return true;
     _prewarmDone = true;
-    try {
+    // Chunked non-blocking background warm-up across 3 spaced ticks (zero UI stutter!)
+    setTimeout(() => {
         try {
-            require('playwright-core');
-        } catch (_) {
-            const unpacked = path.join(process.resourcesPath || '', 'app.asar.unpacked', 'node_modules', 'playwright-core');
-            if (fs.existsSync(unpacked)) require(unpacked);
-        }
-    } catch (_) {}
-    try { loadAutomationModule(); } catch (_) {}
-    try { loadTnegaAutomationModule(); } catch (_) {}
-    try { loadCartridgesRegistry(); } catch (_) {}
+            try {
+                require('playwright-core');
+            } catch (_) {
+                const unpacked = path.join(process.resourcesPath || '', 'app.asar.unpacked', 'node_modules', 'playwright-core');
+                if (fs.existsSync(unpacked)) require(unpacked);
+            }
+        } catch (_) {}
+    }, 50);
+    setTimeout(() => {
+        try { loadAutomationModule(); } catch (_) {}
+    }, 650);
+    setTimeout(() => {
+        try { loadTnegaAutomationModule(); } catch (_) {}
+        try { loadCartridgesRegistry(); } catch (_) {}
+    }, 1250);
     return true;
 }
 

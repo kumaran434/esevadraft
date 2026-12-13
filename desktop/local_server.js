@@ -428,10 +428,13 @@ function getLocalExpressApp() {
             if (typeof app !== 'undefined' && app.getPath) {
                 extraNodePaths.push(path.join(app.getPath('userData'), 'node_modules'));
             }
+            const existingExtraNodePaths = extraNodePaths.filter((extra) => {
+                try { return extra && fs.existsSync(extra); } catch (_) { return false; }
+            });
             Module._nodeModulePaths = function(from) {
                 const paths = origNodeModulePaths.call(this, from);
-                for (const extra of extraNodePaths) {
-                    if (fs.existsSync(extra) && !paths.includes(extra)) {
+                for (const extra of existingExtraNodePaths) {
+                    if (!paths.includes(extra)) {
                         paths.push(extra);
                     }
                 }
@@ -1440,11 +1443,9 @@ function startLocalServer(getActiveAutomationModule, setActiveAutomationModule) 
                 console.warn(`   Configure your Android SMS Auto-Forwarder target to: http://<PC-IP>:${currentPort}/api/automation/otp_webhook`);
             }
             if (serverReadyResolve) serverReadyResolve(activeServerUrl);
-            // UI-First Non-Blocking Boot: let Electron fetch & paint index.html/CSS/JS immediately (<50ms),
-            // then warm up local Express promptly in the background (400ms) so first API calls don't cold-stall.
-            setTimeout(() => {
-                try { getLocalExpressApp(); } catch (_) {}
-            }, 400);
+            // Zero-White-Screen Boot: NEVER freeze the local HTTP thread at 400ms while Chromium is still
+            // fetching CSS/JS assets! Express warms up ONLY after notifyMainUiPainted() (or 4s fallback).
+            scheduleDeferredExpressWarmup(4000);
         });
 
         activeHttpServer = localServer;
@@ -1457,7 +1458,26 @@ function startLocalServer(getActiveAutomationModule, setActiveAutomationModule) 
     }
 }
 
+let deferredExpressWarmupTimer = null;
+function scheduleDeferredExpressWarmup(delayMs = 450) {
+    if (localExpressAppInstance || expressLoadAttempted) return;
+    if (deferredExpressWarmupTimer) clearTimeout(deferredExpressWarmupTimer);
+    deferredExpressWarmupTimer = setTimeout(() => {
+        deferredExpressWarmupTimer = null;
+        try { getLocalExpressApp(); } catch (_) {}
+    }, delayMs);
+}
+
+function notifyMainUiPainted() {
+    // UI has finished painting! Gently warm up local Express after a brief breath so first clicks feel instant.
+    scheduleDeferredExpressWarmup(450);
+}
+
 function stopLocalServer() {
+    if (deferredExpressWarmupTimer) {
+        clearTimeout(deferredExpressWarmupTimer);
+        deferredExpressWarmupTimer = null;
+    }
     if (activeHttpServer) {
         try {
             if (typeof activeHttpServer.closeAllConnections === 'function') {
@@ -1476,5 +1496,6 @@ module.exports = {
     getActivePort,
     getActiveServerUrl,
     whenServerReady,
-    getLocalExpressApp
+    getLocalExpressApp,
+    notifyMainUiPainted
 };
