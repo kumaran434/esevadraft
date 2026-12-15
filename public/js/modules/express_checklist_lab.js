@@ -133,22 +133,22 @@
         if (!pop) {
             pop = document.createElement('div');
             pop.id = 'expressHomeFloatingPopup';
-            pop.style.cssText = 'position:fixed; bottom:74px; right:26px; z-index:10040; padding:12px 18px; border-radius:11px; font-size:12.5px; font-weight:700; display:none; align-items:center; gap:9px; box-shadow:0 14px 36px rgba(15,23,42,0.28); max-width:460px; line-height:1.4; transition:opacity 0.2s;';
+            pop.style.cssText = 'position:fixed; bottom:68px; right:26px; z-index:10040; padding:10px 15px; border-radius:10px; font-size:12px; font-weight:600; display:none; align-items:center; gap:8px; box-shadow:0 10px 28px rgba(15,23,42,0.22); max-width:420px; line-height:1.35; transition:opacity 0.18s;';
             document.body.appendChild(pop);
         }
         const isWarn = type === 'warn';
         const isOk = type === 'ok';
-        pop.style.background = isWarn ? '#0f172a' : (isOk ? '#064e3b' : '#0f172a');
+        pop.style.background = isWarn ? '#0f172a' : (isOk ? '#111827' : '#0f172a');
         pop.style.color = '#ffffff';
-        pop.style.border = isWarn ? '2px solid #f59e0b' : (isOk ? '2px solid #10b981' : '1.5px solid #38bdf8');
+        pop.style.border = isWarn ? '1px solid #3f3f46' : (isOk ? '1px solid #059669' : '1px solid #3f3f46');
         pop.innerHTML = msg;
         pop.style.display = 'inline-flex';
         pop.style.opacity = '1';
         clearTimeout(pop._hideTimer);
         pop._hideTimer = setTimeout(() => {
             pop.style.opacity = '0';
-            setTimeout(() => { pop.style.display = 'none'; }, 220);
-        }, 3800);
+            setTimeout(() => { pop.style.display = 'none'; }, 200);
+        }, 3200);
     }
 
     function syncSaveSubmitButtonsUi() {
@@ -1251,17 +1251,16 @@
         const btn = document.getElementById('btnExpressHomeCreateDraft');
         const btnPartial = document.getElementById('btnExpressHomeSavePartial');
 
-        // Clear 2-Step Operator Guard: If user has unsaved edits/uploads and clicks Submit, guide them clearly to Save first!
+        // Clear 2-Step Operator Guard: Show ONLY a simple floating popup right above the buttons (never shift/wrap footer!)
         if (!allowPartial && labState._isSaved !== true) {
-            showExpressFloatingPopup('💡 <span>முதலில் <b>"வரைவாகச் சேமி"</b> பட்டனை கிளிக் செய்து சேமிக்கவும் — பிறகு <b>"அரசு போர்ட்டலில் சமர்ப்பி"</b> கிளிக் செய்யலாம்!</span>', 'warn');
-            if (footer) footer.innerHTML = '<span style="color:#0369a1; font-weight:800;">💡 முதலில் "வரைவாகச் சேமி" கிளிக் செய்து விவரங்களைச் சேமித்துவிட்டு, பிறகு "அரசு போர்ட்டலில் சமர்ப்பி" அழுத்தவும்!</span>';
+            showExpressFloatingPopup('💡 <span>முதலில் <b>"வரைவாகச் சேமி"</b> கிளிக் செய்துவிட்டு, பிறகு சமர்ப்பிக்கவும்.</span>', 'warn');
             if (btnPartial) {
-                btnPartial.style.borderColor = '#059669';
-                btnPartial.style.background = '#ecfdf5';
-                btnPartial.style.color = '#047857';
-                btnPartial.style.boxShadow = '0 0 0 4px rgba(16,185,129,0.28)';
+                btnPartial.style.borderColor = '#111827';
+                btnPartial.style.background = '#f4f4f5';
+                btnPartial.style.color = '#111827';
+                btnPartial.style.boxShadow = '0 0 0 3px rgba(17,24,39,0.16)';
                 btnPartial.focus();
-                setTimeout(() => syncSaveSubmitButtonsUi(), 2400);
+                setTimeout(() => syncSaveSubmitButtonsUi(), 2200);
             }
             return;
         }
@@ -1352,8 +1351,8 @@
             try { if (typeof currentCitizenData !== 'undefined') currentCitizenData = data.citizenProfile; } catch (_) {}
 
             if (allowPartial) {
-                if (footer) footer.innerHTML = '<span style="color:#059669;">✅ வரைவு சேமிக்கப்பட்டது! இப்போது <b>"🚀 அரசு போர்ட்டலில் சமர்ப்பி"</b> கிளிக் செய்யலாம்.</span>';
-                showExpressFloatingPopup('✅ <span>வரைவு பாதுகாப்பாகச் சேமிக்கப்பட்டது! இப்போது <b>"🚀 அரசு போர்ட்டலில் சமர்ப்பி"</b> கிளிக் செய்யலாம்.</span>', 'ok');
+                if (footer) footer.innerHTML = '<span style="color:#059669;">✅ வரைவு சேமிக்கப்பட்டது</span>';
+                showExpressFloatingPopup('✅ <span>வரைவு சேமிக்கப்பட்டது — இப்போது சமர்ப்பிக்கலாம்!</span>', 'ok');
                 return;
             }
 
