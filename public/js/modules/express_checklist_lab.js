@@ -596,11 +596,11 @@
                         <div style="width:48px; height:48px; border-radius:14px; background:linear-gradient(135deg,#0f172a 0%,#047857 100%); color:#34d399; display:inline-flex; align-items:center; justify-content:center; font-size:20px; margin-bottom:10px; box-shadow:0 6px 16px rgba(15,23,42,0.18);">
                             <i class="fa-solid fa-cloud-arrow-up"></i>
                         </div>
-                        <div style="font-size:13.5px; font-weight:800; color:#0f172a;">ஆவணங்களை இங்கே இழுத்துப் போடவும்</div>
-                        <div style="font-size:11.5px; color:#64748b; margin-top:3px; line-height:1.4;">AI அனைத்துக் கோப்புகளையும் ஒரே நேரத்தில் படித்து மேலே உள்ள பட்டியலில் தானாக ✅ டிக் செய்யும்</div>
-                        <div style="margin-top:12px;">
-                            <span style="display:inline-flex; align-items:center; gap:7px; height:36px; padding:0 16px; border-radius:9px; background:#0f172a; color:#ffffff; font-size:12px; font-weight:700; box-shadow:0 3px 10px rgba(15,23,42,0.18);">
-                                <i class="fa-solid fa-folder-open" style="color:#34d399;"></i> ஆவணங்களைத் தேர்ந்தெடு
+                        <div style="font-size:14.5px; font-weight:900; color:#0f172a; letter-spacing:-0.2px; line-height:1.35;">அனைத்து ஆவணங்களையும் ஒரே நேரத்தில் பதிவேற்றம் செய்யவும்</div>
+                        <div style="font-size:11.5px; color:#475569; font-weight:600; margin-top:4px; line-height:1.45;">அனைத்துக் கோப்புகளையும் ஒன்றாக இழுத்துப் போடவும் — AI தானாகவே பிரித்து மேலே ✅ டிக் செய்யும்</div>
+                        <div style="margin-top:13px;">
+                            <span style="display:inline-flex; align-items:center; gap:7px; height:37px; padding:0 18px; border-radius:9px; background:#0f172a; color:#ffffff; font-size:12.5px; font-weight:700; box-shadow:0 3px 10px rgba(15,23,42,0.18);">
+                                <i class="fa-solid fa-folder-open" style="color:#34d399;"></i> அனைத்து ஆவணங்களையும் தேர்ந்தெடு
                             </span>
                         </div>
                         <div style="margin-top:12px; display:flex; flex-wrap:wrap; gap:5px; justify-content:center;">
