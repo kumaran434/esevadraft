@@ -20,6 +20,9 @@ window.getActiveDraftKey = window.getActiveDraftKey || function() {
                     return;
                 }
             }
+            if (triggerOptions && triggerOptions.citizenProfile) {
+                currentCitizenData = Object.assign({}, triggerOptions.citizenProfile);
+            }
             const activeDraftId = (localStorage.getItem('eseva_active_draft_id') || '').trim();
             const activeMob = localStorage.getItem('eseva_active_customer_mobile') || '';
             const draftLookupKey = activeDraftId || activeMob;

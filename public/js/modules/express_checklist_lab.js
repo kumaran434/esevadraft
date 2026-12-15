@@ -1130,13 +1130,20 @@
             localStorage.setItem('eseva_active_customer_mobile', data.mobileNumber);
             if (data.draftId) localStorage.setItem('eseva_active_draft_id', data.draftId);
             window.currentCitizenData = data.citizenProfile;
+            window.lastSubService = data.subService || selectedSchema.subService;
+            window.lastSubServiceData = data.citizenProfile?.subServiceData || null;
+            try { if (typeof currentCitizenData !== 'undefined') currentCitizenData = data.citizenProfile; } catch (_) {}
 
             if (allowPartial) {
                 if (footer) footer.innerHTML = '<span style="color:#059669;">✅ வரைவு மையப் பணிப்பகுதியில் பாதுகாப்பாகச் சேமிக்கப்பட்டது! எப்போது வேண்டுமானாலும் Continue செய்து தொடரலாம்.</span>';
                 return;
             }
 
-            if (typeof window.openEditModal === 'function') {
+            // Launch Chrome Government Portal Automation DIRECTLY from Express Home (zero redundant Edit Modal!)
+            if (footer) footer.innerHTML = '<span style="color:#059669;"><i class="fa-solid fa-rocket"></i> அரசு போர்ட்டல் ஆட்டோமேஷன் தொடங்கப்படுகிறது...</span>';
+            if (typeof proceedConfirmedSubmit === 'function') {
+                await proceedConfirmedSubmit(true, { fromEditModal: true, citizenProfile: data.citizenProfile });
+            } else if (typeof window.openEditModal === 'function') {
                 await window.openEditModal(data.draftId || data.mobileNumber, false);
             }
         } catch (err) {
