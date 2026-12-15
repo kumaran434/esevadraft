@@ -161,14 +161,15 @@
             btnSave.style.color = '#3f3f46';
             btnSave.style.boxShadow = 'none';
             btnSub.style.opacity = '1';
-            btnSub.style.background = '#111827';
-            btnSub.style.boxShadow = '0 3px 12px rgba(17,24,39,0.22)';
+            btnSub.style.background = '#059669';
+            btnSub.style.boxShadow = '0 3px 12px rgba(5,150,105,0.28)';
         } else {
-            btnSave.style.borderColor = '#111827';
-            btnSave.style.background = '#fafafa';
-            btnSave.style.color = '#111827';
-            btnSave.style.boxShadow = '0 2px 6px rgba(0,0,0,0.08)';
-            btnSub.style.opacity = '0.62';
+            btnSave.style.borderColor = '#059669';
+            btnSave.style.background = '#ecfdf5';
+            btnSave.style.color = '#065f46';
+            btnSave.style.boxShadow = '0 1px 4px rgba(5,150,105,0.14)';
+            btnSub.style.opacity = '0.68';
+            btnSub.style.background = '#059669';
             btnSub.style.boxShadow = 'none';
         }
     }
@@ -747,16 +748,16 @@
                         ${checklistCardsHtml}
                     </div>
 
-                    <!-- Antigravity Monochrome Studio Upload Card -->
-                    <div id="expressLabDropZone" onclick="document.getElementById('expressLabFileInput').click()" style="background:#ffffff; border:1.5px dashed #d4d4d8; border-radius:14px; padding:22px 18px; text-align:center; cursor:pointer; transition:all 0.18s;" onmouseover="this.style.borderColor='#18181b';this.style.boxShadow='0 6px 20px rgba(0,0,0,0.05)';" onmouseout="this.style.borderColor='#d4d4d8';this.style.boxShadow='none';">
+                    <!-- 90-10 Minimalist Studio Upload Card -->
+                    <div id="expressLabDropZone" onclick="document.getElementById('expressLabFileInput').click()" style="background:#ffffff; border:1.5px dashed #d4d4d8; border-radius:14px; padding:22px 18px; text-align:center; cursor:pointer; transition:all 0.18s;" onmouseover="this.style.borderColor='#059669';this.style.boxShadow='0 6px 20px rgba(0,0,0,0.05)';" onmouseout="this.style.borderColor='#d4d4d8';this.style.boxShadow='none';">
                         <input type="file" id="expressLabFileInput" multiple accept="image/*,.pdf" style="display:none;" onchange="window.__expressLabHandleFiles(this.files)">
-                        <div style="width:44px; height:44px; border-radius:12px; background:#111827; color:#ffffff; display:inline-flex; align-items:center; justify-content:center; font-size:18px; margin-bottom:10px;">
+                        <div style="width:44px; height:44px; border-radius:12px; background:#ecfdf5; border:1px solid #d1fae5; color:#059669; display:inline-flex; align-items:center; justify-content:center; font-size:18px; margin-bottom:10px;">
                             <i class="fa-solid fa-cloud-arrow-up"></i>
                         </div>
                         <div style="font-size:14px; font-weight:800; color:#111827; letter-spacing:-0.2px; line-height:1.35;">அனைத்து ஆவணங்களையும் ஒரே நேரத்தில் பதிவேற்றம் செய்யவும்</div>
                         <div style="font-size:11.5px; color:#71717a; font-weight:500; margin-top:4px; line-height:1.45;">அனைத்துக் கோப்புகளையும் ஒன்றாக இழுத்துப் போடவும் — AI தானாகவே பிரித்து மேலே டிக் செய்யும்</div>
                         <div style="margin-top:14px; display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap;">
-                            <span style="display:inline-flex; align-items:center; gap:7px; height:36px; padding:0 16px; border-radius:9px; background:#111827; color:#ffffff; font-size:12px; font-weight:700;">
+                            <span style="display:inline-flex; align-items:center; gap:7px; height:36px; padding:0 16px; border-radius:9px; background:#059669; color:#ffffff; font-size:12px; font-weight:700; box-shadow:0 2px 8px rgba(5,150,105,0.25);">
                                 <i class="fa-solid fa-folder-open"></i> ஆவணங்களைத் தேர்ந்தெடு
                             </span>
                             <button type="button" onclick="event.stopPropagation(); window.__expressLabPasteFromClipboard();" style="display:inline-flex; align-items:center; gap:6px; height:36px; padding:0 14px; border-radius:9px; border:1px solid #d4d4d8; background:#ffffff; color:#18181b; font-size:12px; font-weight:700; cursor:pointer;" onmouseover="this.style.borderColor='#111827';this.style.background='#fafafa';" onmouseout="this.style.borderColor='#d4d4d8';this.style.background='#ffffff';" title="WhatsApp-லிருந்து Copy செய்த படத்தை இங்கே ஒட்ட கிளிக் செய்யவும் (அல்லது Ctrl+V)">

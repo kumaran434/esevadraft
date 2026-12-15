@@ -34,12 +34,12 @@
       },
       {
         "source": "/api/download/desktop-app",
-        "destination": "https://github.com/kumaran434/esevadraft/releases/download/v1.1.68/eSevaDraft-Desktop-Setup-1.1.68.exe",
+        "destination": "https://github.com/kumaran434/esevadraft/releases/download/v1.1.69/eSevaDraft-Desktop-Setup-1.1.69.exe",
         "type": 302
       },
       {
         "source": "/download/desktop-app",
-        "destination": "https://github.com/kumaran434/esevadraft/releases/download/v1.1.68/eSevaDraft-Desktop-Setup-1.1.68.exe",
+        "destination": "https://github.com/kumaran434/esevadraft/releases/download/v1.1.69/eSevaDraft-Desktop-Setup-1.1.69.exe",
         "type": 302
       }
     ],

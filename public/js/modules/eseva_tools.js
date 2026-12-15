@@ -166,15 +166,15 @@
             if (btn) {
                 if (k === toolKey) {
                     btn.classList.add('active-tool-tab');
-                    btn.style.background = 'linear-gradient(135deg, #064e3b 0%, #059669 100%)';
+                    btn.style.background = '#111827';
                     btn.style.color = '#ffffff';
-                    btn.style.borderColor = '#059669';
-                    btn.style.boxShadow = '0 4px 12px rgba(5, 150, 105, 0.28)';
+                    btn.style.borderColor = '#111827';
+                    btn.style.boxShadow = '0 2px 6px rgba(17, 24, 39, 0.16)';
                 } else {
                     btn.classList.remove('active-tool-tab');
                     btn.style.background = '#ffffff';
-                    btn.style.color = '#334155';
-                    btn.style.borderColor = '#cbd5e1';
+                    btn.style.color = '#3f3f46';
+                    btn.style.borderColor = '#e4e4e7';
                     btn.style.boxShadow = 'none';
                 }
             }

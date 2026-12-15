@@ -238,29 +238,29 @@
                     `;
 
                     if (isCompleted) {
-                        statusBadge = `<span style="background: #fdf4ff; color: #a21caf; border: 1px solid #f0abfc; padding: 3px 8px; border-radius: 8px; font-size: 11px; font-weight: 700;">🎉 முடிந்தது</span>`;
+                        statusBadge = `<span style="background: #ecfdf5; color: #047857; border: 1px solid #d1fae5; padding: 3px 8px; border-radius: 7px; font-size: 11px; font-weight: 700;">முடிந்தது</span>`;
                         actionBtn = `
                             ${unifiedOpenBtn}
-                            <button onclick="downloadCustomerApplicationForm('${safeCardKey}', '${d.applicationNumber || ''}')" title="📥 சேமித்த சான்றிதழ் / இறுதி விண்ணப்ப PDF பதிவிறக்கு" style="height: 34px; padding: 0 12px; background: #9333ea; color: white; border: none; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px; box-shadow: 0 1px 3px rgba(147,51,234,0.25);"><i class="fa-solid fa-download"></i> சான்றிதழ்</button>
+                            <button onclick="downloadCustomerApplicationForm('${safeCardKey}', '${d.applicationNumber || ''}')" title="📥 சேமித்த சான்றிதழ் / இறுதி விண்ணப்ப PDF பதிவிறக்கு" style="height: 34px; padding: 0 12px; background: #111827; color: #ffffff; border: none; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px;"><i class="fa-solid fa-download"></i> சான்றிதழ்</button>
                         `;
                     } else if (d.status === 'SUBMITTED' || d.applicationNumber) {
-                        statusBadge = `<span style="background: #dcfce7; color: #15803d; border: 1px solid #86efac; padding: 3px 8px; border-radius: 8px; font-size: 11px; font-weight: 700;">✅ சமர்ப்பிக்கப்பட்டது</span>`;
+                        statusBadge = `<span style="background: #ecfdf5; color: #047857; border: 1px solid #d1fae5; padding: 3px 8px; border-radius: 7px; font-size: 11px; font-weight: 700;">சமர்ப்பிக்கப்பட்டது</span>`;
                         actionBtn = `
                             ${unifiedOpenBtn}
-                            <button onclick="downloadCustomerApplicationForm('${safeCardKey}', '${d.applicationNumber || ''}')" title="📥 சமர்ப்பித்த விண்ணப்ப ரசீது PDF பதிவிறக்கு (Download Application PDF)" style="height: 34px; padding: 0 12px; background: #16a34a; color: white; border: none; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px; box-shadow: 0 1px 3px rgba(22,163,74,0.25);"><i class="fa-solid fa-file-pdf"></i> ரசீது PDF</button>
+                            <button onclick="downloadCustomerApplicationForm('${safeCardKey}', '${d.applicationNumber || ''}')" title="📥 சமர்ப்பித்த விண்ணப்ப ரசீது PDF பதிவிறக்கு (Download Application PDF)" style="height: 34px; padding: 0 12px; background: #111827; color: #ffffff; border: none; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px;"><i class="fa-solid fa-file-pdf"></i> ரசீது PDF</button>
                         `;
                     } else if (d.status === 'WAITING_FOR_OTP_CALL') {
-                        statusBadge = `<span style="background: #fef9c3; color: #854d0e; border: 1px solid #fde047; padding: 3px 8px; border-radius: 8px; font-size: 11px; font-weight: 700;">📞 OTP அழைப்பு</span>`;
+                        statusBadge = `<span style="background: #fffbeb; color: #b45309; border: 1px solid #fde68a; padding: 3px 8px; border-radius: 7px; font-size: 11px; font-weight: 700;">OTP அழைப்பு</span>`;
                         actionBtn = `
                             ${unifiedOpenBtn}
                         `;
                     } else if (d.hasIncompleteWork) {
-                        statusBadge = `<span style="background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; padding: 3px 8px; border-radius: 8px; font-size: 11px; font-weight: 700;">⏳ பாதியில் உள்ளது</span>`;
+                        statusBadge = `<span style="background: #fffbeb; color: #b45309; border: 1px solid #fde68a; padding: 3px 8px; border-radius: 7px; font-size: 11px; font-weight: 700;">பாதியில் உள்ளது</span>`;
                         actionBtn = `
                             ${unifiedOpenBtn}
                         `;
                     } else {
-                        statusBadge = `<span style="background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; padding: 3px 8px; border-radius: 8px; font-size: 11px; font-weight: 700;">💾 சேமித்த ஆவணங்கள்</span>`;
+                        statusBadge = `<span style="background: #f4f4f5; color: #3f3f46; border: 1px solid #e4e4e7; padding: 3px 8px; border-radius: 7px; font-size: 11px; font-weight: 700;">சேமித்த வரைவு</span>`;
                         actionBtn = `
                             ${unifiedOpenBtn}
                         `;
@@ -301,11 +301,11 @@
                     serviceTitle = '🏛️ புதிய குடும்ப அட்டை';
                 }
 
-                const badgeStyle = 'background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0;';
+                const badgeStyle = 'background: #f4f4f5; color: #18181b; border: 1px solid #e4e4e7;';
                 const hasDedicatedPdfBtn = Boolean(!isItemTrashed && (d.status === 'COMPLETED' || d.certificateReady === true || d.status === 'SUBMITTED' || d.applicationNumber));
-                const dlBtnBg = d.hasFinalPdf ? '#059669' : '#ecfdf5';
-                const dlBtnColor = d.hasFinalPdf ? '#ffffff' : '#059669';
-                const dlBtnBorder = d.hasFinalPdf ? '#047857' : '#a7f3d0';
+                const dlBtnBg = d.hasFinalPdf ? '#111827' : '#ffffff';
+                const dlBtnColor = d.hasFinalPdf ? '#ffffff' : '#3f3f46';
+                const dlBtnBorder = d.hasFinalPdf ? '#111827' : '#e4e4e7';
                 const dlBtnTitle = d.hasFinalPdf
                     ? '📥 சேமித்த இறுதி விண்ணப்ப PDF / சான்றிதழைப் பதிவிறக்கு'
                     : '📥 வாடிக்கையாளர் விவர சுருக்க PDF பதிவிறக்கு (Application Summary PDF)';
@@ -313,23 +313,23 @@
                     <button onclick="sendCustomerWhatsappUpdate('${safeCardKey}')"
                             title="📲 வாடிக்கையாளருக்கு WhatsApp-ல் தகவல் / ரசீது எண் அனுப்பு"
                             aria-label="WhatsApp"
-                            style="height: 34px; width: 34px; padding: 0; background: #ecfdf5; color: #16a34a; border: 1.5px solid #86efac; border-radius: 8px; font-size: 15px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); box-shadow: 0 1px 2px rgba(22,163,74,0.12);"
-                            onmouseover="this.style.background='#dcfce7'; this.style.borderColor='#22c55e'; this.style.transform='scale(1.05)';"
-                            onmouseout="this.style.background='#ecfdf5'; this.style.borderColor='#86efac'; this.style.transform='none';">
+                            style="height: 34px; width: 34px; padding: 0; background: #ffffff; color: #16a34a; border: 1px solid #d4d4d8; border-radius: 8px; font-size: 15px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: all 0.16s ease;"
+                            onmouseover="this.style.background='#f0fdf4'; this.style.borderColor='#22c55e';"
+                            onmouseout="this.style.background='#ffffff'; this.style.borderColor='#d4d4d8';">
                         <i class="fa-brands fa-whatsapp"></i>
                     </button>
                     ${!hasDedicatedPdfBtn ? `<button onclick="downloadCustomerApplicationForm('${safeCardKey}', '${d.applicationNumber || ''}')" 
                             title="${dlBtnTitle}" 
-                            style="height: 34px; width: 34px; padding: 0; background: ${dlBtnBg}; color: ${dlBtnColor}; border: 1.5px solid ${dlBtnBorder}; border-radius: 8px; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); box-shadow: 0 1px 2px rgba(16,185,129,0.12);" 
-                            onmouseover="this.style.transform='scale(1.05)';" 
-                            onmouseout="this.style.transform='none';">
+                            style="height: 34px; width: 34px; padding: 0; background: ${dlBtnBg}; color: ${dlBtnColor}; border: 1px solid ${dlBtnBorder}; border-radius: 8px; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: all 0.16s ease;" 
+                            onmouseover="this.style.borderColor='#111827';" 
+                            onmouseout="this.style.borderColor='${dlBtnBorder}';">
                         <i class="fa-solid fa-download"></i>
                     </button>` : ''}
                     <button onclick="trashCustomerDraft('${safeCardKey}', '${(d.name || 'வாடிக்கையாளர்').replace(/'/g, "\\'")}', '${safeDisplayMob}')" 
                             title="🗑️ நிரந்தரமாக நீக்கு (Delete Draft)" 
-                            style="height: 34px; width: 34px; padding: 0; background: #fef2f2; color: #dc2626; border: 1.5px solid #fecaca; border-radius: 8px; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); box-shadow: 0 1px 2px rgba(220,38,38,0.12);" 
-                            onmouseover="this.style.background='#fee2e2'; this.style.borderColor='#ef4444'; this.style.transform='scale(1.05)';" 
-                            onmouseout="this.style.background='#fef2f2'; this.style.borderColor='#fecaca'; this.style.transform='none';">
+                            style="height: 34px; width: 34px; padding: 0; background: #ffffff; color: #dc2626; border: 1px solid #e4e4e7; border-radius: 8px; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: all 0.16s ease;" 
+                            onmouseover="this.style.background='#fef2f2'; this.style.borderColor='#fecaca';" 
+                            onmouseout="this.style.background='#ffffff'; this.style.borderColor='#e4e4e7';">
                         <i class="fa-solid fa-trash-can"></i>
                     </button>
                 ` : '';
