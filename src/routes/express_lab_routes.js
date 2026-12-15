@@ -87,6 +87,7 @@ function assembleExpressServiceState(serviceIdOrSub = 'TNPDS_NEW_CARD', extracte
     const unrecognizedFiles = [];
     let bestAddress = null;
     let gasDetails = { hasGas: false };
+    let headPhotoGender = '';
     const autoExtraValues = {};
 
     const captureAddress = (ext) => {
@@ -130,6 +131,11 @@ function assembleExpressServiceState(serviceIdOrSub = 'TNPDS_NEW_CARD', extracte
         captureSmartMeta(ext);
         captureAddress(ext);
 
+        if (dType === 'PASSPORT_PHOTO' && ext.gender) {
+            if (/female|பெண்/i.test(String(ext.gender))) headPhotoGender = 'Female';
+            else if (/male|ஆண்/i.test(String(ext.gender))) headPhotoGender = 'Male';
+        }
+
         // Find matching slot ONLY within THIS service's isolated checklist!
         let matchedSlot = schema.checklist.find(s => Array.isArray(s.acceptDocTypes) && s.acceptDocTypes.includes(dType) && (s.multiple || !slotStates[s.key].done));
         if (!matchedSlot) {
@@ -151,21 +157,26 @@ function assembleExpressServiceState(serviceIdOrSub = 'TNPDS_NEW_CARD', extracte
                 }
                 if (targetMember) {
                     targetMember.aadhaarBackPath = webUrl || filePath;
-                    // Back side of Aadhaar often carries Father/Husband name & Address!
-                    const bFEng = String(ext.fatherOrHusbandNameEng || ext.fatherNameEng || ext.careOfEng || '').trim();
-                    const bFTam = String(ext.fatherOrHusbandNameTam || ext.fatherNameTam || ext.careOfTam || '').trim() || (bFEng ? ensureBilingualPair(bFEng, '').tam : '');
-                    if (bFEng && !targetMember.fatherOrHusbandNameEng) targetMember.fatherOrHusbandNameEng = bFEng;
-                    if (bFTam && !targetMember.fatherOrHusbandNameTam) targetMember.fatherOrHusbandNameTam = bFTam;
+                    // Back side of Aadhaar often carries W/O Husband or S/O Father name & Address!
+                    const bRelRaw = String(ext.relationship || ext.headRelationship || ext.fatherOrHusbandRelation || ext.careOfType || '').trim();
+                    const isBackHusband = /husband|w\/o|wife of|கணவர்|க\/பெ/i.test(bRelRaw) || Boolean(ext.spouseNameEng || ext.spouseNameTam);
+                    if (isBackHusband) targetMember.headRelationship = 'Husband';
+                    const bFEng = String((isBackHusband ? ext.spouseNameEng : '') || ext.fatherOrHusbandNameEng || ext.fatherNameEng || ext.careOfEng || '').trim();
+                    const bFTam = String((isBackHusband ? ext.spouseNameTam : '') || ext.fatherOrHusbandNameTam || ext.fatherNameTam || ext.careOfTam || '').trim() || (bFEng ? ensureBilingualPair(bFEng, '').tam : '');
+                    if (bFEng && (!targetMember.fatherOrHusbandNameEng || isBackHusband)) targetMember.fatherOrHusbandNameEng = bFEng;
+                    if (bFTam && (!targetMember.fatherOrHusbandNameTam || isBackHusband)) targetMember.fatherOrHusbandNameTam = bFTam;
                 } else if (cleanAadhaar.length === 12) {
                     // Back arrived before Front in parallel Promise.all — reserve slot by exact 12-digit Aadhaar!
-                    const bFEng = String(ext.fatherOrHusbandNameEng || ext.fatherNameEng || ext.careOfEng || '').trim();
-                    const bFTam = String(ext.fatherOrHusbandNameTam || ext.fatherNameTam || ext.careOfTam || '').trim() || (bFEng ? ensureBilingualPair(bFEng, '').tam : '');
+                    const bRelRaw = String(ext.relationship || ext.headRelationship || ext.fatherOrHusbandRelation || ext.careOfType || '').trim();
+                    const isBackHusband = /husband|w\/o|wife of|கணவர்|க\/பெ/i.test(bRelRaw) || Boolean(ext.spouseNameEng || ext.spouseNameTam);
+                    const bFEng = String((isBackHusband ? ext.spouseNameEng : '') || ext.fatherOrHusbandNameEng || ext.fatherNameEng || ext.careOfEng || '').trim();
+                    const bFTam = String((isBackHusband ? ext.spouseNameTam : '') || ext.fatherOrHusbandNameTam || ext.fatherNameTam || ext.careOfTam || '').trim() || (bFEng ? ensureBilingualPair(bFEng, '').tam : '');
                     rawMembers.push({
                         docType: 'AADHAAR_CARD',
                         hasAadhaar: true,
                         nameEng: '',
                         nameTam: '',
-                        headRelationship: /husband|w\/o|கணவர்/i.test(String(ext.headRelationship || ext.careOfType || '')) ? 'Husband' : 'Father',
+                        headRelationship: isBackHusband ? 'Husband' : 'Father',
                         fatherOrHusbandNameEng: bFEng,
                         fatherOrHusbandNameTam: bFTam,
                         dob: '',
@@ -191,11 +202,12 @@ function assembleExpressServiceState(serviceIdOrSub = 'TNPDS_NEW_CARD', extracte
                 const fixedNameTam = (nameEng && rawNameTam)
                     ? normalizeTamilInitialsFromEnglish(nameEng, rawNameTam)
                     : (rawNameTam || ensureBilingualPair(nameEng, '').tam);
-                const fEng = String(ext.fatherOrHusbandNameEng || ext.fatherNameEng || ext.careOfEng || '').trim();
-                const fTam = String(ext.fatherOrHusbandNameTam || ext.fatherNameTam || ext.careOfTam || '').trim() || (fEng ? ensureBilingualPair(fEng, '').tam : '');
-                const headRelRaw = String(ext.headRelationship || ext.fatherOrHusbandRelation || ext.careOfType || '').trim();
-                const headRelationship = /husband|w\/o|கணவர்/i.test(headRelRaw) ? 'Husband' : 'Father';
+                const headRelRaw = String(ext.relationship || ext.headRelationship || ext.fatherOrHusbandRelation || ext.careOfType || '').trim();
                 const gender = /female|பெண்/i.test(String(ext.gender || '')) ? 'Female' : 'Male';
+                const isHusbandRel = /husband|w\/o|wife of|கணவர்|க\/பெ/i.test(headRelRaw) || (gender === 'Female' && Boolean(ext.spouseNameEng || ext.spouseNameTam));
+                const headRelationship = isHusbandRel ? 'Husband' : 'Father';
+                const fEng = String((isHusbandRel ? ext.spouseNameEng : '') || ext.fatherOrHusbandNameEng || ext.fatherNameEng || ext.careOfEng || '').trim();
+                const fTam = String((isHusbandRel ? ext.spouseNameTam : '') || ext.fatherOrHusbandNameTam || ext.fatherNameTam || ext.careOfTam || '').trim() || (fEng ? ensureBilingualPair(fEng, '').tam : '');
                 const docType = dType === 'BIRTH_CERTIFICATE' ? 'BIRTH_CERTIFICATE' : 'AADHAAR_CARD';
 
                 const memObj = {
@@ -215,9 +227,12 @@ function assembleExpressServiceState(serviceIdOrSub = 'TNPDS_NEW_CARD', extracte
                     aadhaarBackPath: ''
                 };
                 if (existingIdx >= 0) {
+                    const prev = rawMembers[existingIdx];
+                    const mergedRel = (prev.headRelationship === 'Husband' || memObj.headRelationship === 'Husband') ? 'Husband' : 'Father';
                     rawMembers[existingIdx] = {
-                        ...rawMembers[existingIdx],
-                        ...Object.fromEntries(Object.entries(memObj).filter(([, v]) => Boolean(v)))
+                        ...prev,
+                        ...Object.fromEntries(Object.entries(memObj).filter(([, v]) => Boolean(v))),
+                        headRelationship: mergedRel
                     };
                 } else {
                     rawMembers.push(memObj);
@@ -264,26 +279,69 @@ function assembleExpressServiceState(serviceIdOrSub = 'TNPDS_NEW_CARD', extracte
         }
     }
 
-    // Suggest Family Head (prefer oldest adult; operator switches in 1 click!)
+    // Suggest Family Head:
+    // 1) If Passport Photo gender (Female/Male) is detected, match oldest adult of THAT gender first!
+    // 2) Otherwise fall back to oldest adult member (operator can still switch in 1 click!).
     let suggestedHeadIdx = 0;
+    const currentYear = new Date().getFullYear();
     if (rawMembers.length > 1) {
+        const genderMatches = headPhotoGender
+            ? rawMembers.map((m, i) => ({ m, i, yr: parseBirthYear(m.dob) })).filter(x => x.m.gender === headPhotoGender)
+            : [];
+        const adultGenderMatches = genderMatches.filter(x => (currentYear - x.yr) >= 18);
+        const candidatePool = adultGenderMatches.length > 0
+            ? adultGenderMatches
+            : (genderMatches.length > 0 ? genderMatches : rawMembers.map((m, i) => ({ m, i, yr: parseBirthYear(m.dob) })));
+
         let bestYear = 9999;
-        rawMembers.forEach((m, i) => {
-            const yr = parseBirthYear(m.dob);
-            if (yr < bestYear) {
-                bestYear = yr;
-                suggestedHeadIdx = i;
+        for (const c of candidatePool) {
+            if (c.yr < bestYear) {
+                bestYear = c.yr;
+                suggestedHeadIdx = c.i;
             }
-        });
+        }
     }
 
     const headRef = rawMembers[suggestedHeadIdx] || null;
     const headFirstNameLow = String(headRef?.nameEng || '').trim().toLowerCase().split(/\s+/)[0] || '';
     const headYear = headRef ? parseBirthYear(headRef.dob) : 1990;
 
+    // If Female Head has missing Father/Husband name OR mentions another male spouse in the family,
+    // auto-detect Husband from the uploaded family members!
+    let spouseOfFemaleHead = null;
+    if (headRef && headRef.gender === 'Female') {
+        spouseOfFemaleHead = rawMembers.find((m, idx) =>
+            idx !== suggestedHeadIdx &&
+            m.gender === 'Male' &&
+            Math.abs(parseBirthYear(m.dob) - headYear) <= 14
+        ) || null;
+    }
+
     const members = rawMembers.map((m, idx) => {
         if (idx === suggestedHeadIdx) {
-            return { ...m, isHead: true, relationshipTam: 'குடும்பத் தலைவர்', relationshipEng: 'Head' };
+            let headRel = m.headRelationship || 'Father';
+            let fEng = m.fatherOrHusbandNameEng || '';
+            let fTam = m.fatherOrHusbandNameTam || '';
+            if (m.gender === 'Female' && spouseOfFemaleHead) {
+                const spFirst = String(spouseOfFemaleHead.nameEng || '').trim().toLowerCase().split(/\s+/)[0] || '';
+                const fEngLow = fEng.toLowerCase();
+                if (spFirst && spFirst.length >= 3 && fEngLow.includes(spFirst)) {
+                    headRel = 'Husband';
+                } else if (!fEng && !fTam) {
+                    headRel = 'Husband';
+                    fEng = spouseOfFemaleHead.nameEng || '';
+                    fTam = spouseOfFemaleHead.nameTam || '';
+                }
+            }
+            return {
+                ...m,
+                headRelationship: headRel,
+                fatherOrHusbandNameEng: fEng,
+                fatherOrHusbandNameTam: fTam,
+                isHead: true,
+                relationshipTam: 'குடும்பத் தலைவர்',
+                relationshipEng: 'Head'
+            };
         }
         const mYear = parseBirthYear(m.dob);
         const fLow = String(m.fatherOrHusbandNameEng || '').toLowerCase();
@@ -335,6 +393,7 @@ function assembleExpressServiceState(serviceIdOrSub = 'TNPDS_NEW_CARD', extracte
         subService: schema.subService,
         checklist: slotStates,
         suggestedHeadIdx,
+        headPhotoGender,
         members,
         applicant: members[0] || null,
         address,

@@ -80,6 +80,8 @@
         return {
             checklist,
             headIndex: 0,
+            headPhotoGender: '',
+            _headManuallyChosen: false,
             members: [],
             address: {
                 doorNo: '', streetTam: '', streetEng: '', areaTam: '', areaEng: '',
@@ -640,6 +642,7 @@
                     if (v && !labState.extraValues[k]) labState.extraValues[k] = v;
                 }
             }
+            if (data.headPhotoGender) labState.headPhotoGender = data.headPhotoGender;
             if (Array.isArray(data.members) && data.members.length > 0) {
                 for (const m of data.members) {
                     const dup = m.aadhaarNumber && labState.members.some(x => x.aadhaarNumber === m.aadhaarNumber);
@@ -651,6 +654,21 @@
                 if (labState.checklist.aadhaarMembers) {
                     labState.checklist.aadhaarMembers.done = labState.members.length > 0;
                     labState.checklist.aadhaarMembers.count = labState.members.length;
+                }
+            }
+            // If Passport Photo arrived in a second upload after Aadhaar, auto-select Head matching photo gender!
+            if (labState.headPhotoGender && labState.members.length > 1 && !labState._headManuallyChosen) {
+                const yrOf = (dob) => { const mm = String(dob || '').match(/\b(19\d{2}|20\d{2})\b/); return mm ? parseInt(mm[1], 10) : 2000; };
+                const curYr = new Date().getFullYear();
+                const matches = labState.members
+                    .map((m, i) => ({ m, i, yr: yrOf(m.dob) }))
+                    .filter(x => x.m.gender === labState.headPhotoGender);
+                const adultMatches = matches.filter(x => (curYr - x.yr) >= 18);
+                const pool = adultMatches.length > 0 ? adultMatches : matches;
+                if (pool.length > 0) {
+                    pool.sort((a, b) => a.yr - b.yr);
+                    labState.headIndex = pool[0].i;
+                    realignFamilyAroundHead();
                 }
             }
             if (data.address) {
@@ -669,7 +687,53 @@
         }
     };
 
-    window.__expressLabSetHead = function (idx) { labState.headIndex = idx; renderActiveServiceView(); };
+    function realignFamilyAroundHead() {
+        const head = labState.members[labState.headIndex];
+        if (!head) return;
+        const yrOf = (dob) => { const mm = String(dob || '').match(/\b(19\d{2}|20\d{2})\b/); return mm ? parseInt(mm[1], 10) : 1995; };
+        const headYr = yrOf(head.dob);
+        let maleSpouse = null;
+
+        labState.members.forEach((m, i) => {
+            if (i === labState.headIndex) {
+                m.isHead = true;
+                m.relationshipTam = 'குடும்பத் தலைவர்';
+                m.relationshipEng = 'Head';
+                return;
+            }
+            m.isHead = false;
+            const myr = yrOf(m.dob);
+            if (myr - headYr >= 15) {
+                m.relationshipTam = m.gender === 'Female' ? 'மகள்' : 'மகன்';
+                m.relationshipEng = m.gender === 'Female' ? 'Daughter' : 'Son';
+            } else if (headYr - myr >= 15) {
+                m.relationshipTam = m.gender === 'Female' ? 'தாய்' : 'தந்தை';
+                m.relationshipEng = m.gender === 'Female' ? 'Mother' : 'Father';
+            } else if (m.gender !== head.gender && Math.abs(myr - headYr) <= 14) {
+                m.relationshipTam = m.gender === 'Female' ? 'மனைவி' : 'கணவர்';
+                m.relationshipEng = m.gender === 'Female' ? 'Wife' : 'Husband';
+                if (m.gender === 'Male') maleSpouse = m;
+            }
+        });
+
+        // If newly chosen Head is Female and a Husband member is present, auto-link Husband relation & name!
+        if (head.gender === 'Female' && maleSpouse) {
+            const spFirst = String(maleSpouse.nameEng || '').trim().toLowerCase().split(/\s+/)[0] || '';
+            const curFEng = String(head.fatherOrHusbandNameEng || '').toLowerCase();
+            if ((spFirst && spFirst.length >= 3 && curFEng.includes(spFirst)) || (!head.fatherOrHusbandNameEng && !head.fatherOrHusbandNameTam)) {
+                head.headRelationship = 'Husband';
+                if (!head.fatherOrHusbandNameEng) head.fatherOrHusbandNameEng = maleSpouse.nameEng || '';
+                if (!head.fatherOrHusbandNameTam) head.fatherOrHusbandNameTam = maleSpouse.nameTam || '';
+            }
+        }
+    }
+
+    window.__expressLabSetHead = function (idx) {
+        labState._headManuallyChosen = true;
+        labState.headIndex = idx;
+        realignFamilyAroundHead();
+        renderActiveServiceView();
+    };
     window.__expressLabRemoveMember = function (idx) {
         labState.members.splice(idx, 1);
         if (labState.headIndex >= labState.members.length) labState.headIndex = 0;

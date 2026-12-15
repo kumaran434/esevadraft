@@ -141,7 +141,7 @@ Extract ONLY the fields actually visible on the uploaded image and classify the 
   * Apply the same Tamil Initial Rule to all extracted names.
 - Date of Birth (format: DD/MM/YYYY):
   * YEAR-ONLY DOB RULE: Older Aadhaar cards sometimes print ONLY a 4-digit Year of Birth (e.g. "Year of Birth: 1968" or "1968") without day or month. In that case, set "dob": "01/01/YYYY" (e.g. "01/01/1968") and "dobIsYearOnly": true. Otherwise extract exact DD/MM/YYYY and "dobIsYearOnly": false.
-- Gender ("Male" / "Female").
+- Gender ("Male" / "Female"): For ID cards, extract the printed Gender. For "PASSPORT_PHOTO" (person portrait photo), ALWAYS visually identify and return "gender": "Female" or "Male" (never null for a clear portrait) so the Family Head can be automatically matched to the uploaded Passport Photo.
 - BIRTH CERTIFICATE SPECIAL RULE: If documentType is "BIRTH_CERTIFICATE", extract the CHILD'S name as fullNameEng/fullNameTam, the child's DOB as dob, child's gender as gender, father's name as fatherNameEng/fatherNameTam, registration number as certificateNumber, and set aadhaarNumber strictly to null unless a 12-digit Aadhaar number specifically for that child is printed (NEVER put parent's phone/Aadhaar into child's aadhaarNumber).
 - 12-Digit Aadhaar Number (without spaces, ONLY if an Aadhaar number is printed on the document; do not confuse LPG ID with Aadhaar).
 - Smart Ration Card Number ("smartCardNumber", e.g., 12-digit number starting with 33... or old format like 05/G/..., ONLY if visible on a Ration/Smart Card).
