@@ -303,16 +303,11 @@
 
     function renderServicePickerView() {
         const body = document.getElementById('expressHomeScrollBody');
-        const heading = document.getElementById('expressHomeHeading');
-        const sub = document.getElementById('expressHomeSub');
-        const backBtn = document.getElementById('btnExpressHomeBackPicker');
-        const resetBtn = document.getElementById('btnExpressHomeReset');
+        const subHeaderBar = document.getElementById('expressHomeSubHeaderBar');
         const footerBar = document.getElementById('expressHomeFooterBar');
 
-        if (heading) heading.textContent = 'eSevaDraft அதிவேக விண்ணப்ப மையம்';
-        if (sub) sub.textContent = 'அரசு சேவையைத் தேர்ந்தெடுத்து ஆவணங்களை ஒரே கிளிக்கில் பதிவேற்றவும் • தனித்தனி 14 சேவைகள்';
-        if (backBtn) backBtn.style.display = 'none';
-        if (resetBtn) resetBtn.style.display = 'none';
+        // Single clean Top Header on Home — hide sub-header completely on Service Picker!
+        if (subHeaderBar) subHeaderBar.style.display = 'none';
         if (footerBar) footerBar.style.display = 'none';
         if (!body) return;
 
@@ -343,17 +338,15 @@
         if (!schema) return renderServicePickerView();
 
         const body = document.getElementById('expressHomeScrollBody');
+        const subHeaderBar = document.getElementById('expressHomeSubHeaderBar');
         const heading = document.getElementById('expressHomeHeading');
         const sub = document.getElementById('expressHomeSub');
-        const backBtn = document.getElementById('btnExpressHomeBackPicker');
-        const resetBtn = document.getElementById('btnExpressHomeReset');
         const footerBar = document.getElementById('expressHomeFooterBar');
 
         const resumeBadge = labState.existingDraftId ? ' • 🔄 சேமித்த வரைவிலிருந்து தொடர்கிறது' : '';
+        if (subHeaderBar) subHeaderBar.style.display = 'flex';
         if (heading) heading.textContent = `${schema.titleTam}`;
         if (sub) sub.textContent = `${schema.portal} • ${schema.shortDescTam}${resumeBadge}`;
-        if (backBtn) backBtn.style.display = 'inline-flex';
-        if (resetBtn) resetBtn.style.display = 'inline-flex';
         if (footerBar) footerBar.style.display = 'flex';
         if (!body) return;
 
