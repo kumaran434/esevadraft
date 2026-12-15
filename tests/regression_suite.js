@@ -9409,12 +9409,26 @@ async function runTests() {
                 // 3. UI Header button strictly hidden by default (`display: none`) and isolated in its own module
                 const html124 = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
                 const labJs124 = fs.readFileSync(path.join(__dirname, '../public/js/modules/express_checklist_lab.js'), 'utf8');
+                const { listExpressServiceSchemas, getExpressServiceSchema } = require('../src/services/express_service_schemas');
+                const { assembleExpressServiceState } = require('../src/routes/express_lab_routes');
+                const allSchemas124 = listExpressServiceSchemas();
+                const tnpdsSchemas124 = allSchemas124.filter(s => s.portal === 'TNPDS');
+                const tnegaSchemas124 = allSchemas124.filter(s => s.portal === 'TNEGA');
+                const addrSchema124 = getExpressServiceSchema('TNPDS_CHANGE_ADDRESS');
+                const incState124 = assembleExpressServiceState('TNEGA_INCOME', [
+                    { originalName: 'p.jpg', webUrl: '/uploads/p.jpg', extracted: { documentType: 'PASSPORT_PHOTO' } },
+                    { originalName: 'a.jpg', webUrl: '/uploads/a.jpg', extracted: { documentType: 'AADHAAR_FULL', fullNameEng: 'Kumaran K', aadhaarNumber: '575567662931' } },
+                    { originalName: 'sc.jpg', webUrl: '/uploads/sc.jpg', extracted: { documentType: 'SMART_CARD', smartCardNumber: '332145897210' } }
+                ]);
                 assert(
+                    allSchemas124.length === 14 && tnpdsSchemas124.length === 6 && tnegaSchemas124.length === 8 &&
+                    addrSchema124.showFamilyTable === false && addrSchema124.checklist.length === 1 &&
+                    incState124.checklist.headPhoto.done === true && incState124.checklist.applicantAadhaar.done === true &&
+                    incState124.checklist.smartCard.done === true && incState124.extraValues.smartCardNumber === '332145897210' &&
                     html124.includes('id="btnExpressLabNav"') &&
-                    html124.includes('src="js/modules/express_checklist_lab.js"') &&
-                    labJs124.includes('/api/express-lab/access') &&
-                    labJs124.includes('expressLabHeadRadio'),
-                    'TEST 124.isolatedFounderUi: Express Lab button defaults to display:none and lives strictly in isolated express_checklist_lab.js'
+                    labJs124.includes('selectExpressService') &&
+                    labJs124.includes('#0f172a') && labJs124.includes('#059669'),
+                    'TEST 124.all14IsolatedSchemasAndStudioTheme: All 14 services (6 TNPDS + 8 TNeGA) have strictly isolated checklists & Studio Slate/Emerald UI'
                 );
 
                 passedCount += 3;

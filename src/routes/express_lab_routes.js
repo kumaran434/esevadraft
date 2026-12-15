@@ -2,11 +2,12 @@
 // src/routes/express_lab_routes.js
 //
 // FOUNDER-ONLY ISOLATED SANDBOX: "⚡ Express Smart Checklist + Bulk Upload Lab"
+// Supports ALL 14 Government Services (6 TNPDS + 8 TNeGA) via isolated per-service schemas!
 // -----------------------------------------------------------------------------
 // - 100% isolated from existing Chat & Service Cartridges (zero interference!).
 // - Strictly locked to Founder PC (loopback) + FOUNDER_ADMIN_UIDS (returns 403
 //   for ALL other operators, franchise PCs, and public web users!).
-// - Easily removable at any time without touching a single line of core chat/portal code.
+// - Easily removable or promotable to Home Page cleanly at any time.
 // =========================================================================
 
 const express = require('express');
@@ -21,6 +22,7 @@ const { saveCitizenDraft } = require('../../firestore_db');
 const { getOrCreateSession, resolveOperatorUid, buildDraftId } = require('../services/storage_service');
 const { resolveTnDistrict } = require('../../tn_district_mapper');
 const { ensureBilingualPair, normalizeTamilInitialsFromEnglish } = require('../utils/bilingual_helper');
+const { getExpressServiceSchema, listExpressServiceSchemas } = require('../services/express_service_schemas');
 
 const EXPRESS_UPLOAD_DIR = path.join(__dirname, '..', '..', 'uploads');
 if (!fs.existsSync(EXPRESS_UPLOAD_DIR)) {
@@ -50,7 +52,9 @@ const RESIDENCE_PROOF_MAP = {
     WATER_TAX: { type: 'WATER_TAX', typeTam: 'குடிநீர் வரி ரசீது' },
     BANK_PASSBOOK: { type: 'BANK_PASSBOOK', typeTam: 'வங்கி கணக்கு புத்தகம்' },
     VOTER_ID: { type: 'VOTER_ID', typeTam: 'வாக்காளர் அடையாள அட்டை' },
-    PASSPORT: { type: 'PASSPORT', typeTam: 'கடவுச்சீட்டு (Passport)' }
+    PASSPORT: { type: 'PASSPORT', typeTam: 'கடவுச்சீட்டு (Passport)' },
+    AADHAAR_FULL: { type: 'AADHAAR_CARD', typeTam: 'ஆதார் அட்டை' },
+    AADHAAR_BACK: { type: 'AADHAAR_CARD', typeTam: 'ஆதார் அட்டை' }
 };
 
 function parseBirthYear(dobStr = '') {
@@ -59,20 +63,60 @@ function parseBirthYear(dobStr = '') {
 }
 
 /**
- * Pure deterministic classifier & family-member assembler over AI-extracted docs.
- * Exported so regression suite can unit-test it directly without calling live Gemini!
+ * Pure deterministic classifier & form assembler strictly scoped to a single isolated service schema.
  */
-function assembleExpressRationCardState(extractedDocs = []) {
-    const checklist = {
-        headPhoto: { done: false, fileName: '', filePath: '', webUrl: '' },
-        aadhaarMembers: { done: false, count: 0 },
-        residenceProof: { done: false, type: '', typeTam: '', fileName: '', filePath: '', webUrl: '' }
-    };
+function assembleExpressServiceState(serviceIdOrSub = 'TNPDS_NEW_CARD', extractedDocs = []) {
+    const schema = getExpressServiceSchema(serviceIdOrSub);
+
+    const slotStates = {};
+    for (const slot of schema.checklist) {
+        slotStates[slot.key] = {
+            done: false,
+            count: 0,
+            fileName: '',
+            filePath: '',
+            webUrl: '',
+            type: '',
+            typeTam: '',
+            files: []
+        };
+    }
 
     const rawMembers = [];
     const unrecognizedFiles = [];
     let bestAddress = null;
     let gasDetails = { hasGas: false };
+    const autoExtraValues = {};
+
+    const captureAddress = (ext) => {
+        if (!ext || (!ext.doorNo && !ext.streetEng && !ext.streetTam && !ext.pincode && !ext.district)) return;
+        const cand = {
+            doorNo: ext.doorNo || '',
+            streetEng: ext.streetEng || '',
+            streetTam: ext.streetTam || '',
+            areaEng: ext.areaEng || '',
+            areaTam: ext.areaTam || '',
+            village: ext.village || '',
+            villageTam: ext.villageTam || '',
+            taluk: ext.taluk || '',
+            talukTam: ext.talukTam || '',
+            district: ext.district || '',
+            districtTam: ext.districtTam || '',
+            pincode: String(ext.pincode || '').replace(/\D/g, '').slice(0, 6)
+        };
+        if (!bestAddress || (cand.pincode && !bestAddress.pincode) || (cand.streetEng && !bestAddress.streetEng)) {
+            bestAddress = cand;
+        }
+    };
+
+    const captureSmartMeta = (ext) => {
+        if (!ext) return;
+        if (ext.smartCardNumber && !autoExtraValues.smartCardNumber) autoExtraValues.smartCardNumber = String(ext.smartCardNumber).trim();
+        if (ext.community && !autoExtraValues.community) autoExtraValues.community = String(ext.community).trim();
+        if (ext.caste && !autoExtraValues.caste) autoExtraValues.caste = String(ext.caste).trim();
+        if (ext.annualIncome && !autoExtraValues.annualIncome) autoExtraValues.annualIncome = String(ext.annualIncome).replace(/[^\d]/g, '');
+        if (ext.occupation && !autoExtraValues.profession) autoExtraValues.profession = String(ext.occupation).trim();
+    };
 
     for (const item of extractedDocs) {
         if (!item || typeof item !== 'object') continue;
@@ -82,140 +126,99 @@ function assembleExpressRationCardState(extractedDocs = []) {
         const filePath = item.filePath || '';
         const fileName = item.originalName || path.basename(filePath || 'file');
 
-        if (dType === 'PASSPORT_PHOTO') {
-            if (!checklist.headPhoto.done) {
-                checklist.headPhoto = { done: true, fileName, filePath, webUrl };
-            }
-            continue;
+        captureSmartMeta(ext);
+        captureAddress(ext);
+
+        // Find matching slot ONLY within THIS service's isolated checklist!
+        let matchedSlot = schema.checklist.find(s => Array.isArray(s.acceptDocTypes) && s.acceptDocTypes.includes(dType) && (s.multiple || !slotStates[s.key].done));
+        if (!matchedSlot) {
+            matchedSlot = schema.checklist.find(s => Array.isArray(s.acceptDocTypes) && s.acceptDocTypes.includes(dType));
         }
 
-        if (dType === 'AADHAAR_FULL' || dType === 'AADHAAR_FRONT' || dType === 'AADHAAR_BACK' || dType === 'BIRTH_CERTIFICATE') {
+        const isPersonDoc = ['AADHAAR_FULL', 'AADHAAR_FRONT', 'AADHAAR_BACK', 'BIRTH_CERTIFICATE'].includes(dType);
+        if (isPersonDoc) {
             const cleanAadhaar = String(ext.aadhaarNumber || '').replace(/\D/g, '').slice(0, 12);
             const isBackOnly = dType === 'AADHAAR_BACK' && !ext.fullNameEng && !ext.fullNameTam;
-
-            if (ext.doorNo || ext.streetEng || ext.streetTam || ext.pincode || ext.district) {
-                const candidateAddr = {
-                    doorNo: ext.doorNo || '',
-                    streetEng: ext.streetEng || '',
-                    streetTam: ext.streetTam || '',
-                    areaEng: ext.areaEng || '',
-                    areaTam: ext.areaTam || '',
-                    village: ext.village || '',
-                    villageTam: ext.villageTam || '',
-                    taluk: ext.taluk || '',
-                    talukTam: ext.talukTam || '',
-                    district: ext.district || '',
-                    districtTam: ext.districtTam || '',
-                    pincode: String(ext.pincode || '').replace(/\D/g, '').slice(0, 6)
-                };
-                if (!bestAddress || (candidateAddr.pincode && !bestAddress.pincode) || (candidateAddr.streetEng && !bestAddress.streetEng)) {
-                    bestAddress = candidateAddr;
-                }
-            }
-
             if (isBackOnly) {
-                // Attach back-side address image to the most recent front-only member if present
                 const frontOnly = rawMembers.find(m => !m.aadhaarBackPath && m.docType === 'AADHAAR_CARD');
-                if (frontOnly) {
-                    frontOnly.aadhaarBackPath = webUrl || filePath;
+                if (frontOnly) frontOnly.aadhaarBackPath = webUrl || filePath;
+            } else {
+                const existingIdx = cleanAadhaar.length === 12 ? rawMembers.findIndex(m => m.aadhaarNumber === cleanAadhaar) : -1;
+                const nameEng = String(ext.fullNameEng || '').trim();
+                const rawNameTam = String(ext.fullNameTam || '').trim();
+                const fixedNameTam = (nameEng && rawNameTam)
+                    ? normalizeTamilInitialsFromEnglish(nameEng, rawNameTam)
+                    : (rawNameTam || ensureBilingualPair(nameEng, '').tam);
+                const fEng = String(ext.fatherOrHusbandNameEng || ext.fatherNameEng || '').trim();
+                const fTam = String(ext.fatherOrHusbandNameTam || ext.fatherNameTam || '').trim() || (fEng ? ensureBilingualPair(fEng, '').tam : '');
+                const gender = /female|பெண்/i.test(String(ext.gender || '')) ? 'Female' : 'Male';
+                const docType = dType === 'BIRTH_CERTIFICATE' ? 'BIRTH_CERTIFICATE' : 'AADHAAR_CARD';
+
+                const memObj = {
+                    docType,
+                    hasAadhaar: docType !== 'BIRTH_CERTIFICATE',
+                    nameEng: nameEng || ensureBilingualPair('', fixedNameTam).eng,
+                    nameTam: fixedNameTam,
+                    fatherOrHusbandNameEng: fEng,
+                    fatherOrHusbandNameTam: fTam,
+                    dob: String(ext.dob || '').trim(),
+                    gender,
+                    genderTam: gender === 'Female' ? 'பெண்' : 'ஆண்',
+                    aadhaarNumber: cleanAadhaar,
+                    fileName,
+                    docPath: webUrl || filePath,
+                    aadhaarBackPath: ''
+                };
+                if (existingIdx >= 0) {
+                    rawMembers[existingIdx] = {
+                        ...rawMembers[existingIdx],
+                        ...Object.fromEntries(Object.entries(memObj).filter(([, v]) => Boolean(v)))
+                    };
+                } else {
+                    rawMembers.push(memObj);
                 }
-                continue;
             }
-
-            const existingIdx = cleanAadhaar.length === 12
-                ? rawMembers.findIndex(m => m.aadhaarNumber === cleanAadhaar)
-                : -1;
-
-            const nameEng = String(ext.fullNameEng || '').trim();
-            const rawNameTam = String(ext.fullNameTam || '').trim();
-            const fixedNameTam = (nameEng && rawNameTam)
-                ? normalizeTamilInitialsFromEnglish(nameEng, rawNameTam)
-                : (rawNameTam || ensureBilingualPair(nameEng, '').tam);
-            const fEng = String(ext.fatherOrHusbandNameEng || ext.fatherNameEng || '').trim();
-            const fTam = String(ext.fatherOrHusbandNameTam || ext.fatherNameTam || '').trim() || (fEng ? ensureBilingualPair(fEng, '').tam : '');
-            const gender = /female|பெண்/i.test(String(ext.gender || '')) ? 'Female' : 'Male';
-            const docType = dType === 'BIRTH_CERTIFICATE' ? 'BIRTH_CERTIFICATE' : 'AADHAAR_CARD';
-
-            const memObj = {
-                docType,
-                hasAadhaar: docType !== 'BIRTH_CERTIFICATE',
-                nameEng: nameEng || ensureBilingualPair('', fixedNameTam).eng,
-                nameTam: fixedNameTam,
-                fatherOrHusbandNameEng: fEng,
-                fatherOrHusbandNameTam: fTam,
-                relationPrefix: String(ext.relationPrefix || ext.careOfType || '').toUpperCase(),
-                dob: String(ext.dob || '').trim(),
-                gender,
-                genderTam: gender === 'Female' ? 'பெண்' : 'ஆண்',
-                aadhaarNumber: cleanAadhaar,
-                fileName,
-                docPath: webUrl || filePath,
-                aadhaarBackPath: ''
-            };
-
-            if (existingIdx >= 0) {
-                rawMembers[existingIdx] = {
-                    ...rawMembers[existingIdx],
-                    ...Object.fromEntries(Object.entries(memObj).filter(([, v]) => Boolean(v)))
-                };
-            } else {
-                rawMembers.push(memObj);
-            }
-            continue;
         }
 
-        if (RESIDENCE_PROOF_MAP[dType]) {
-            const info = RESIDENCE_PROOF_MAP[dType];
-            checklist.residenceProof = {
-                done: true,
-                type: info.type,
-                typeTam: info.typeTam,
-                fileName,
-                filePath,
-                webUrl
-            };
-            if (info.type === 'GAS_BOOK') {
-                const g = ext.gasDetails || {};
-                gasDetails = {
-                    hasGas: true,
-                    oilCompany: g.oilCompany || ext.oilCompany || 'IOC',
-                    oilCompanyDisplay: g.oilCompanyDisplay || ext.oilCompanyDisplay || 'Indane Gas (IOCL)',
-                    consumerNumber: g.consumerNumber || ext.gasConsumerNumber || ext.consumerNumber || '',
-                    consumerName: g.consumerName || g.consumerNameEng || ext.gasConsumerName || ext.fullNameEng || '',
-                    agencyName: g.agencyName || ext.gasAgencyName || ext.agencyName || '',
-                    cylinders: g.cylinders || ext.cylinders || '1',
-                    gasBookPath: webUrl || filePath
-                };
-            } else {
-                gasDetails = { hasGas: false };
-            }
-            if (!bestAddress && (ext.doorNo || ext.streetEng || ext.pincode || ext.district)) {
-                bestAddress = {
-                    doorNo: ext.doorNo || '',
-                    streetEng: ext.streetEng || '',
-                    streetTam: ext.streetTam || '',
-                    areaEng: ext.areaEng || '',
-                    areaTam: ext.areaTam || '',
-                    village: ext.village || '',
-                    villageTam: ext.villageTam || '',
-                    taluk: ext.taluk || '',
-                    talukTam: ext.talukTam || '',
-                    district: ext.district || '',
-                    districtTam: ext.districtTam || '',
-                    pincode: String(ext.pincode || '').replace(/\D/g, '').slice(0, 6)
-                };
-            }
-            continue;
-        }
+        if (matchedSlot) {
+            const st = slotStates[matchedSlot.key];
+            st.done = true;
+            st.count += 1;
+            st.fileName = fileName;
+            st.filePath = filePath;
+            st.webUrl = webUrl;
+            st.files.push({ fileName, filePath, webUrl, docType: dType });
 
-        unrecognizedFiles.push({
-            fileName,
-            documentType: dType,
-            feedbackTamil: ext.feedbackTamil || 'இந்த ஆவண வகையைத் தெளிவாக அடையாளம் காண முடியவில்லை'
-        });
+            if (matchedSlot.key === 'residenceProof' && RESIDENCE_PROOF_MAP[dType]) {
+                const info = RESIDENCE_PROOF_MAP[dType];
+                st.type = info.type;
+                st.typeTam = info.typeTam;
+                if (info.type === 'GAS_BOOK') {
+                    const g = ext.gasDetails || {};
+                    gasDetails = {
+                        hasGas: true,
+                        oilCompany: g.oilCompany || ext.oilCompany || 'IOC',
+                        oilCompanyDisplay: g.oilCompanyDisplay || ext.oilCompanyDisplay || 'Indane Gas (IOCL)',
+                        consumerNumber: g.consumerNumber || ext.gasConsumerNumber || ext.consumerNumber || '',
+                        consumerName: g.consumerName || g.consumerNameEng || ext.gasConsumerName || ext.fullNameEng || '',
+                        agencyName: g.agencyName || ext.gasAgencyName || ext.agencyName || '',
+                        cylinders: g.cylinders || ext.cylinders || '1',
+                        gasBookPath: webUrl || filePath
+                    };
+                } else {
+                    gasDetails = { hasGas: false };
+                }
+            }
+        } else {
+            unrecognizedFiles.push({
+                fileName,
+                documentType: dType,
+                feedbackTamil: ext.feedbackTamil || `இந்த ஆவணம் (${dType}) "${schema.titleTam}" சேவையின் பட்டியலில் பொருந்தவில்லை`
+            });
+        }
     }
 
-    // Suggest Family Head (prefer oldest adult; operator can switch Head in 1 click!)
+    // Suggest Family Head (prefer oldest adult; operator switches in 1 click!)
     let suggestedHeadIdx = 0;
     if (rawMembers.length > 1) {
         let bestYear = 9999;
@@ -257,7 +260,10 @@ function assembleExpressRationCardState(extractedDocs = []) {
         return { ...m, isHead: false, relationshipTam: relTam, relationshipEng: relEng };
     });
 
-    checklist.aadhaarMembers = { done: members.length > 0, count: members.length };
+    if (slotStates.aadhaarMembers) {
+        slotStates.aadhaarMembers.done = members.length > 0;
+        slotStates.aadhaarMembers.count = members.length;
+    }
 
     let address = bestAddress || {
         doorNo: '', streetEng: '', streetTam: '', areaEng: '', areaTam: '',
@@ -279,16 +285,25 @@ function assembleExpressRationCardState(extractedDocs = []) {
     }
 
     return {
-        checklist,
+        serviceId: schema.id,
+        subService: schema.subService,
+        checklist: slotStates,
         suggestedHeadIdx,
         members,
+        applicant: members[0] || null,
         address,
         gasDetails,
+        extraValues: autoExtraValues,
         unrecognizedFiles
     };
 }
 
-// 1. GET /api/express-lab/access — Strictly Founder-only! Returns 403 for all non-Founders.
+// Backwards-compatible alias for TEST 124
+function assembleExpressRationCardState(extractedDocs = []) {
+    return assembleExpressServiceState('TNPDS_NEW_CARD', extractedDocs);
+}
+
+// 1. GET /api/express-lab/access — Strictly Founder-only! Returns all 14 isolated service schemas.
 router.get('/api/express-lab/access', (req, res) => {
     if (!isAdminRadarAuthorized(req)) {
         return res.status(403).json({ success: false, enabled: false, error: 'Founder Lab access only' });
@@ -296,13 +311,11 @@ router.get('/api/express-lab/access', (req, res) => {
     return res.json({
         success: true,
         enabled: true,
-        supportedServices: [
-            { id: 'TNPDS_NEW_CARD', subService: 'NEW_CARD', titleTam: 'புதிய ரேஷன் கார்டு (Express Checklist Lab)' }
-        ]
+        supportedServices: listExpressServiceSchemas()
     });
 });
 
-// 2. POST /api/express-lab/analyze-bulk — Analyze multiple uploaded docs in parallel & auto-fill checklist
+// 2. POST /api/express-lab/analyze-bulk — Analyze multiple uploaded docs strictly against selected service schema
 router.post('/api/express-lab/analyze-bulk', (req, res, next) => {
     if (!isAdminRadarAuthorized(req)) {
         return res.status(403).json({ success: false, enabled: false, error: 'Founder Lab access only' });
@@ -314,6 +327,7 @@ router.post('/api/express-lab/analyze-bulk', (req, res, next) => {
         if (files.length === 0) {
             return res.status(400).json({ success: false, error: 'குறைந்தது ஒரு ஆவணத்தையாவது தேர்ந்தெடுக்கவும்.' });
         }
+        const serviceId = String(req.body?.serviceId || 'TNPDS_NEW_CARD').trim();
 
         const analyzed = await Promise.all(files.map(async (f) => {
             const webUrl = `/uploads/${path.basename(f.path)}`;
@@ -335,7 +349,7 @@ router.post('/api/express-lab/analyze-bulk', (req, res, next) => {
             }
         }));
 
-        const assembled = assembleExpressRationCardState(analyzed);
+        const assembled = assembleExpressServiceState(serviceId, analyzed);
         return res.json({
             success: true,
             analyzedCount: analyzed.length,
@@ -346,71 +360,112 @@ router.post('/api/express-lab/analyze-bulk', (req, res, next) => {
     }
 });
 
-// 3. POST /api/express-lab/create-draft — Convert confirmed Express Checklist into a standard TNPDS New Card draft
+// 3. POST /api/express-lab/create-draft — Convert confirmed Express Checklist into a standard isolated draft for ANY of the 14 services
 router.post('/api/express-lab/create-draft', async (req, res) => {
     if (!isAdminRadarAuthorized(req)) {
         return res.status(403).json({ success: false, enabled: false, error: 'Founder Lab access only' });
     }
     try {
         const body = req.body || {};
+        const schema = getExpressServiceSchema(body.serviceId || body.subService || 'TNPDS_NEW_CARD');
         const mobile = String(body.mobileNumber || '').replace(/\D/g, '').slice(-10);
         if (mobile.length !== 10 || !['6', '7', '8', '9'].includes(mobile[0])) {
             return res.status(400).json({ success: false, error: 'சரியான 10-இலக்க மொபைல் எண்ணை உள்ளிடவும்.' });
         }
+
         const rawMembers = Array.isArray(body.members) ? body.members : [];
-        if (rawMembers.length === 0) {
-            return res.status(400).json({ success: false, error: 'குறைந்தது ஒரு குடும்ப உறுப்பினர் விவரமாவது இருக்க வேண்டும்.' });
+        const extra = (body.extraValues && typeof body.extraValues === 'object') ? body.extraValues : {};
+        const cl = (body.checklist && typeof body.checklist === 'object') ? body.checklist : {};
+        const addr = body.address || {};
+
+        const headIdx = rawMembers.length > 0 ? Math.max(0, Math.min(rawMembers.length - 1, Number(body.headIndex) || 0)) : 0;
+        const head = rawMembers[headIdx] || {};
+        const orderedMembers = rawMembers.length > 0
+            ? [
+                { ...head, name: head.nameEng || head.nameTam || '', relationship: 'Head', relationshipEng: 'Head', relationshipTam: 'குடும்பத் தலைவர்' },
+                ...rawMembers.filter((_, i) => i !== headIdx).map(m => ({ ...m, name: m.nameEng || m.nameTam || '', relationship: m.relationshipTam || m.relationshipEng || 'மற்றவை' }))
+            ]
+            : [];
+
+        const headPhotoUrl = body.headPhotoUrl || cl.headPhoto?.webUrl || '';
+        const resSlot = body.residenceProof || (cl.residenceProof?.done ? cl.residenceProof : null);
+        const gasDetails = body.gasDetails && body.gasDetails.hasGas === true ? body.gasDetails : { hasGas: false };
+
+        const docsObj = {};
+        if (headPhotoUrl) { docsObj.profilePhoto = headPhotoUrl; docsObj.headPhoto = headPhotoUrl; }
+        if (head.docPath) docsObj.headAadhaar = head.docPath;
+        if (cl.applicantAadhaar?.webUrl) docsObj.headAadhaar = cl.applicantAadhaar.webUrl;
+        if (cl.smartCard?.webUrl) docsObj.smartCard = cl.smartCard.webUrl;
+        if (cl.communityProof?.webUrl) docsObj.communityProof = cl.communityProof.webUrl;
+        if (cl.incomeProof?.webUrl) docsObj.incomeProof = cl.incomeProof.webUrl;
+        if (cl.deathCertificate?.webUrl) docsObj.deathCertificate = cl.deathCertificate.webUrl;
+        if (cl.removeProof?.webUrl) docsObj.removeProof = cl.removeProof.webUrl;
+        if (cl.changeHeadProof?.webUrl) docsObj.changeHeadProof = cl.changeHeadProof.webUrl;
+        if (cl.memberProof?.webUrl) docsObj.memberProof = cl.memberProof.webUrl;
+        if (resSlot && (resSlot.webUrl || resSlot.docPath)) docsObj.residenceProof = resSlot.webUrl || resSlot.docPath;
+
+        // Strictly populate subServiceData ONLY for non-NEW_CARD services
+        const subServiceData = {};
+        if (schema.subService === 'ADD_MEMBER') {
+            subServiceData.memberName = head.nameEng || head.nameTam || '';
+            subServiceData.memberNameTam = head.nameTam || '';
+            subServiceData.memberRelation = extra.memberRelationTam || '';
+            subServiceData.memberDob = head.dob || '';
+            subServiceData.memberGender = head.gender || 'Male';
+            subServiceData.memberAadhaar = head.aadhaarNumber || '';
+            if (cl.memberProof?.webUrl) subServiceData.memberProofPath = cl.memberProof.webUrl;
+        } else if (schema.subService === 'REMOVE_MEMBER') {
+            subServiceData.memberNameTam = extra.memberNameTam || '';
+            subServiceData.removeReason = extra.removeReason || '';
+            if (cl.removeProof?.webUrl) subServiceData.removeProofPath = cl.removeProof.webUrl;
+        } else if (schema.subService === 'CHANGE_HEAD') {
+            subServiceData.newHeadNameTam = extra.newHeadNameTam || '';
+            subServiceData.changeHeadReason = extra.changeHeadReason || '';
+            if (headPhotoUrl) subServiceData.newHeadPhotoPath = headPhotoUrl;
+            if (cl.changeHeadProof?.webUrl) subServiceData.changeHeadProofPath = cl.changeHeadProof.webUrl;
+        } else if (schema.subService === 'UPDATE_MOBILE') {
+            subServiceData.newMobileNumber = String(extra.newMobileNumber || '').replace(/\D/g, '').slice(-10);
         }
 
-        const headIdx = Math.max(0, Math.min(rawMembers.length - 1, Number(body.headIndex) || 0));
-        const head = rawMembers[headIdx];
-        const orderedMembers = [
-            {
-                ...head,
-                name: head.nameEng || head.nameTam || '',
-                relationship: 'Head',
-                relationshipEng: 'Head',
-                relationshipTam: 'குடும்பத் தலைவர்'
-            },
-            ...rawMembers.filter((_, i) => i !== headIdx).map(m => ({
-                ...m,
-                name: m.nameEng || m.nameTam || '',
-                relationship: m.relationshipTam || m.relationshipEng || 'மற்றவை'
-            }))
-        ];
-
-        const addr = body.address || {};
-        const resProof = body.residenceProof || null;
-        const gasDetails = body.gasDetails && body.gasDetails.hasGas === true
-            ? body.gasDetails
-            : { hasGas: false };
-
         const opUid = resolveOperatorUid(req);
-        const draftId = buildDraftId(mobile, 'NEW_CARD');
+        const draftId = buildDraftId(mobile, schema.subService);
         const sess = getOrCreateSession(mobile, opUid, draftId);
 
-        sess.service = 'ரேஷன் கார்டு';
-        sess.subService = 'NEW_CARD';
-        sess.intakeState = 'READY_TO_APPLY';
+        sess.service = schema.serviceTam;
+        sess.subService = schema.subService;
+        sess.intakeState = schema.portal === 'TNEGA' ? `READY_TO_APPLY_${schema.subService}` : 'READY_TO_APPLY';
+
         sess.citizenProfile = {
             ...(sess.citizenProfile || {}),
             mobileNumber: mobile,
             draftId,
-            subService: 'NEW_CARD',
-            pluginId: 'TNPDS_NEW_CARD',
-            fullNameEng: head.nameEng || '',
-            fullNameTam: head.nameTam || '',
+            service: schema.serviceTam,
+            subService: schema.subService,
+            targetService: schema.portal === 'TNEGA' ? schema.subService : '',
+            pluginId: schema.id,
+            fullNameEng: head.nameEng || extra.memberNameTam || extra.newHeadNameTam || '',
+            fullNameTam: head.nameTam || extra.memberNameTam || extra.newHeadNameTam || '',
             fatherNameEng: head.fatherOrHusbandNameEng || '',
             fatherNameTam: head.fatherOrHusbandNameTam || '',
-            relationship: head.headRelationship || 'Father',
-            headRelationship: head.headRelationship || 'Father',
+            motherNameTam: extra.motherNameTam || '',
             headDob: head.dob || '',
             dob: head.dob || '',
             headGender: head.gender || 'Male',
             headGenderTam: head.gender === 'Female' ? 'பெண்' : 'ஆண்',
             headAadhaar: String(head.aadhaarNumber || '').replace(/\D/g, '').slice(0, 12),
-            headPhotoPath: body.headPhotoUrl || '',
-            profilePhoto: body.headPhotoUrl || '',
+            headPhotoPath: headPhotoUrl,
+            profilePhoto: headPhotoUrl,
+            smartCardNumber: extra.smartCardNumber || '',
+            rationCardNo: extra.smartCardNumber || '',
+            canNumber: String(extra.canNumber || '').replace(/\D/g, ''),
+            annualIncome: extra.annualIncome || '',
+            profession: extra.profession || '',
+            community: extra.community || '',
+            caste: extra.caste || '',
+            religion: extra.religion || '',
+            residenceYears: extra.residenceYears || '',
+            currentCourse: extra.currentCourse || '',
+            marriageDate: extra.marriageDate || '',
             doorNo: addr.doorNo || '',
             streetEng: addr.streetEng || '',
             streetTam: addr.streetTam || '',
@@ -423,19 +478,15 @@ router.post('/api/express-lab/create-draft', async (req, res) => {
             district: addr.district || '',
             districtTam: addr.districtTam || '',
             pincode: String(addr.pincode || '').replace(/\D/g, '').slice(0, 6),
-            members: orderedMembers,
-            familyMemberCount: orderedMembers.length,
-            residenceProof: resProof && resProof.type ? {
-                type: resProof.type,
-                typeTam: resProof.typeTam || '',
-                docPath: resProof.webUrl || resProof.docPath || ''
+            ...(orderedMembers.length > 0 ? { members: orderedMembers, familyMemberCount: orderedMembers.length } : {}),
+            ...(Object.keys(subServiceData).length > 0 ? { subServiceData } : {}),
+            residenceProof: resSlot && resSlot.type ? {
+                type: resSlot.type,
+                typeTam: resSlot.typeTam || '',
+                docPath: resSlot.webUrl || resSlot.docPath || ''
             } : null,
-            gasDetails,
-            documents: {
-                ...(body.headPhotoUrl ? { profilePhoto: body.headPhotoUrl, headPhoto: body.headPhotoUrl } : {}),
-                ...(head.docPath ? { headAadhaar: head.docPath } : {}),
-                ...(resProof && (resProof.webUrl || resProof.docPath) ? { residenceProof: resProof.webUrl || resProof.docPath } : {})
-            },
+            gasDetails: schema.subService === 'NEW_CARD' ? gasDetails : { hasGas: false },
+            documents: docsObj,
             _editedInModalAt: new Date().toISOString(),
             _createdViaExpressLab: true
         };
@@ -444,16 +495,20 @@ router.post('/api/express-lab/create-draft', async (req, res) => {
             mobileNumber: mobile,
             draftId,
             operatorUid: opUid,
-            service: 'ரேஷன் கார்டு',
-            subService: 'NEW_CARD',
-            pluginId: 'TNPDS_NEW_CARD',
-            intakeState: 'READY_TO_APPLY',
+            service: schema.serviceTam,
+            subService: schema.subService,
+            targetService: schema.portal === 'TNEGA' ? schema.subService : '',
+            pluginId: schema.id,
+            intakeState: sess.intakeState,
             citizenProfile: sess.citizenProfile,
-            documents: sess.citizenProfile.documents
+            documents: docsObj,
+            ...(Object.keys(subServiceData).length > 0 ? { subServiceData } : {})
         });
 
         return res.json({
             success: true,
+            serviceId: schema.id,
+            subService: schema.subService,
             mobileNumber: mobile,
             draftId,
             citizenProfile: sess.citizenProfile
@@ -464,4 +519,5 @@ router.post('/api/express-lab/create-draft', async (req, res) => {
 });
 
 module.exports = router;
+module.exports.assembleExpressServiceState = assembleExpressServiceState;
 module.exports.assembleExpressRationCardState = assembleExpressRationCardState;
