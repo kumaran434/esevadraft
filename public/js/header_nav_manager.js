@@ -27,6 +27,8 @@
         const btnBackDesk = document.getElementById('btnBackToOperator');
         const btnHome = document.getElementById('btnHeaderHome');
         const btnTools = document.getElementById('btnHeaderTools');
+        const btnShare = document.getElementById('btnHeaderShareApp');
+        const btnFeedback = document.getElementById('btnHeaderFeedback');
         const btnFieldLab = document.getElementById('btnHeaderFieldLab');
         const btnReset = document.getElementById('btnHeaderReset');
         const btnCounterQr = document.getElementById('btnInstantCounterQr');
@@ -39,6 +41,8 @@
             if (btnBackDesk) btnBackDesk.style.display = 'none';
             if (btnHome) btnHome.style.display = 'none';
             if (btnTools) btnTools.style.display = 'none';
+            if (btnShare) btnShare.style.display = 'none';
+            if (btnFeedback) btnFeedback.style.display = 'none';
             if (btnFieldLab) btnFieldLab.style.display = 'none';
             if (btnReset) btnReset.style.display = 'none';
             if (btnCounterQr) btnCounterQr.style.display = 'none';
@@ -54,6 +58,8 @@
         if (btnLogout) btnLogout.style.display = 'inline-flex';
         if (btnHome) btnHome.style.display = 'inline-flex';
         if (btnTools) btnTools.style.display = 'inline-flex';
+        if (btnShare) btnShare.style.display = isOp ? 'inline-flex' : 'none';
+        if (btnFeedback) btnFeedback.style.display = isOp ? 'inline-flex' : 'none';
         if (btnFieldLab) btnFieldLab.style.display = 'inline-flex';
         if (devMockBadge) devMockBadge.style.display = 'none';
 

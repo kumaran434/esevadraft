@@ -111,6 +111,8 @@
                 if (pBar) pBar.classList.remove('active');
                 const headerStopBtn = document.getElementById('btnStopAutomationHeader');
                 if (headerStopBtn) headerStopBtn.style.display = 'none';
+                const expBarStop1 = document.getElementById('expressHomeLiveAutoBar');
+                if (expBarStop1) expBarStop1.style.display = 'none';
                 if (isOp && !activeCustMob) {
                     document.querySelectorAll('#liveAutomationStepperCard, .live-automation-stepper').forEach(el => el.remove());
                 }
@@ -203,9 +205,24 @@
             if (pct) pct.innerText = `${percentage}%`;
             if (fill) fill.style.width = `${Math.max(4, percentage)}%`;
 
+            // Mirror live progress cleanly onto Express Home live banner
+            const expBar = document.getElementById('expressHomeLiveAutoBar');
+            const expTxt = document.getElementById('expressHomeAutoStepText');
+            const expPct = document.getElementById('expressHomeAutoPct');
+            const expFill = document.getElementById('expressHomeAutoFill');
+            if (expBar) {
+                expBar.style.display = 'flex';
+                if (expTxt) expTxt.textContent = stepText ? `படி ${stepNum}/${total}: ${stepText}` : (stepNum === 0 ? 'ஆட்டோமேஷன் தொடங்குகிறது...' : `படி ${stepNum}/${total}`);
+                if (expPct) expPct.textContent = `${percentage}%`;
+                if (expFill) expFill.style.width = `${Math.max(4, percentage)}%`;
+            }
+
             if (stepNum >= total && total > 0) {
                 if (headerStopBtn) headerStopBtn.style.display = 'none';
-                setTimeout(() => { pBar.classList.remove('active'); }, 8000);
+                setTimeout(() => {
+                    pBar.classList.remove('active');
+                    if (expBar) expBar.style.display = 'none';
+                }, 8000);
             }
         }
 
@@ -253,8 +270,12 @@
                     pBar.classList.remove('active');
                     pBar.dataset.lastLocalUpdate = String(Date.now() + 60000);
                 }
+                const expBarStop2 = document.getElementById('expressHomeLiveAutoBar');
+                if (expBarStop2) expBarStop2.style.display = 'none';
                 const headerStopBtn = document.getElementById('btnStopAutomationHeader');
                 if (headerStopBtn) headerStopBtn.style.display = 'none';
+                const expBarStop1 = document.getElementById('expressHomeLiveAutoBar');
+                if (expBarStop1) expBarStop1.style.display = 'none';
                 const stepper = document.getElementById('liveAutomationStepperCard');
                 if (stepper) stepper.remove();
                 const activeMob = localStorage.getItem('eseva_active_customer_mobile') || localStorage.getItem('eseva_user_mobile') || '';
@@ -697,8 +718,12 @@
                     pBar.classList.remove('active');
                     pBar.dataset.lastLocalUpdate = String(Date.now() + 60000);
                 }
+                const expBarStop2 = document.getElementById('expressHomeLiveAutoBar');
+                if (expBarStop2) expBarStop2.style.display = 'none';
                 const headerStopBtn = document.getElementById('btnStopAutomationHeader');
                 if (headerStopBtn) headerStopBtn.style.display = 'none';
+                const expBarStop1 = document.getElementById('expressHomeLiveAutoBar');
+                if (expBarStop1) expBarStop1.style.display = 'none';
 
                 let stepperCard = document.getElementById('liveAutomationStepperCard');
                 if (!stepperCard) {
@@ -729,8 +754,12 @@
                     pBar.classList.remove('active');
                     pBar.dataset.lastLocalUpdate = String(Date.now() + 60000);
                 }
+                const expBarStop2 = document.getElementById('expressHomeLiveAutoBar');
+                if (expBarStop2) expBarStop2.style.display = 'none';
                 const headerStopBtn = document.getElementById('btnStopAutomationHeader');
                 if (headerStopBtn) headerStopBtn.style.display = 'none';
+                const expBarStop1 = document.getElementById('expressHomeLiveAutoBar');
+                if (expBarStop1) expBarStop1.style.display = 'none';
                 const stepper = document.getElementById('liveAutomationStepperCard');
                 if (window.isScreenResetting || res?.silent || (res?.stopped && !res?.wasRunning)) {
                     if (stepper && !(res?.silent && stepper.dataset.hasError === 'true')) {

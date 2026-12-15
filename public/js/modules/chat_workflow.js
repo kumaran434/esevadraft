@@ -135,6 +135,11 @@
                 // Hide all banners, progress bars, stop buttons, and remove any lingering live stepper cards immediately
                 const rBanner = document.getElementById('resumeBanner');
                 if (rBanner) { rBanner.classList.remove('show'); rBanner.style.display = 'none'; }
+                const expBar = document.getElementById('expressHomeLiveAutoBar');
+                if (expBar) expBar.style.display = 'none';
+                if (typeof window.backToExpressServicePicker === 'function') {
+                    window.backToExpressServicePicker();
+                }
                 const aBanner = document.getElementById('appNumberBanner');
                 if (aBanner) { aBanner.classList.remove('show'); aBanner.style.display = 'none'; }
                 const pBar = document.getElementById('automationProgressBar');

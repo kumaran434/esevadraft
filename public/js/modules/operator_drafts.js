@@ -729,6 +729,10 @@
                     } else {
                         await fetchHistory(true);
                     }
+                    // Hydrate the resumed draft directly into Express Smart Home so Continue works seamlessly!
+                    if (typeof window.loadDraftIntoExpressHome === 'function' && !autoSubmit) {
+                        await window.loadDraftIntoExpressHome(data.citizenProfile || {}, targetDraftId);
+                    }
                     if (autoSubmit) {
                         setTimeout(() => openPreSubmitModal(), 400);
                     }

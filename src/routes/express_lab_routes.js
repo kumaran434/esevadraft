@@ -421,25 +421,15 @@ function assembleExpressRationCardState(extractedDocs = []) {
     return assembleExpressServiceState('TNPDS_NEW_CARD', extractedDocs);
 }
 
-// 1. GET /api/express-lab/access — Strictly Founder-only! Returns all 14 isolated service schemas.
-router.get('/api/express-lab/access', (req, res) => {
-    if (!isAdminRadarAuthorized(req)) {
-        return res.status(403).json({ success: false, enabled: false, error: 'Founder Lab access only' });
-    }
-    return res.json({
-        success: true,
-        enabled: true,
-        supportedServices: listExpressServiceSchemas()
-    });
-});
+// Helper: Verify operator session for production /api/express/* routes
+function isOperatorAuthenticated(req) {
+    const uid = String(req.headers['x-operator-uid'] || req.query?.uid || req.body?.operatorUid || '').trim();
+    if (uid && uid.length >= 4) return true;
+    return isAdminRadarAuthorized(req);
+}
 
-// 2. POST /api/express-lab/analyze-bulk — Analyze multiple uploaded docs strictly against selected service schema
-router.post('/api/express-lab/analyze-bulk', (req, res, next) => {
-    if (!isAdminRadarAuthorized(req)) {
-        return res.status(403).json({ success: false, enabled: false, error: 'Founder Lab access only' });
-    }
-    expressUpload.array('files', 12)(req, res, next);
-}, async (req, res) => {
+// Shared handlers for BOTH Founder-only /api/express-lab/* AND production /api/express/*
+async function handleExpressAnalyzeBulk(req, res) {
     try {
         const files = Array.isArray(req.files) ? req.files : [];
         if (files.length === 0) {
@@ -476,19 +466,19 @@ router.post('/api/express-lab/analyze-bulk', (req, res, next) => {
     } catch (e) {
         return res.status(500).json({ success: false, error: e.message });
     }
-});
+}
 
-// 3. POST /api/express-lab/create-draft — Convert confirmed Express Checklist into a standard isolated draft for ANY of the 14 services
-router.post('/api/express-lab/create-draft', async (req, res) => {
-    if (!isAdminRadarAuthorized(req)) {
-        return res.status(403).json({ success: false, enabled: false, error: 'Founder Lab access only' });
-    }
+async function handleExpressCreateDraft(req, res) {
     try {
         const body = req.body || {};
         const schema = getExpressServiceSchema(body.serviceId || body.subService || 'TNPDS_NEW_CARD');
-        const mobile = String(body.mobileNumber || '').replace(/\D/g, '').slice(-10);
-        if (mobile.length !== 10 || !['6', '7', '8', '9'].includes(mobile[0])) {
+        const allowPartial = body.allowPartial === true;
+        let mobile = String(body.mobileNumber || '').replace(/\D/g, '').slice(-10);
+        if (!allowPartial && (mobile.length !== 10 || !['6', '7', '8', '9'].includes(mobile[0]))) {
             return res.status(400).json({ success: false, error: 'சரியான 10-இலக்க மொபைல் எண்ணை உள்ளிடவும்.' });
+        }
+        if (allowPartial && (mobile.length !== 10 || !['6', '7', '8', '9'].includes(mobile[0]))) {
+            mobile = `walkin_${Date.now()}`;
         }
 
         const rawMembers = Array.isArray(body.members) ? body.members : [];
@@ -560,7 +550,6 @@ router.post('/api/express-lab/create-draft', async (req, res) => {
         if (cl.memberProof?.webUrl) docsObj.memberProof = cl.memberProof.webUrl;
         if (resSlot && (resSlot.webUrl || resSlot.docPath)) docsObj.residenceProof = resSlot.webUrl || resSlot.docPath;
 
-        // Strictly populate subServiceData ONLY for non-NEW_CARD services
         const subServiceData = {};
         if (schema.subService === 'ADD_MEMBER') {
             subServiceData.memberName = head.nameEng || head.nameTam || '';
@@ -584,12 +573,17 @@ router.post('/api/express-lab/create-draft', async (req, res) => {
         }
 
         const opUid = resolveOperatorUid(req);
-        const draftId = buildDraftId(mobile, schema.subService);
+        const existingDraftId = String(body.existingDraftId || '').trim();
+        const draftId = (existingDraftId && !existingDraftId.startsWith('walkin_') && existingDraftId.startsWith(mobile))
+            ? existingDraftId
+            : buildDraftId(mobile, schema.subService);
         const sess = getOrCreateSession(mobile, opUid, draftId);
 
         sess.service = schema.serviceTam;
         sess.subService = schema.subService;
-        sess.intakeState = schema.portal === 'TNEGA' ? `READY_TO_APPLY_${schema.subService}` : 'READY_TO_APPLY';
+        sess.intakeState = allowPartial
+            ? 'EXPRESS_IN_PROGRESS'
+            : (schema.portal === 'TNEGA' ? `READY_TO_APPLY_${schema.subService}` : 'READY_TO_APPLY');
 
         sess.citizenProfile = {
             ...(sess.citizenProfile || {}),
@@ -646,6 +640,7 @@ router.post('/api/express-lab/create-draft', async (req, res) => {
             } : null,
             gasDetails: schema.subService === 'NEW_CARD' ? gasDetails : { hasGas: false },
             documents: docsObj,
+            expressChecklistSnapshot: cl,
             _editedInModalAt: new Date().toISOString(),
             _createdViaExpressLab: true
         };
@@ -670,11 +665,68 @@ router.post('/api/express-lab/create-draft', async (req, res) => {
             subService: schema.subService,
             mobileNumber: mobile,
             draftId,
+            allowPartial,
             citizenProfile: sess.citizenProfile
         });
     } catch (e) {
         return res.status(500).json({ success: false, error: e.message });
     }
+}
+
+// =========================================================================
+// PRODUCTION OPERATOR ROUTES (/api/express/* — All Authenticated Operators)
+// =========================================================================
+router.get('/api/express/schemas', (req, res) => {
+    if (!isOperatorAuthenticated(req)) {
+        return res.status(401).json({ success: false, error: 'Operator authentication required' });
+    }
+    return res.json({
+        success: true,
+        enabled: true,
+        supportedServices: listExpressServiceSchemas()
+    });
+});
+
+router.post('/api/express/analyze-bulk', (req, res, next) => {
+    if (!isOperatorAuthenticated(req)) {
+        return res.status(401).json({ success: false, error: 'Operator authentication required' });
+    }
+    expressUpload.array('files', 12)(req, res, next);
+}, handleExpressAnalyzeBulk);
+
+router.post('/api/express/create-draft', (req, res) => {
+    if (!isOperatorAuthenticated(req)) {
+        return res.status(401).json({ success: false, error: 'Operator authentication required' });
+    }
+    return handleExpressCreateDraft(req, res);
+});
+
+// =========================================================================
+// LEGACY FOUNDER SANDBOX ROUTES (/api/express-lab/* — Strictly Founder-only!)
+// =========================================================================
+router.get('/api/express-lab/access', (req, res) => {
+    if (!isAdminRadarAuthorized(req)) {
+        return res.status(403).json({ success: false, enabled: false, error: 'Founder Lab access only' });
+    }
+    return res.json({
+        success: true,
+        enabled: true,
+        supportedServices: listExpressServiceSchemas()
+    });
+});
+
+router.post('/api/express-lab/analyze-bulk', (req, res, next) => {
+    if (!isAdminRadarAuthorized(req)) {
+        return res.status(403).json({ success: false, enabled: false, error: 'Founder Lab access only' });
+    }
+    expressUpload.array('files', 12)(req, res, next);
+}, handleExpressAnalyzeBulk);
+
+router.post('/api/express-lab/create-draft', (req, res) => {
+    if (!isAdminRadarAuthorized(req)) {
+        return res.status(403).json({ success: false, enabled: false, error: 'Founder Lab access only' });
+    }
+    return handleExpressCreateDraft(req, res);
 });
 
 module.exports = router;

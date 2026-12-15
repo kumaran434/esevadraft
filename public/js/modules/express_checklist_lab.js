@@ -1,21 +1,23 @@
 // =========================================================================
 // public/js/modules/express_checklist_lab.js
 //
-// eSevaDraft Studio Premium — Isolated Express Smart Checklist (All 14 Services)
+// eSevaDraft Studio Premium — Full-Width Express Smart Home Workspace (14 Services)
 // -----------------------------------------------------------------------------
-// - Matches eSevaDraft Studio Design System 100% (#0f172a Slate + #059669/#10b981
-//   Emerald + #0284c7 Blue + #f8fafc Surface + #ffffff Cards + 8px buttons).
-// - Strictly Founder-only until promoted to Home Page (returns 403 for all others).
-// - 100% isolated per-service schemas: zero cross-service field/document bleed!
+// - Powers the primary Operator Home Page (#expressHomeWorkspace) at 100% width.
+// - Strictly isolated per-service schemas: zero cross-service document bleed!
+// - Calm Soft-Slate pending cards -> Emerald ✅ on upload -> Red only on error.
+// - Signature White Studio Upload Card with per-service accepted document chips.
+// - Seamless Operator Desk "Continue" hydration + 1-click Classic Chat toggle.
 // =========================================================================
 
-(function initFounderExpressChecklistLab() {
-    let labEnabled = false;
+(function initExpressSmartHomeWorkspace() {
+    let schemasLoaded = false;
     let supportedServices = [];
     let selectedSchema = null; // null = Service Picker view; schema object = Active Express Checklist view
     let labState = createEmptyLabState();
     let pickerActiveTab = 'POPULAR';
     let pickerSearchQuery = '';
+    let activeHomeMode = 'express'; // 'express' | 'chat'
 
     const POPULAR_SERVICE_IDS = [
         'TNPDS_NEW_CARD',
@@ -78,10 +80,13 @@
             }
         }
         return {
+            existingDraftId: '',
             checklist,
             headIndex: 0,
             headPhotoGender: '',
             _headManuallyChosen: false,
+            _validationAttempted: false,
+            _validationErrors: [],
             members: [],
             address: {
                 doorNo: '', streetTam: '', streetEng: '', areaTam: '', areaEng: '',
@@ -94,8 +99,12 @@
         };
     }
 
-    function getFounderUid() {
+    function getOperatorUid() {
         try { return localStorage.getItem('eseva_operator_uid') || ''; } catch (_) { return ''; }
+    }
+
+    function isOperatorRole() {
+        try { return localStorage.getItem('eseva_user_role') === 'operator'; } catch (_) { return false; }
     }
 
     function esc(s) {
@@ -104,90 +113,64 @@
             .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
-    function setLabButtonVisible(visible) {
-        const btn = document.getElementById('btnExpressLabNav');
-        if (btn) btn.style.display = visible ? 'inline-flex' : 'none';
-    }
-
-    async function checkExpressLabAccess() {
-        const uid = getFounderUid();
-        if (!uid) {
-            labEnabled = false;
-            setLabButtonVisible(false);
-            return false;
-        }
+    async function ensureExpressSchemasLoaded() {
+        if (schemasLoaded && supportedServices.length > 0) return true;
+        const uid = getOperatorUid();
+        if (!uid) return false;
         try {
-            const res = await fetch(`/api/express-lab/access?uid=${encodeURIComponent(uid)}`, {
+            const res = await fetch(`/api/express/schemas?uid=${encodeURIComponent(uid)}`, {
                 headers: { 'x-operator-uid': uid }
             });
-            if (!res.ok) {
-                labEnabled = false;
-                setLabButtonVisible(false);
-                return false;
-            }
+            if (!res.ok) return false;
             const data = await res.json();
-            labEnabled = Boolean(data && data.enabled);
-            if (Array.isArray(data.supportedServices)) {
+            if (Array.isArray(data.supportedServices) && data.supportedServices.length > 0) {
                 supportedServices = data.supportedServices;
+                schemasLoaded = true;
+                return true;
             }
-            setLabButtonVisible(labEnabled);
-            return labEnabled;
+            return false;
         } catch (_) {
-            labEnabled = false;
-            setLabButtonVisible(false);
             return false;
         }
     }
 
-    function ensureLabModalDom() {
-        let modal = document.getElementById('expressLabModal');
-        if (modal) return modal;
-        modal = document.createElement('div');
-        modal.id = 'expressLabModal';
-        modal.style.cssText = 'display:none; position:fixed; inset:0; z-index:9997; background:rgba(15,23,42,0.68); backdrop-filter:blur(5px); align-items:center; justify-content:center; padding:18px;';
-        modal.onclick = (e) => { if (e.target === modal) window.closeExpressLabModal(); };
-        modal.innerHTML = `
-            <div style="width:100%; max-width:960px; max-height:90vh; background:#ffffff; border-radius:14px; border:1px solid #e2e8f0; overflow:hidden; display:flex; flex-direction:column; box-shadow:0 24px 64px rgba(15,23,42,0.38); font-family:inherit;">
-                <!-- Studio Dark Slate Header matching eSevaDraft Brand System -->
-                <div style="background:#0f172a; color:#ffffff; padding:13px 18px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; border-bottom:1px solid rgba(255,255,255,0.1);">
-                    <div style="display:flex; align-items:center; gap:11px; min-width:0;">
-                        <span style="width:34px; height:34px; border-radius:8px; background:rgba(16,185,129,0.18); border:1px solid rgba(52,211,153,0.45); display:inline-flex; align-items:center; justify-content:center; color:#34d399; font-size:15px; flex-shrink:0;">
-                            <i class="fa-solid fa-bolt"></i>
-                        </span>
-                        <div style="min-width:0;">
-                            <div id="expressLabModalHeading" style="font-size:14.5px; font-weight:800; color:#ffffff; letter-spacing:-0.2px;">அதிவேக விண்ணப்பப் பலகை (Express Smart Checklist)</div>
-                            <div id="expressLabModalSub" style="font-size:11px; color:#94a3b8; font-weight:600;">சேவையைத் தேர்ந்தெடுத்து ஆவணங்களை ஒரே கிளிக்கில் பதிவேற்றவும் • தனிமைப்படுத்தப்பட்ட 14 சேவைகள்</div>
-                        </div>
-                    </div>
-                    <div style="display:flex; align-items:center; gap:7px;">
-                        <button type="button" id="btnExpressLabBackPicker" onclick="window.backToExpressServicePicker()" style="display:none; height:34px; padding:0 12px; border-radius:8px; border:1px solid rgba(255,255,255,0.22); background:rgba(255,255,255,0.1); color:#ffffff; font-size:12px; font-weight:600; cursor:pointer; align-items:center; gap:6px;">
-                            <i class="fa-solid fa-arrow-left"></i> சேவை மாற்று
-                        </button>
-                        <button type="button" id="btnExpressLabReset" onclick="window.resetExpressLabState()" style="display:none; height:34px; padding:0 12px; border-radius:8px; border:1px solid rgba(255,255,255,0.22); background:rgba(255,255,255,0.1); color:#ffffff; font-size:12px; font-weight:600; cursor:pointer; align-items:center; gap:6px;">
-                            <i class="fa-solid fa-rotate-left"></i> மீட்டமை
-                        </button>
-                        <button type="button" onclick="window.closeExpressLabModal()" style="width:34px; height:34px; border-radius:8px; border:1px solid rgba(248,113,113,0.4); background:rgba(239,68,68,0.18); color:#fecaca; font-size:14px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;">
-                            <i class="fa-solid fa-xmark"></i>
-                        </button>
-                    </div>
-                </div>
-
-                <div id="expressLabScrollBody" style="padding:18px; overflow-y:auto; flex:1; background:#f8fafc;"></div>
-
-                <div id="expressLabFooterBar" style="display:none; padding:12px 18px; background:#ffffff; border-top:1px solid #e2e8f0; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
-                    <div id="expressLabFooterStatus" style="font-size:12px; font-weight:700; color:#475569;"></div>
-                    <div style="display:flex; gap:8px;">
-                        <button type="button" onclick="window.closeExpressLabModal()" style="height:36px; padding:0 14px; border-radius:8px; border:1px solid #cbd5e1; background:#ffffff; color:#334155; font-size:12.5px; font-weight:600; cursor:pointer;">மூடு</button>
-                        <button type="button" id="btnExpressLabCreateDraft" onclick="window.saveExpressLabToDraftAndOpenEdit()" style="height:36px; padding:0 18px; border-radius:8px; border:none; background:linear-gradient(135deg,#064e3b 0%,#047857 55%,#059669 100%); color:#ffffff; font-size:12.5px; font-weight:700; cursor:pointer; box-shadow:0 3px 10px rgba(4,120,87,0.3); display:inline-flex; align-items:center; gap:7px;">
-                            <i class="fa-solid fa-check-circle"></i> வரைவாகச் சேமித்து Edit / Submit திற
-                        </button>
-                    </div>
-                </div>
-            </div>
-        `;
-        document.body.appendChild(modal);
-        return modal;
+    // Keep redundant old Founder Lab thunderbolt button hidden now that Express IS the Home Page
+    function hideLegacyLabNavBtn() {
+        const btn = document.getElementById('btnExpressLabNav');
+        if (btn) btn.style.display = 'none';
     }
+
+    // Switch between Full-Width Express Home and Classic Chat smoothly without touching any legacy DOM!
+    window.toggleExpressVsClassicChat = async function (mode) {
+        activeHomeMode = mode === 'chat' ? 'chat' : 'express';
+        const expressEl = document.getElementById('expressHomeWorkspace');
+        const chatEl = document.getElementById('chatInterfaceArea');
+        const sidebarEl = document.querySelector('#panel-citizen .citizen-sidebar');
+        const btnReturnExpress = document.getElementById('btnReturnToExpressHome');
+
+        if (!isOperatorRole()) {
+            if (expressEl) expressEl.style.display = 'none';
+            if (btnReturnExpress) btnReturnExpress.style.display = 'none';
+            return;
+        }
+
+        if (activeHomeMode === 'express') {
+            if (chatEl) chatEl.style.display = 'none';
+            if (sidebarEl) sidebarEl.style.display = 'none';
+            if (expressEl) expressEl.style.display = 'flex';
+            if (btnReturnExpress) btnReturnExpress.style.display = 'none';
+            await ensureExpressSchemasLoaded();
+            if (selectedSchema) renderActiveServiceView();
+            else renderServicePickerView();
+        } else {
+            if (expressEl) expressEl.style.display = 'none';
+            if (chatEl) chatEl.style.display = 'flex';
+            if (sidebarEl) sidebarEl.style.display = '';
+            if (btnReturnExpress) btnReturnExpress.style.display = 'inline-flex';
+        }
+    };
+
+    window.getExpressHomeMode = function () { return activeHomeMode; };
 
     function getFilteredPickerServices() {
         const q = String(pickerSearchQuery || '').trim().toLowerCase();
@@ -241,10 +224,10 @@
                 const badgeBg = active ? 'rgba(255,255,255,0.18)' : '#f1f5f9';
                 const badgeFg = active ? '#34d399' : '#475569';
                 return `
-                    <button type="button" onclick="window.__expressLabSwitchTab('${esc(t.id)}')" style="height:34px; padding:0 12px; border-radius:8px; border:1px solid ${border}; background:${bg}; color:${fg}; font-size:12px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:7px; transition:all 0.15s; white-space:nowrap;">
+                    <button type="button" onclick="window.__expressLabSwitchTab('${esc(t.id)}')" style="height:36px; padding:0 14px; border-radius:9px; border:1px solid ${border}; background:${bg}; color:${fg}; font-size:12.5px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:7px; transition:all 0.15s; white-space:nowrap; box-shadow:${active ? '0 3px 10px rgba(15,23,42,0.16)' : '0 1px 2px rgba(15,23,42,0.03)'};">
                         <i class="fa-solid ${esc(t.icon)}" style="color:${active ? '#34d399' : t.accent}; font-size:12px;"></i>
                         <span>${esc(t.label)}</span>
-                        <span style="padding:1px 6px; border-radius:999px; background:${badgeBg}; color:${badgeFg}; font-size:10.5px; font-weight:800;">${t.count}</span>
+                        <span style="padding:1px 7px; border-radius:999px; background:${badgeBg}; color:${badgeFg}; font-size:11px; font-weight:800;">${t.count}</span>
                     </button>
                 `;
             }).join('');
@@ -260,18 +243,20 @@
             const iconBg = s.portal === 'TNPDS' ? '#ecfdf5' : '#f0f9ff';
             const iconBorder = s.portal === 'TNPDS' ? '#a7f3d0' : '#bae6fd';
             return `
-                <button type="button" onclick="window.selectExpressService('${esc(s.id)}')" style="text-align:left; background:#ffffff; border:1px solid #e2e8f0; border-radius:12px; padding:13px 14px; cursor:pointer; transition:all 0.18s cubic-bezier(0.4,0,0.2,1); display:flex; align-items:flex-start; gap:11px; box-shadow:0 1px 3px rgba(15,23,42,0.04);" onmouseover="this.style.borderColor='${accent}';this.style.boxShadow='0 6px 18px rgba(15,23,42,0.08)';this.style.transform='translateY(-1px)';" onmouseout="this.style.borderColor='#e2e8f0';this.style.boxShadow='0 1px 3px rgba(15,23,42,0.04)';this.style.transform='translateY(0)';">
-                    <span style="width:36px; height:36px; border-radius:9px; background:${iconBg}; color:${accent}; border:1px solid ${iconBorder}; display:inline-flex; align-items:center; justify-content:center; font-size:15px; flex-shrink:0;">
+                <button type="button" onclick="window.selectExpressService('${esc(s.id)}')" style="text-align:left; background:#ffffff; border:1px solid #e2e8f0; border-radius:14px; padding:16px; cursor:pointer; transition:all 0.18s cubic-bezier(0.4,0,0.2,1); display:flex; align-items:flex-start; gap:13px; box-shadow:0 1px 3px rgba(15,23,42,0.04);" onmouseover="this.style.borderColor='${accent}';this.style.boxShadow='0 8px 22px rgba(15,23,42,0.08)';this.style.transform='translateY(-2px)';" onmouseout="this.style.borderColor='#e2e8f0';this.style.boxShadow='0 1px 3px rgba(15,23,42,0.04)';this.style.transform='translateY(0)';">
+                    <span style="width:42px; height:42px; border-radius:11px; background:${iconBg}; color:${accent}; border:1px solid ${iconBorder}; display:inline-flex; align-items:center; justify-content:center; font-size:17px; flex-shrink:0;">
                         <i class="fa-solid ${esc(s.icon || 'fa-file-lines')}"></i>
                     </span>
                     <div style="min-width:0; flex:1;">
-                        <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
-                            <div style="font-size:13px; font-weight:800; color:#0f172a; line-height:1.3;">${esc(s.titleTam)}</div>
-                            <span style="font-size:9.5px; font-weight:700; color:${accent}; background:${iconBg}; border:1px solid ${iconBorder}; padding:1px 6px; border-radius:999px; white-space:nowrap;">${esc(portalLabel)}</span>
+                        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                            <div style="font-size:14px; font-weight:800; color:#0f172a; line-height:1.3;">${esc(s.titleTam)}</div>
+                            <span style="font-size:10px; font-weight:700; color:${accent}; background:${iconBg}; border:1px solid ${iconBorder}; padding:2px 8px; border-radius:999px; white-space:nowrap;">${esc(portalLabel)}</span>
                         </div>
-                        <div style="font-size:11px; color:#64748b; margin-top:3px; line-height:1.35;">${esc(s.shortDescTam || '')}</div>
-                        <div style="font-size:10.5px; color:${accent}; font-weight:700; margin-top:5px;">
-                            <i class="fa-solid fa-list-check" style="margin-right:3px;"></i>${(s.checklist || []).length} ஆவணப் பட்டியல்
+                        <div style="font-size:11.5px; color:#64748b; margin-top:4px; line-height:1.4;">${esc(s.shortDescTam || '')}</div>
+                        <div style="font-size:11px; color:${accent}; font-weight:700; margin-top:8px; display:flex; align-items:center; gap:5px;">
+                            <i class="fa-solid fa-list-check"></i>
+                            <span>${(s.checklist || []).length} ஆவணப் பட்டியல்</span>
+                            <span style="margin-left:auto; color:#94a3b8; font-size:11px;"><i class="fa-solid fa-chevron-right"></i></span>
                         </div>
                     </div>
                 </button>
@@ -280,10 +265,10 @@
 
         if (list.length === 0) {
             gridWrap.innerHTML = `
-                <div style="text-align:center; padding:34px 16px; background:#ffffff; border:1px dashed #cbd5e1; border-radius:12px; color:#64748b;">
-                    <div style="font-size:24px; color:#94a3b8; margin-bottom:6px;"><i class="fa-solid fa-magnifying-glass"></i></div>
-                    <div style="font-size:13px; font-weight:700; color:#334155;">"${esc(pickerSearchQuery)}" என்ற சேவை கிடைக்கவில்லை</div>
-                    <div style="font-size:11.5px; margin-top:3px;">வேறு வார்த்தையில் தேடவும் (எ.கா: வருமானம், முகவரி, சாதி, ரேஷன், income)</div>
+                <div style="text-align:center; padding:40px 16px; background:#ffffff; border:1px dashed #cbd5e1; border-radius:14px; color:#64748b;">
+                    <div style="font-size:26px; color:#94a3b8; margin-bottom:8px;"><i class="fa-solid fa-magnifying-glass"></i></div>
+                    <div style="font-size:13.5px; font-weight:700; color:#334155;">"${esc(pickerSearchQuery)}" என்ற சேவை கிடைக்கவில்லை</div>
+                    <div style="font-size:12px; margin-top:4px;">வேறு வார்த்தையில் தேடவும் (எ.கா: வருமானம், முகவரி, சாதி, ரேஷன், income)</div>
                 </div>
             `;
             return;
@@ -298,8 +283,8 @@
                     : `${(PORTAL_META[pickerActiveTab] && PORTAL_META[pickerActiveTab].label) || pickerActiveTab} சேவைகள் (${list.length})`));
 
         gridWrap.innerHTML = `
-            <div style="font-size:12px; font-weight:800; color:#475569; margin-bottom:10px;">${esc(sectionHeader)}</div>
-            <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(270px, 1fr)); gap:10px;">
+            <div style="font-size:12px; font-weight:800; color:#475569; margin-bottom:12px;">${esc(sectionHeader)}</div>
+            <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:12px;">
                 ${list.map(renderCard).join('')}
             </div>
         `;
@@ -326,34 +311,37 @@
     };
 
     function renderServicePickerView() {
-        const body = document.getElementById('expressLabScrollBody');
-        const heading = document.getElementById('expressLabModalHeading');
-        const sub = document.getElementById('expressLabModalSub');
-        const backBtn = document.getElementById('btnExpressLabBackPicker');
-        const resetBtn = document.getElementById('btnExpressLabReset');
-        const footerBar = document.getElementById('expressLabFooterBar');
-        if (heading) heading.textContent = 'அதிவேக விண்ணப்பப் பலகை (Express Smart Checklist)';
-        if (sub) sub.textContent = 'தேடல் அல்லது துறை வாரியாகச் சேவையைத் தேர்ந்தெடுக்கவும் — 100+ சேவைகளுக்கும் குழப்பமில்லாத அமைப்பு';
+        const body = document.getElementById('expressHomeScrollBody');
+        const heading = document.getElementById('expressHomeHeading');
+        const sub = document.getElementById('expressHomeSub');
+        const backBtn = document.getElementById('btnExpressHomeBackPicker');
+        const resetBtn = document.getElementById('btnExpressHomeReset');
+        const footerBar = document.getElementById('expressHomeFooterBar');
+
+        if (heading) heading.textContent = 'eSevaDraft அதிவேக விண்ணப்ப மையம்';
+        if (sub) sub.textContent = 'அரசு சேவையைத் தேர்ந்தெடுத்து ஆவணங்களை ஒரே கிளிக்கில் பதிவேற்றவும் • தனித்தனி 14 சேவைகள்';
         if (backBtn) backBtn.style.display = 'none';
         if (resetBtn) resetBtn.style.display = 'none';
         if (footerBar) footerBar.style.display = 'none';
         if (!body) return;
 
         body.innerHTML = `
-            <!-- Instant Bilingual Search Bar (scales cleanly to 100+ services!) -->
-            <div style="position:relative; margin-bottom:12px;">
-                <i class="fa-solid fa-magnifying-glass" style="position:absolute; left:13px; top:50%; transform:translateY(-50%); color:#64748b; font-size:13px;"></i>
-                <input type="text" id="expressLabSearchInput" value="${esc(pickerSearchQuery)}" placeholder="🔍 சேவையைத் தேடுங்கள் (எ.கா: வருமானம், முகவரி, சாதி, வாரிசு, income, ration...)" oninput="window.__expressLabSearch(this.value)" style="width:100%; height:40px; padding:0 38px 0 36px; border:1.5px solid #cbd5e1; border-radius:10px; font-size:13px; font-weight:600; color:#0f172a; background:#ffffff; box-sizing:border-box; outline:none; box-shadow:0 1px 2px rgba(15,23,42,0.04);" onfocus="this.style.borderColor='#059669';" onblur="this.style.borderColor='#cbd5e1';">
-                <button type="button" id="btnExpressLabClearSearch" onclick="window.__expressLabClearSearch()" style="display:${pickerSearchQuery ? 'inline-flex' : 'none'}; position:absolute; right:8px; top:50%; transform:translateY(-50%); width:26px; height:26px; border-radius:6px; border:none; background:#f1f5f9; color:#475569; cursor:pointer; align-items:center; justify-content:center; font-size:12px;" title="அழி">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
+            <div style="max-width: 1180px; margin: 0 auto;">
+                <!-- Instant Bilingual Search Bar (scales cleanly to 100+ services!) -->
+                <div style="position:relative; margin-bottom:14px;">
+                    <i class="fa-solid fa-magnifying-glass" style="position:absolute; left:15px; top:50%; transform:translateY(-50%); color:#64748b; font-size:14px;"></i>
+                    <input type="text" id="expressLabSearchInput" value="${esc(pickerSearchQuery)}" placeholder="🔍 சேவையைத் தேடுங்கள் (எ.கா: வருமானம், முகவரி, சாதி, வாரிசு, income, ration...)" oninput="window.__expressLabSearch(this.value)" style="width:100%; height:44px; padding:0 40px 0 42px; border:1.5px solid #cbd5e1; border-radius:12px; font-size:13.5px; font-weight:600; color:#0f172a; background:#ffffff; box-sizing:border-box; outline:none; box-shadow:0 2px 6px rgba(15,23,42,0.04);" onfocus="this.style.borderColor='#059669';this.style.boxShadow='0 0 0 3px rgba(5,150,105,0.12)';" onblur="this.style.borderColor='#cbd5e1';this.style.boxShadow='0 2px 6px rgba(15,23,42,0.04)';">
+                    <button type="button" id="btnExpressLabClearSearch" onclick="window.__expressLabClearSearch()" style="display:${pickerSearchQuery ? 'inline-flex' : 'none'}; position:absolute; right:10px; top:50%; transform:translateY(-50%); width:28px; height:28px; border-radius:7px; border:none; background:#f1f5f9; color:#475569; cursor:pointer; align-items:center; justify-content:center; font-size:12px;" title="அழி">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <!-- Department Tabs (Popular + Per-Department + All) -->
+                <div id="expressLabDeptTabBar" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:18px;"></div>
+
+                <!-- Clean Filtered Service Grid -->
+                <div id="expressLabServiceGridWrap"></div>
             </div>
-
-            <!-- Department Tabs (Popular + Per-Department + All) -->
-            <div id="expressLabDeptTabBar" style="display:flex; align-items:center; gap:7px; flex-wrap:wrap; margin-bottom:14px;"></div>
-
-            <!-- Clean Filtered Service Grid (6-8 cards at a time — zero overwhelm!) -->
-            <div id="expressLabServiceGridWrap"></div>
         `;
 
         renderServicePickerGridOnly();
@@ -363,21 +351,22 @@
         const schema = selectedSchema;
         if (!schema) return renderServicePickerView();
 
-        const body = document.getElementById('expressLabScrollBody');
-        const heading = document.getElementById('expressLabModalHeading');
-        const sub = document.getElementById('expressLabModalSub');
-        const backBtn = document.getElementById('btnExpressLabBackPicker');
-        const resetBtn = document.getElementById('btnExpressLabReset');
-        const footerBar = document.getElementById('expressLabFooterBar');
+        const body = document.getElementById('expressHomeScrollBody');
+        const heading = document.getElementById('expressHomeHeading');
+        const sub = document.getElementById('expressHomeSub');
+        const backBtn = document.getElementById('btnExpressHomeBackPicker');
+        const resetBtn = document.getElementById('btnExpressHomeReset');
+        const footerBar = document.getElementById('expressHomeFooterBar');
 
-        if (heading) heading.textContent = `${schema.titleTam} — Express Smart Checklist`;
-        if (sub) sub.textContent = `${schema.portal} • ${schema.shortDescTam} (இந்தச் சேவைக்கான தனிப் பட்டியல் மட்டுமே)`;
+        const resumeBadge = labState.existingDraftId ? ' • 🔄 சேமித்த வரைவிலிருந்து தொடர்கிறது' : '';
+        if (heading) heading.textContent = `${schema.titleTam}`;
+        if (sub) sub.textContent = `${schema.portal} • ${schema.shortDescTam}${resumeBadge}`;
         if (backBtn) backBtn.style.display = 'inline-flex';
         if (resetBtn) resetBtn.style.display = 'inline-flex';
         if (footerBar) footerBar.style.display = 'flex';
         if (!body) return;
 
-        // 1. Isolated Checklist Cards strictly from THIS service's schema
+        // 1. Calm Soft-Slate Pending Cards -> Crisp Emerald ✅ on Upload -> Red ONLY on Validation Error!
         const checklistCardsHtml = (schema.checklist || []).map((slot, i) => {
             const st = labState.checklist[slot.key] || { done: false, count: 0, fileName: '', typeTam: '' };
             const isOk = Boolean(st.done);
@@ -385,46 +374,57 @@
             const borderCol = isOk ? '#10b981' : (isMissingHighlight ? '#ef4444' : '#e2e8f0');
             const bgCol = isOk ? '#f0fdf4' : (isMissingHighlight ? '#fef2f2' : '#ffffff');
             const badge = isOk
-                ? '<span style="width:22px;height:22px;border-radius:999px;background:#059669;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0;"><i class="fa-solid fa-check"></i></span>'
-                : `<span style="width:22px;height:22px;border-radius:999px;background:${isMissingHighlight ? '#fee2e2' : (slot.required ? '#fffbeb' : '#f1f5f9')};border:1.5px solid ${isMissingHighlight ? '#ef4444' : (slot.required ? '#f59e0b' : '#cbd5e1')};color:${isMissingHighlight ? '#dc2626' : (slot.required ? '#d97706' : '#64748b')};display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;flex-shrink:0;">${isMissingHighlight ? '!' : (i + 1)}</span>`;
+                ? '<span style="width:26px;height:26px;border-radius:8px;background:#059669;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0;box-shadow:0 2px 6px rgba(5,150,105,0.25);"><i class="fa-solid fa-check"></i></span>'
+                : `<span style="width:26px;height:26px;border-radius:8px;background:${isMissingHighlight ? '#fee2e2' : '#f1f5f9'};border:1px solid ${isMissingHighlight ? '#ef4444' : '#cbd5e1'};color:${isMissingHighlight ? '#dc2626' : '#334155'};display:inline-flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:800;flex-shrink:0;">${isMissingHighlight ? '!' : (i + 1)}</span>`;
             const statusText = isOk
-                ? (slot.multiple ? `✅ ${st.count} கோப்பு(கள்) கண்டறியப்பட்டன` : `✅ ${st.typeTam || st.fileName}`)
-                : `${isMissingHighlight ? '⚠️ கட்டாயம் பதிவேற்றவும் • ' : (slot.required ? 'கட்டாயம் • ' : 'விருப்பம் • ')}${slot.hintTam}`;
+                ? (slot.multiple ? `✅ ${st.count} கோப்பு(கள்) பதிவேற்றப்பட்டன` : `✅ ${st.typeTam || st.fileName}`)
+                : `${isMissingHighlight ? '⚠️ கட்டாயம் பதிவேற்றவும் • ' : ''}${slot.hintTam}`;
+            const tagPill = isOk
+                ? ''
+                : (slot.required
+                    ? `<span style="font-size:9.5px;font-weight:700;padding:1px 6px;border-radius:999px;background:${isMissingHighlight ? '#fee2e2' : '#f1f5f9'};color:${isMissingHighlight ? '#b91c1c' : '#475569'};border:1px solid ${isMissingHighlight ? '#fca5a5' : '#e2e8f0'};flex-shrink:0;">கட்டாயம்</span>`
+                    : '<span style="font-size:9.5px;font-weight:700;padding:1px 6px;border-radius:999px;background:#f8fafc;color:#94a3b8;border:1px solid #e2e8f0;flex-shrink:0;">விருப்பம்</span>');
 
             const viewUrl = st.webUrl || (Array.isArray(st.files) && st.files[0]?.webUrl) || '';
             const viewBtnHtml = (isOk && viewUrl)
-                ? `<button type="button" onclick="window.__expressLabPreviewDoc('${esc(viewUrl)}', '${esc(slot.labelTam)}')" style="height:26px;padding:0 8px;border-radius:7px;border:1px solid #a7f3d0;background:#ffffff;color:#047857;font-size:11px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:4px;flex-shrink:0;" title="ஆவணத்தைப் பார்க்க"><i class="fa-solid fa-eye"></i> பார்</button>`
-                : '';
+                ? `<button type="button" onclick="window.__expressLabPreviewDoc('${esc(viewUrl)}', '${esc(slot.labelTam)}')" style="height:28px;padding:0 9px;border-radius:7px;border:1px solid #a7f3d0;background:#ffffff;color:#047857;font-size:11px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:4px;flex-shrink:0;" title="ஆவணத்தைப் பார்க்க"><i class="fa-solid fa-eye"></i> பார்</button>`
+                : tagPill;
 
             return `
-                <div style="background:${bgCol}; border:1.5px solid ${borderCol}; border-radius:10px; padding:10px 12px; display:flex; align-items:center; gap:10px;">
+                <div style="background:${bgCol}; border:1.5px solid ${borderCol}; border-radius:11px; padding:11px 13px; display:flex; align-items:center; gap:11px; transition:all 0.15s;">
                     ${badge}
                     <div style="min-width:0; flex:1;">
-                        <div style="font-size:12px; font-weight:800; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(slot.labelTam)}</div>
-                        <div style="font-size:11px; color:${isOk ? '#047857' : (isMissingHighlight ? '#dc2626' : '#64748b')}; font-weight:${isMissingHighlight ? '700' : '500'}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:1px;">${esc(statusText)}</div>
+                        <div style="font-size:12.5px; font-weight:800; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(slot.labelTam)}</div>
+                        <div style="font-size:11px; color:${isOk ? '#047857' : (isMissingHighlight ? '#dc2626' : '#64748b')}; font-weight:${isMissingHighlight ? '700' : '500'}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px;">${esc(statusText)}</div>
                     </div>
                     ${viewBtnHtml}
                 </div>
             `;
         }).join('');
 
-        // Validation Alert Banner (lists every missing required document / field clearly in Tamil!)
+        // Accepted Document Chips for the Signature Studio Upload Card
+        const acceptedChipsHtml = (schema.checklist || []).map(slot => {
+            const isOk = Boolean(labState.checklist[slot.key]?.done);
+            return `<span style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:700;background:${isOk ? '#ecfdf5' : '#f8fafc'};color:${isOk ? '#047857' : '#475569'};border:1px solid ${isOk ? '#a7f3d0' : '#e2e8f0'};">${isOk ? '<i class="fa-solid fa-check" style="font-size:9px;"></i>' : ''} ${esc(slot.labelTam)}</span>`;
+        }).join('');
+
+        // Validation Alert Banner
         const validationAlertHtml = (Array.isArray(labState._validationErrors) && labState._validationErrors.length > 0)
-            ? `<div style="background:#fef2f2; border:1.5px solid #ef4444; border-radius:10px; padding:10px 13px; margin-bottom:12px; font-size:12px; color:#991b1b;">
+            ? `<div style="background:#fef2f2; border:1.5px solid #ef4444; border-radius:11px; padding:11px 14px; margin-bottom:12px; font-size:12px; color:#991b1b;">
                 <div style="font-weight:800; margin-bottom:4px;"><i class="fa-solid fa-circle-exclamation"></i> தொடர முடியவில்லை — கீழ்க்கண்ட கட்டாய விவரங்கள் / ஆவணங்கள் விடுபட்டுள்ளன:</div>
                 ${labState._validationErrors.map(msg => `<div style="margin-top:2px;">• ${esc(msg)}</div>`).join('')}
                </div>`
             : '';
 
-        // 2. Unrecognized docs warning if any
+        // Unrecognized docs warning
         const unrecognizedHtml = labState.unrecognizedFiles.length > 0
-            ? `<div style="background:#fffbeb; border:1px solid #f59e0b; border-radius:10px; padding:9px 12px; margin-bottom:12px; font-size:12px; color:#92400e;">
+            ? `<div style="background:#fffbeb; border:1px solid #f59e0b; border-radius:11px; padding:10px 13px; margin-top:12px; font-size:12px; color:#92400e;">
                 <strong><i class="fa-solid fa-triangle-exclamation"></i> கவனிக்க வேண்டிய கோப்புகள்:</strong>
-                ${labState.unrecognizedFiles.map(u => `<div style="margin-top:4px;display:flex;align-items:center;justify-content:space-between;gap:8px;"><span>• ${esc(u.fileName)} — ${esc(u.feedbackTamil)}</span>${u.webUrl ? `<button type="button" onclick="window.__expressLabPreviewDoc('${esc(u.webUrl)}', '${esc(u.fileName)}')" style="height:24px;padding:0 8px;border-radius:6px;border:1px solid #f59e0b;background:#fff;color:#92400e;font-size:11px;font-weight:700;cursor:pointer;flex-shrink:0;"><i class="fa-solid fa-eye"></i> பார்</button>` : ''}</div>`).join('')}
+                ${labState.unrecognizedFiles.map(u => `<div style="margin-top:5px;display:flex;align-items:center;justify-content:space-between;gap:8px;"><span>• ${esc(u.fileName)} — ${esc(u.feedbackTamil)}</span>${u.webUrl ? `<button type="button" onclick="window.__expressLabPreviewDoc('${esc(u.webUrl)}', '${esc(u.fileName)}')" style="height:24px;padding:0 8px;border-radius:6px;border:1px solid #f59e0b;background:#fff;color:#92400e;font-size:11px;font-weight:700;cursor:pointer;flex-shrink:0;"><i class="fa-solid fa-eye"></i> பார்</button>` : ''}</div>`).join('')}
                </div>`
             : '';
 
-        // 3. Isolated Extra Fields strictly for THIS service + Mobile Number
+        // Extra Mandatory Fields strictly for THIS service
         const extraFieldsHtml = (schema.extraFields || []).map(f => {
             const curVal = labState.extraValues[f.key] || '';
             const reqStar = f.required ? '<span style="color:#dc2626;"> *</span>' : '';
@@ -432,7 +432,7 @@
                 return `
                     <div>
                         <label style="display:block;font-size:11.5px;font-weight:700;color:#334155;margin-bottom:4px;">${esc(f.labelTam)}${reqStar}</label>
-                        <select onchange="window.__expressLabUpdateExtra('${esc(f.key)}', this.value)" style="width:100%;height:34px;padding:0 9px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;font-weight:600;background:#ffffff;color:#0f172a;">
+                        <select onchange="window.__expressLabUpdateExtra('${esc(f.key)}', this.value)" style="width:100%;height:36px;padding:0 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12.5px;font-weight:600;background:#ffffff;color:#0f172a;">
                             <option value="">-- தேர்ந்தெடுக்கவும் --</option>
                             ${(f.options || []).map(opt => `<option value="${esc(opt)}" ${curVal === opt ? 'selected' : ''}>${esc(opt)}</option>`).join('')}
                         </select>
@@ -442,16 +442,16 @@
             return `
                 <div>
                     <label style="display:block;font-size:11.5px;font-weight:700;color:#334155;margin-bottom:4px;">${esc(f.labelTam)}${reqStar}</label>
-                    <input type="text" value="${esc(curVal)}" placeholder="${esc(f.placeholder || '')}" oninput="window.__expressLabUpdateExtra('${esc(f.key)}', this.value)" style="width:100%;height:34px;padding:0 9px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;font-weight:600;background:#ffffff;color:#0f172a;box-sizing:border-box;">
+                    <input type="text" value="${esc(curVal)}" placeholder="${esc(f.placeholder || '')}" oninput="window.__expressLabUpdateExtra('${esc(f.key)}', this.value)" style="width:100%;height:36px;padding:0 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12.5px;font-weight:600;background:#ffffff;color:#0f172a;box-sizing:border-box;">
                 </div>
             `;
         }).join('');
 
-        // 4. Family Table (ONLY when schema.showFamilyTable is true — e.g. NEW_CARD / LEGAL_HEIR)
+        // Family Table / Applicant Card
         let personSectionHtml = '';
         if (schema.showFamilyTable) {
             const rows = labState.members.length === 0
-                ? '<div style="text-align:center;padding:18px;color:#64748b;font-size:12px;">ஆதார் அட்டைகளை மேலே பதிவேற்றியவுடன் உறுப்பினர்கள் இங்கே தானாக வரிசைப்படுத்தப்படுவார்கள்.</div>'
+                ? '<div style="text-align:center;padding:24px 16px;color:#64748b;font-size:12.5px;background:#f8fafc;border-radius:10px;border:1px dashed #e2e8f0;"><i class="fa-solid fa-users" style="font-size:20px;color:#94a3b8;display:block;margin-bottom:6px;"></i>இடது பக்கப் பெட்டியில் ஆவணங்களைப் பதிவேற்றியவுடன் குடும்ப உறுப்பினர்கள் & தலைவர் இங்கே தானாக நிரம்புவார்கள்.</div>'
                 : labState.members.map((m, idx) => {
                     const isHead = idx === labState.headIndex;
                     const relCtrl = isHead
@@ -460,13 +460,13 @@
                             ${REL_OPTIONS.map(o => `<option value="${esc(o.tam)}" ${m.relationshipTam === o.tam ? 'selected' : ''}>${esc(o.tam)} (${esc(o.eng)})</option>`).join('')}
                            </select>`;
                     const headExtrasHtml = isHead ? `
-                        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(165px, 1fr)); gap:7px; margin-top:7px; padding-top:7px; border-top:1px dashed #a7f3d0;">
-                            <select onchange="window.__expressLabUpdateMember(${idx}, 'headRelationship', this.value)" style="height:32px;padding:0 8px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;font-weight:700;background:#fff;">
+                        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(155px, 1fr)); gap:7px; margin-top:8px; padding-top:8px; border-top:1px dashed #a7f3d0;">
+                            <select onchange="window.__expressLabUpdateMember(${idx}, 'headRelationship', this.value)" style="height:33px;padding:0 8px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;font-weight:700;background:#fff;">
                                 <option value="Father" ${m.headRelationship !== 'Husband' ? 'selected' : ''}>தந்தை (Father)</option>
                                 <option value="Husband" ${m.headRelationship === 'Husband' ? 'selected' : ''}>கணவர் (Husband)</option>
                             </select>
-                            <input type="text" value="${esc(m.fatherOrHusbandNameTam)}" placeholder="தந்தை / கணவர் பெயர் (தமிழ்) *" oninput="window.__expressLabUpdateMember(${idx}, 'fatherOrHusbandNameTam', this.value)" style="height:32px;padding:0 8px;border:1px solid ${m.fatherOrHusbandNameTam ? '#cbd5e1' : '#f59e0b'};border-radius:8px;font-size:12px;font-weight:600;">
-                            <input type="text" value="${esc(m.fatherOrHusbandNameEng)}" placeholder="Father / Husband Name (English) *" oninput="window.__expressLabUpdateMember(${idx}, 'fatherOrHusbandNameEng', this.value)" style="height:32px;padding:0 8px;border:1px solid ${m.fatherOrHusbandNameEng ? '#cbd5e1' : '#f59e0b'};border-radius:8px;font-size:12px;font-weight:600;">
+                            <input type="text" value="${esc(m.fatherOrHusbandNameTam)}" placeholder="தந்தை / கணவர் பெயர் (தமிழ்) *" oninput="window.__expressLabUpdateMember(${idx}, 'fatherOrHusbandNameTam', this.value)" style="height:33px;padding:0 8px;border:1px solid ${m.fatherOrHusbandNameTam ? '#cbd5e1' : '#94a3b8'};border-radius:8px;font-size:12px;font-weight:600;">
+                            <input type="text" value="${esc(m.fatherOrHusbandNameEng)}" placeholder="Father / Husband Name (English) *" oninput="window.__expressLabUpdateMember(${idx}, 'fatherOrHusbandNameEng', this.value)" style="height:33px;padding:0 8px;border:1px solid ${m.fatherOrHusbandNameEng ? '#cbd5e1' : '#94a3b8'};border-radius:8px;font-size:12px;font-weight:600;">
                         </div>
                     ` : '';
                     const isBirthCert = m.docType === 'BIRTH_CERTIFICATE' || m.hasAadhaar === false;
@@ -474,13 +474,13 @@
                         ? '<span style="display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:6px;background:#eff6ff;border:1px solid #93c5fd;color:#1d4ed8;font-size:10.5px;font-weight:800;"><i class="fa-solid fa-baby"></i> பிறப்புச் சான்றிதழ்</span>'
                         : '<span style="display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:6px;background:#f8fafc;border:1px solid #cbd5e1;color:#475569;font-size:10.5px;font-weight:700;"><i class="fa-solid fa-id-card"></i> ஆதார்</span>';
                     return `
-                        <div style="background:${isHead ? '#f0fdf4' : '#ffffff'}; border:1.5px solid ${isHead ? '#10b981' : '#e2e8f0'}; border-radius:10px; padding:10px 12px; margin-bottom:8px;">
+                        <div style="background:${isHead ? '#f0fdf4' : '#ffffff'}; border:1.5px solid ${isHead ? '#10b981' : '#e2e8f0'}; border-radius:10px; padding:11px 12px; margin-bottom:9px;">
                             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
                                 <label style="display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:700; color:#0f172a; cursor:pointer;">
                                     <input type="radio" name="expressLabHeadRadio" ${isHead ? 'checked' : ''} onchange="window.__expressLabSetHead(${idx})" style="accent-color:#059669;">
                                     ${isHead ? 'குடும்பத் தலைவர் (தேர்ந்தெடுக்கப்பட்டது)' : 'இவரைக் குடும்பத் தலைவராக்கு'}
                                 </label>
-                                <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
+                                <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
                                     ${docBadgeHtml}
                                     ${relCtrl}
                                     ${m.docPath ? `<button type="button" onclick="window.__expressLabPreviewDoc('${esc(m.docPath)}', '${esc(m.nameTam || m.nameEng || (isBirthCert ? 'பிறப்புச் சான்றிதழ்' : 'ஆதார்'))}${m.aadhaarBackPath ? ' (முன்பக்கம்)' : ''}')" style="height:28px;padding:0 8px;border-radius:7px;border:1px solid #bae6fd;background:#f0f9ff;color:#0369a1;font-size:11px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:4px;" title="ஆவணத்தைப் பார்க்க"><i class="fa-solid fa-eye"></i> ${m.aadhaarBackPath ? 'முன்' : 'பார்'}</button>` : ''}
@@ -488,23 +488,23 @@
                                     <button type="button" onclick="window.__expressLabRemoveMember(${idx})" style="height:28px;width:28px;border-radius:7px;border:1px solid #fecaca;background:#fff;color:#dc2626;cursor:pointer;" title="நீக்கு"><i class="fa-solid fa-trash-can"></i></button>
                                 </div>
                             </div>
-                            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(148px, 1fr)); gap:7px;">
-                                <input type="text" value="${esc(m.nameTam)}" placeholder="பெயர் (தமிழ்)" oninput="window.__expressLabUpdateMember(${idx}, 'nameTam', this.value)" style="height:32px;padding:0 8px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;font-weight:600;">
-                                <input type="text" value="${esc(m.nameEng)}" placeholder="Name (English)" oninput="window.__expressLabUpdateMember(${idx}, 'nameEng', this.value)" style="height:32px;padding:0 8px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;font-weight:600;">
-                                <input type="text" value="${esc(m.dob)}" placeholder="பிறந்த தேதி" oninput="window.__expressLabUpdateMember(${idx}, 'dob', this.value)" style="height:32px;padding:0 8px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;">
-                                <select onchange="window.__expressLabUpdateMember(${idx}, 'gender', this.value)" style="height:32px;padding:0 8px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;background:#fff;">
+                            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:7px;">
+                                <input type="text" value="${esc(m.nameTam)}" placeholder="பெயர் (தமிழ்)" oninput="window.__expressLabUpdateMember(${idx}, 'nameTam', this.value)" style="height:33px;padding:0 8px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;font-weight:600;">
+                                <input type="text" value="${esc(m.nameEng)}" placeholder="Name (English)" oninput="window.__expressLabUpdateMember(${idx}, 'nameEng', this.value)" style="height:33px;padding:0 8px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;font-weight:600;">
+                                <input type="text" value="${esc(m.dob)}" placeholder="பிறந்த தேதி" oninput="window.__expressLabUpdateMember(${idx}, 'dob', this.value)" style="height:33px;padding:0 8px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;">
+                                <select onchange="window.__expressLabUpdateMember(${idx}, 'gender', this.value)" style="height:33px;padding:0 8px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;background:#fff;">
                                     <option value="Female" ${m.gender === 'Female' ? 'selected' : ''}>பெண் (Female)</option>
                                     <option value="Male" ${m.gender !== 'Female' ? 'selected' : ''}>ஆண் (Male)</option>
                                 </select>
-                                <input type="text" value="${esc(m.aadhaarNumber)}" placeholder="${isBirthCert ? 'ஆதார் தேவையில்லை (பிறப்புச் சான்று)' : '12-இலக்க ஆதார்'}" oninput="window.__expressLabUpdateMember(${idx}, 'aadhaarNumber', this.value)" style="height:32px;padding:0 8px;border:1px solid ${isBirthCert ? '#bfdbfe' : '#cbd5e1'};background:${isBirthCert ? '#f8fafc' : '#ffffff'};border-radius:8px;font-size:12px;font-family:monospace;">
+                                <input type="text" value="${esc(m.aadhaarNumber)}" placeholder="${isBirthCert ? 'ஆதார் தேவையில்லை (பிறப்புச் சான்று)' : '12-இலக்க ஆதார்'}" oninput="window.__expressLabUpdateMember(${idx}, 'aadhaarNumber', this.value)" style="height:33px;padding:0 8px;border:1px solid ${isBirthCert ? '#bfdbfe' : '#cbd5e1'};background:${isBirthCert ? '#f8fafc' : '#ffffff'};border-radius:8px;font-size:12px;font-family:monospace;">
                             </div>
                             ${headExtrasHtml}
                         </div>
                     `;
                 }).join('');
             personSectionHtml = `
-                <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:12px; padding:13px 14px; margin-bottom:12px;">
-                    <div style="font-size:12.5px; font-weight:800; color:#0f172a; margin-bottom:9px; display:flex; align-items:center; gap:7px;">
+                <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:12px; padding:14px; margin-bottom:12px; box-shadow:0 1px 2px rgba(15,23,42,0.03);">
+                    <div style="font-size:12.5px; font-weight:800; color:#0f172a; margin-bottom:10px; display:flex; align-items:center; gap:7px;">
                         <i class="fa-solid fa-users" style="color:#059669;"></i> குடும்ப உறுப்பினர்கள் & தலைவர் உறுதிப்படுத்தல்
                     </div>
                     ${rows}
@@ -513,62 +513,62 @@
         } else if (schema.showApplicantCard && labState.members.length > 0) {
             const a = labState.members[0];
             personSectionHtml = `
-                <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:12px; padding:13px 14px; margin-bottom:12px;">
-                    <div style="font-size:12.5px; font-weight:800; color:#0f172a; margin-bottom:9px; display:flex; align-items:center; justify-content:space-between; gap:7px; flex-wrap:wrap;">
+                <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:12px; padding:14px; margin-bottom:12px; box-shadow:0 1px 2px rgba(15,23,42,0.03);">
+                    <div style="font-size:12.5px; font-weight:800; color:#0f172a; margin-bottom:10px; display:flex; align-items:center; justify-content:space-between; gap:7px; flex-wrap:wrap;">
                         <span style="display:inline-flex; align-items:center; gap:7px;"><i class="fa-solid fa-user-check" style="color:#059669;"></i> விண்ணப்பதாரர் விவரங்கள் (AI பிரித்தெடுத்தது)</span>
                         <span style="display:inline-flex; align-items:center; gap:6px;">
                             ${a.docPath ? `<button type="button" onclick="window.__expressLabPreviewDoc('${esc(a.docPath)}', '${esc(a.nameTam || a.nameEng || 'ஆவணம்')}${a.aadhaarBackPath ? ' (முன்பக்கம்)' : ''}')" style="height:26px;padding:0 9px;border-radius:7px;border:1px solid #bae6fd;background:#f0f9ff;color:#0369a1;font-size:11px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:4px;"><i class="fa-solid fa-eye"></i> ${a.aadhaarBackPath ? 'முன் பார்' : 'ஆவணம் பார்'}</button>` : ''}
                             ${a.aadhaarBackPath ? `<button type="button" onclick="window.__expressLabPreviewDoc('${esc(a.aadhaarBackPath)}', '${esc(a.nameTam || a.nameEng || 'ஆவணம்')} (பின்பக்கம்)')" style="height:26px;padding:0 9px;border-radius:7px;border:1px solid #a7f3d0;background:#ecfdf5;color:#047857;font-size:11px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:4px;"><i class="fa-solid fa-eye"></i> பின் பார்</button>` : ''}
                         </span>
                     </div>
-                    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:8px;">
-                        <input type="text" value="${esc(a.nameTam)}" placeholder="பெயர் (தமிழ்)" oninput="window.__expressLabUpdateMember(0, 'nameTam', this.value)" style="height:34px;padding:0 9px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;font-weight:600;">
-                        <input type="text" value="${esc(a.nameEng)}" placeholder="Name (English)" oninput="window.__expressLabUpdateMember(0, 'nameEng', this.value)" style="height:34px;padding:0 9px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;font-weight:600;">
-                        <input type="text" value="${esc(a.fatherOrHusbandNameTam)}" placeholder="தந்தை/கணவர் (தமிழ்)" oninput="window.__expressLabUpdateMember(0, 'fatherOrHusbandNameTam', this.value)" style="height:34px;padding:0 9px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;">
-                        <input type="text" value="${esc(a.dob)}" placeholder="பிறந்த தேதி" oninput="window.__expressLabUpdateMember(0, 'dob', this.value)" style="height:34px;padding:0 9px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;">
-                        <input type="text" value="${esc(a.aadhaarNumber)}" placeholder="ஆதார் எண்" oninput="window.__expressLabUpdateMember(0, 'aadhaarNumber', this.value)" style="height:34px;padding:0 9px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;font-family:monospace;">
+                    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(155px, 1fr)); gap:8px;">
+                        <input type="text" value="${esc(a.nameTam)}" placeholder="பெயர் (தமிழ்)" oninput="window.__expressLabUpdateMember(0, 'nameTam', this.value)" style="height:35px;padding:0 9px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;font-weight:600;">
+                        <input type="text" value="${esc(a.nameEng)}" placeholder="Name (English)" oninput="window.__expressLabUpdateMember(0, 'nameEng', this.value)" style="height:35px;padding:0 9px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;font-weight:600;">
+                        <input type="text" value="${esc(a.fatherOrHusbandNameTam)}" placeholder="தந்தை/கணவர் (தமிழ்)" oninput="window.__expressLabUpdateMember(0, 'fatherOrHusbandNameTam', this.value)" style="height:35px;padding:0 9px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;">
+                        <input type="text" value="${esc(a.dob)}" placeholder="பிறந்த தேதி" oninput="window.__expressLabUpdateMember(0, 'dob', this.value)" style="height:35px;padding:0 9px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;">
+                        <input type="text" value="${esc(a.aadhaarNumber)}" placeholder="ஆதார் எண்" oninput="window.__expressLabUpdateMember(0, 'aadhaarNumber', this.value)" style="height:35px;padding:0 9px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;font-family:monospace;">
                     </div>
                 </div>
             `;
         }
 
-        // 4b. Editable Gas Connection Details Card — SHOWN ONLY when a Gas Book was actually uploaded!
+        // Editable Gas Connection Details Card — SHOWN ONLY when a Gas Book was actually uploaded!
         const gd = labState.gasDetails || { hasGas: false };
         const gasSectionHtml = (schema.subService === 'NEW_CARD' && gd.hasGas === true) ? `
-            <div style="background:#fffbeb; border:1.5px solid #f59e0b; border-radius:12px; padding:13px 14px; margin-bottom:12px;">
-                <div style="font-size:12.5px; font-weight:800; color:#92400e; margin-bottom:9px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+            <div style="background:#ffffff; border:1.5px solid #cbd5e1; border-left:4px solid #0284c7; border-radius:12px; padding:14px; margin-bottom:12px; box-shadow:0 1px 2px rgba(15,23,42,0.03);">
+                <div style="font-size:12.5px; font-weight:800; color:#0f172a; margin-bottom:10px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
                     <span style="display:inline-flex; align-items:center; gap:7px;">
-                        <i class="fa-solid fa-fire-flame-simple" style="color:#d97706;"></i> எரிவாயு இணைப்பு விவரங்கள் (Gas Book — தவறு இருந்தால் இங்கேயே திருத்தலாம்)
+                        <i class="fa-solid fa-fire-flame-simple" style="color:#0284c7;"></i> எரிவாயு இணைப்பு விவரங்கள் (Gas Book — இங்கேயே திருத்தலாம்)
                     </span>
                     <span style="display:inline-flex; align-items:center; gap:6px;">
-                        ${gd.gasBookPath ? `<button type="button" onclick="window.__expressLabPreviewDoc('${esc(gd.gasBookPath)}', 'எரிவாயு நுகர்வோர் அட்டை (Gas Book)')" style="height:26px;padding:0 9px;border-radius:7px;border:1px solid #fcd34d;background:#ffffff;color:#92400e;font-size:11px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:4px;"><i class="fa-solid fa-eye"></i> கேஸ் புக் பார்</button>` : ''}
+                        ${gd.gasBookPath ? `<button type="button" onclick="window.__expressLabPreviewDoc('${esc(gd.gasBookPath)}', 'எரிவாயு நுகர்வோர் அட்டை (Gas Book)')" style="height:26px;padding:0 9px;border-radius:7px;border:1px solid #bae6fd;background:#f0f9ff;color:#0369a1;font-size:11px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:4px;"><i class="fa-solid fa-eye"></i> கேஸ் புக் பார்</button>` : ''}
                         <button type="button" onclick="window.__expressLabClearGas()" style="height:26px;padding:0 9px;border-radius:7px;border:1px solid #fecaca;background:#ffffff;color:#dc2626;font-size:11px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:4px;" title="கேஸ் விவரத்தை நீக்கு"><i class="fa-solid fa-xmark"></i> கேஸ் வேண்டாம்</button>
                     </span>
                 </div>
-                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(165px, 1fr)); gap:8px;">
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(155px, 1fr)); gap:8px;">
                     <div>
-                        <label style="display:block;font-size:11px;font-weight:700;color:#78350f;margin-bottom:3px;">எரிவாயு நிறுவனம்</label>
-                        <select onchange="window.__expressLabUpdateGas('oilCompany', this.value)" style="width:100%;height:34px;padding:0 9px;border:1px solid #fcd34d;border-radius:8px;font-size:12px;font-weight:600;background:#ffffff;color:#0f172a;">
+                        <label style="display:block;font-size:11px;font-weight:700;color:#475569;margin-bottom:3px;">எரிவாயு நிறுவனம்</label>
+                        <select onchange="window.__expressLabUpdateGas('oilCompany', this.value)" style="width:100%;height:34px;padding:0 9px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;font-weight:600;background:#ffffff;color:#0f172a;">
                             <option value="IOC" ${gd.oilCompany === 'IOC' || !gd.oilCompany ? 'selected' : ''}>Indane Gas (IOCL)</option>
                             <option value="HPC" ${gd.oilCompany === 'HPC' ? 'selected' : ''}>HP Gas (HPC)</option>
                             <option value="BPC" ${gd.oilCompany === 'BPC' ? 'selected' : ''}>Bharat Gas (BPCL)</option>
                         </select>
                     </div>
                     <div>
-                        <label style="display:block;font-size:11px;font-weight:700;color:#78350f;margin-bottom:3px;">நுகர்வோர் பெயர் (Consumer Name)</label>
-                        <input type="text" value="${esc(gd.consumerName || '')}" placeholder="Registered Consumer Name" oninput="window.__expressLabUpdateGas('consumerName', this.value)" style="width:100%;height:34px;padding:0 9px;border:1px solid #fcd34d;border-radius:8px;font-size:12px;font-weight:600;background:#ffffff;box-sizing:border-box;">
+                        <label style="display:block;font-size:11px;font-weight:700;color:#475569;margin-bottom:3px;">நுகர்வோர் பெயர்</label>
+                        <input type="text" value="${esc(gd.consumerName || '')}" placeholder="Registered Consumer Name" oninput="window.__expressLabUpdateGas('consumerName', this.value)" style="width:100%;height:34px;padding:0 9px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;font-weight:600;background:#ffffff;box-sizing:border-box;">
                     </div>
                     <div>
-                        <label style="display:block;font-size:11px;font-weight:700;color:#78350f;margin-bottom:3px;">நுகர்வோர் எண் (Consumer No)</label>
-                        <input type="text" value="${esc(gd.consumerNumber || '')}" placeholder="எ.கா: 622601" oninput="window.__expressLabUpdateGas('consumerNumber', this.value)" style="width:100%;height:34px;padding:0 9px;border:1px solid #fcd34d;border-radius:8px;font-size:12px;font-weight:700;font-family:monospace;background:#ffffff;box-sizing:border-box;">
+                        <label style="display:block;font-size:11px;font-weight:700;color:#475569;margin-bottom:3px;">நுகர்வோர் எண்</label>
+                        <input type="text" value="${esc(gd.consumerNumber || '')}" placeholder="எ.கா: 622601" oninput="window.__expressLabUpdateGas('consumerNumber', this.value)" style="width:100%;height:34px;padding:0 9px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;font-weight:700;font-family:monospace;background:#ffffff;box-sizing:border-box;">
                     </div>
                     <div>
-                        <label style="display:block;font-size:11px;font-weight:700;color:#78350f;margin-bottom:3px;">ஏஜென்சி பெயர் (Agency Name)</label>
-                        <input type="text" value="${esc(gd.agencyName || '')}" placeholder="GAS AGENCY NAME" oninput="window.__expressLabUpdateGas('agencyName', this.value)" style="width:100%;height:34px;padding:0 9px;border:1px solid #fcd34d;border-radius:8px;font-size:12px;font-weight:600;background:#ffffff;box-sizing:border-box;">
+                        <label style="display:block;font-size:11px;font-weight:700;color:#475569;margin-bottom:3px;">ஏஜென்சி பெயர்</label>
+                        <input type="text" value="${esc(gd.agencyName || '')}" placeholder="GAS AGENCY NAME" oninput="window.__expressLabUpdateGas('agencyName', this.value)" style="width:100%;height:34px;padding:0 9px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;font-weight:600;background:#ffffff;box-sizing:border-box;">
                     </div>
                     <div>
-                        <label style="display:block;font-size:11px;font-weight:700;color:#78350f;margin-bottom:3px;">சிலிண்டர் எண்ணிக்கை</label>
-                        <select onchange="window.__expressLabUpdateGas('cylinders', this.value)" style="width:100%;height:34px;padding:0 9px;border:1px solid #fcd34d;border-radius:8px;font-size:12px;font-weight:600;background:#ffffff;color:#0f172a;">
+                        <label style="display:block;font-size:11px;font-weight:700;color:#475569;margin-bottom:3px;">சிலிண்டர் எண்ணிக்கை</label>
+                        <select onchange="window.__expressLabUpdateGas('cylinders', this.value)" style="width:100%;height:34px;padding:0 9px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;font-weight:600;background:#ffffff;color:#0f172a;">
                             <option value="1" ${String(gd.cylinders || '1') !== '2' ? 'selected' : ''}>1 சிலிண்டர் (Single)</option>
                             <option value="2" ${String(gd.cylinders || '1') === '2' ? 'selected' : ''}>2 சிலிண்டர் (Double - DBC)</option>
                         </select>
@@ -577,69 +577,95 @@
             </div>
         ` : '';
 
-        // 5. Address Grid (ONLY when schema.showAddressGrid is true!)
+        // Address Grid
         const addr = labState.address;
         const addressHtml = schema.showAddressGrid ? `
-            <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:12px; padding:13px 14px;">
-                <div style="font-size:12.5px; font-weight:800; color:#0f172a; margin-bottom:9px; display:flex; align-items:center; gap:7px;">
+            <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:12px; padding:14px; box-shadow:0 1px 2px rgba(15,23,42,0.03);">
+                <div style="font-size:12.5px; font-weight:800; color:#0f172a; margin-bottom:10px; display:flex; align-items:center; gap:7px;">
                     <i class="fa-solid fa-location-dot" style="color:#0284c7;"></i> முகவரி விவரங்கள்
                 </div>
-                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(155px, 1fr)); gap:8px;">
-                    <input type="text" value="${esc(addr.doorNo)}" placeholder="கதவு எண் (Door No)" oninput="window.__expressLabUpdateAddr('doorNo', this.value)" style="height:34px;padding:0 9px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;">
-                    <input type="text" value="${esc(addr.streetTam)}" placeholder="தெருப் பெயர் (தமிழ்)" oninput="window.__expressLabUpdateAddr('streetTam', this.value)" style="height:34px;padding:0 9px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;">
-                    <input type="text" value="${esc(addr.streetEng)}" placeholder="Street (English)" oninput="window.__expressLabUpdateAddr('streetEng', this.value)" style="height:34px;padding:0 9px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;">
-                    <input type="text" value="${esc(addr.areaTam)}" placeholder="பகுதி / ஊர் (தமிழ்)" oninput="window.__expressLabUpdateAddr('areaTam', this.value)" style="height:34px;padding:0 9px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;">
-                    <input type="text" value="${esc(addr.village)}" placeholder="கிராமம் (Village)" oninput="window.__expressLabUpdateAddr('village', this.value)" style="height:34px;padding:0 9px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;">
-                    <input type="text" value="${esc(addr.taluk)}" placeholder="வட்டம் (Taluk)" oninput="window.__expressLabUpdateAddr('taluk', this.value)" style="height:34px;padding:0 9px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;">
-                    <input type="text" value="${esc(addr.district)}" placeholder="மாவட்டம் (District)" oninput="window.__expressLabUpdateAddr('district', this.value)" style="height:34px;padding:0 9px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;">
-                    <input type="text" value="${esc(addr.pincode)}" placeholder="பின்கோடு" oninput="window.__expressLabUpdateAddr('pincode', this.value)" style="height:34px;padding:0 9px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;font-family:monospace;">
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:8px;">
+                    <input type="text" value="${esc(addr.doorNo)}" placeholder="கதவு எண் (Door No)" oninput="window.__expressLabUpdateAddr('doorNo', this.value)" style="height:35px;padding:0 9px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;">
+                    <input type="text" value="${esc(addr.streetTam)}" placeholder="தெருப் பெயர் (தமிழ்)" oninput="window.__expressLabUpdateAddr('streetTam', this.value)" style="height:35px;padding:0 9px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;">
+                    <input type="text" value="${esc(addr.streetEng)}" placeholder="Street (English)" oninput="window.__expressLabUpdateAddr('streetEng', this.value)" style="height:35px;padding:0 9px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;">
+                    <input type="text" value="${esc(addr.areaTam)}" placeholder="பகுதி / ஊர் (தமிழ்)" oninput="window.__expressLabUpdateAddr('areaTam', this.value)" style="height:35px;padding:0 9px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;">
+                    <input type="text" value="${esc(addr.village)}" placeholder="கிராமம் (Village)" oninput="window.__expressLabUpdateAddr('village', this.value)" style="height:35px;padding:0 9px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;">
+                    <input type="text" value="${esc(addr.taluk)}" placeholder="வட்டம் (Taluk)" oninput="window.__expressLabUpdateAddr('taluk', this.value)" style="height:35px;padding:0 9px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;">
+                    <input type="text" value="${esc(addr.district)}" placeholder="மாவட்டம் (District)" oninput="window.__expressLabUpdateAddr('district', this.value)" style="height:35px;padding:0 9px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;">
+                    <input type="text" value="${esc(addr.pincode)}" placeholder="பின்கோடு" oninput="window.__expressLabUpdateAddr('pincode', this.value)" style="height:35px;padding:0 9px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;font-family:monospace;">
                 </div>
             </div>
         ` : '';
 
+        // Full-Width 2-Column Studio Pro Layout (Left: Checklist + Signature White Upload Card; Right: Details & Review)
         body.innerHTML = `
-            <!-- Zone 1: Per-Service Isolated Smart Checklist -->
-            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:9px; margin-bottom:12px;">
-                ${checklistCardsHtml}
-            </div>
-
-            <!-- Zone 2: Studio Emerald Bulk Drop Box -->
-            <div id="expressLabDropZone" onclick="document.getElementById('expressLabFileInput').click()" style="background:#f0fdf4; border:2px dashed #10b981; border-radius:12px; padding:16px; text-align:center; cursor:pointer; margin-bottom:12px; transition:all 0.2s;">
-                <input type="file" id="expressLabFileInput" multiple accept="image/*,.pdf" style="display:none;" onchange="window.__expressLabHandleFiles(this.files)">
-                <div style="color:#047857; font-size:20px; margin-bottom:4px;"><i class="fa-solid fa-cloud-arrow-up"></i></div>
-                <div style="font-size:13px; font-weight:800; color:#064e3b;">தேவையான ஆவணங்கள் அனைத்தையும் ஒரே நேரத்தில் தேர்ந்தெடுக்க கிளிக் செய்யவும் (அல்லது இழுத்துப் போடவும்)</div>
-                <div style="font-size:11.5px; color:#047857; margin-top:2px;">AI அனைத்துக் கோப்புகளையும் ஒரே நேரத்தில் படித்து மேலே உள்ள பட்டியலில் தானாக ✅ டிக் செய்யும்</div>
-                <div id="expressLabUploadProgress" style="margin-top:6px; font-size:12px; font-weight:700; color:#0284c7;"></div>
-            </div>
-
-            ${validationAlertHtml}
-            ${unrecognizedHtml}
-
-            <!-- Zone 3: Mobile Number + Per-Service Extra Mandatory Fields ONLY -->
-            <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:12px; padding:13px 14px; margin-bottom:12px;">
-                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(195px, 1fr)); gap:10px; align-items:end;">
-                    <div>
-                        <label style="display:block;font-size:11.5px;font-weight:800;color:${labState.mobileNumber.length === 10 ? '#065f46' : '#b45309'};margin-bottom:4px;">
-                            <i class="fa-solid fa-mobile-screen"></i> வாடிக்கையாளர் மொபைல் எண் <span style="color:#dc2626;">*</span>
-                        </label>
-                        <input type="text" maxlength="10" value="${esc(labState.mobileNumber)}" placeholder="10-இலக்க மொபைல் எண்" oninput="window.__expressLabSetMobile(this.value)" style="width:100%;height:34px;padding:0 9px;border:1.5px solid ${labState.mobileNumber.length === 10 ? '#10b981' : '#f59e0b'};border-radius:8px;font-size:12.5px;font-weight:800;font-family:monospace;box-sizing:border-box;">
+            <div style="max-width: 1240px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; align-items: start;">
+                <!-- LEFT COLUMN: Smart Checklist + Signature Studio Upload Card -->
+                <div style="display: flex; flex-direction: column; gap: 12px;">
+                    <div style="display: flex; flex-direction: column; gap: 8px;">
+                        ${checklistCardsHtml}
                     </div>
-                    ${extraFieldsHtml}
+
+                    <!-- Unique eSevaDraft Signature White Studio Upload Card -->
+                    <div id="expressLabDropZone" onclick="document.getElementById('expressLabFileInput').click()" style="background:#ffffff; border:1.5px dashed #cbd5e1; border-radius:14px; padding:22px 18px; text-align:center; cursor:pointer; transition:all 0.2s; box-shadow:0 2px 8px rgba(15,23,42,0.04);" onmouseover="this.style.borderColor='#059669';this.style.boxShadow='0 6px 20px rgba(5,150,105,0.1)';" onmouseout="this.style.borderColor='#cbd5e1';this.style.boxShadow='0 2px 8px rgba(15,23,42,0.04)';">
+                        <input type="file" id="expressLabFileInput" multiple accept="image/*,.pdf" style="display:none;" onchange="window.__expressLabHandleFiles(this.files)">
+                        <div style="width:48px; height:48px; border-radius:14px; background:linear-gradient(135deg,#0f172a 0%,#047857 100%); color:#34d399; display:inline-flex; align-items:center; justify-content:center; font-size:20px; margin-bottom:10px; box-shadow:0 6px 16px rgba(15,23,42,0.18);">
+                            <i class="fa-solid fa-cloud-arrow-up"></i>
+                        </div>
+                        <div style="font-size:13.5px; font-weight:800; color:#0f172a;">ஆவணங்களை இங்கே இழுத்துப் போடவும்</div>
+                        <div style="font-size:11.5px; color:#64748b; margin-top:3px; line-height:1.4;">AI அனைத்துக் கோப்புகளையும் ஒரே நேரத்தில் படித்து மேலே உள்ள பட்டியலில் தானாக ✅ டிக் செய்யும்</div>
+                        <div style="margin-top:12px;">
+                            <span style="display:inline-flex; align-items:center; gap:7px; height:36px; padding:0 16px; border-radius:9px; background:#0f172a; color:#ffffff; font-size:12px; font-weight:700; box-shadow:0 3px 10px rgba(15,23,42,0.18);">
+                                <i class="fa-solid fa-folder-open" style="color:#34d399;"></i> ஆவணங்களைத் தேர்ந்தெடு
+                            </span>
+                        </div>
+                        <div style="margin-top:12px; display:flex; flex-wrap:wrap; gap:5px; justify-content:center;">
+                            ${acceptedChipsHtml}
+                        </div>
+                        <div id="expressLabUploadProgress" style="margin-top:8px; font-size:12px; font-weight:700; color:#0284c7;"></div>
+                    </div>
+
+                    ${unrecognizedHtml}
+                </div>
+
+                <!-- RIGHT COLUMN: Validation + Mobile/Extras + Family Members + Gas + Address -->
+                <div style="min-width: 0;">
+                    ${validationAlertHtml}
+
+                    <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:12px; padding:14px; margin-bottom:12px; box-shadow:0 1px 2px rgba(15,23,42,0.03);">
+                        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(185px, 1fr)); gap:10px; align-items:end;">
+                            <div>
+                                <label style="display:block;font-size:11.5px;font-weight:800;color:${labState.mobileNumber.length === 10 ? '#065f46' : '#334155'};margin-bottom:4px;">
+                                    <i class="fa-solid fa-mobile-screen" style="color:${labState.mobileNumber.length === 10 ? '#059669' : '#0284c7'};"></i> வாடிக்கையாளர் மொபைல் எண் <span style="color:#dc2626;">*</span>
+                                </label>
+                                <input type="text" maxlength="10" value="${esc(labState.mobileNumber)}" placeholder="10-இலக்க மொபைல் எண்" oninput="window.__expressLabSetMobile(this.value)" style="width:100%;height:36px;padding:0 10px;border:1.5px solid ${labState.mobileNumber.length === 10 ? '#10b981' : '#cbd5e1'};border-radius:8px;font-size:13px;font-weight:800;font-family:monospace;box-sizing:border-box;">
+                            </div>
+                            ${extraFieldsHtml}
+                        </div>
+                    </div>
+
+                    ${personSectionHtml}
+                    ${gasSectionHtml}
+                    ${addressHtml}
                 </div>
             </div>
-
-            ${personSectionHtml}
-            ${gasSectionHtml}
-            ${addressHtml}
         `;
 
         const dz = document.getElementById('expressLabDropZone');
         if (dz) {
-            dz.ondragover = (e) => { e.preventDefault(); dz.style.background = '#dcfce7'; };
-            dz.ondragleave = () => { dz.style.background = '#f0fdf4'; };
-            dz.ondrop = (e) => {
+            dz.ondragover = (e) => {
                 e.preventDefault();
                 dz.style.background = '#f0fdf4';
+                dz.style.borderColor = '#059669';
+            };
+            dz.ondragleave = () => {
+                dz.style.background = '#ffffff';
+                dz.style.borderColor = '#cbd5e1';
+            };
+            dz.ondrop = (e) => {
+                e.preventDefault();
+                dz.style.background = '#ffffff';
+                dz.style.borderColor = '#cbd5e1';
                 if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
                     window.__expressLabHandleFiles(e.dataTransfer.files);
                 }
@@ -662,7 +688,7 @@
     window.__expressLabHandleFiles = async function (fileList) {
         const files = Array.from(fileList || []);
         if (files.length === 0 || !selectedSchema) return;
-        const uid = getFounderUid();
+        const uid = getOperatorUid();
         const prog = document.getElementById('expressLabUploadProgress');
         if (prog) prog.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> ${files.length} ஆவணங்கள் AI-ஆல் ஒரே நேரத்தில் படிக்கப்படுகின்றன...`;
 
@@ -670,7 +696,7 @@
             const fd = new FormData();
             fd.append('serviceId', selectedSchema.id);
             files.forEach(f => fd.append('files', f));
-            const res = await fetch('/api/express-lab/analyze-bulk', {
+            const res = await fetch('/api/express/analyze-bulk', {
                 method: 'POST',
                 headers: { 'x-operator-uid': uid },
                 body: fd
@@ -681,7 +707,6 @@
                 return;
             }
 
-            // Merge checklist slots smoothly
             if (data.checklist) {
                 for (const [k, v] of Object.entries(data.checklist)) {
                     if (v && v.done) labState.checklist[k] = v;
@@ -707,7 +732,6 @@
                     labState.checklist.aadhaarMembers.count = labState.members.length;
                 }
             }
-            // If Passport Photo arrived in a second upload after Aadhaar, auto-select Head matching photo gender!
             if (labState.headPhotoGender && labState.members.length > 1 && !labState._headManuallyChosen) {
                 const yrOf = (dob) => { const mm = String(dob || '').match(/\b(19\d{2}|20\d{2})\b/); return mm ? parseInt(mm[1], 10) : 2000; };
                 const curYr = new Date().getFullYear();
@@ -731,7 +755,7 @@
             labState._validationErrors = [];
             labState._validationAttempted = false;
             renderActiveServiceView();
-            const footer = document.getElementById('expressLabFooterStatus');
+            const footer = document.getElementById('expressHomeFooterStatus');
             if (footer) footer.textContent = `✅ ${files.length} ஆவணங்கள் படிக்கப்பட்டன — சரிபார்த்து கீழே கிளிக் செய்யவும்!`;
         } catch (err) {
             if (prog) prog.textContent = `⚠️ பிழை: ${err.message}`;
@@ -767,7 +791,6 @@
             }
         });
 
-        // If newly chosen Head is Female and a Husband member is present, auto-link Husband relation & name!
         if (head.gender === 'Female' && maleSpouse) {
             const spFirst = String(maleSpouse.nameEng || '').trim().toLowerCase().split(/\s+/)[0] || '';
             const curFEng = String(head.fatherOrHusbandNameEng || '').toLowerCase();
@@ -821,56 +844,230 @@
     window.resetExpressLabState = function () {
         labState = createEmptyLabState(selectedSchema);
         renderActiveServiceView();
-        const footer = document.getElementById('expressLabFooterStatus');
+        const footer = document.getElementById('expressHomeFooterStatus');
         if (footer) footer.textContent = '';
     };
 
-    window.saveExpressLabToDraftAndOpenEdit = async function () {
-        if (!selectedSchema) return;
-        const footer = document.getElementById('expressLabFooterStatus');
-        const btn = document.getElementById('btnExpressLabCreateDraft');
+    // Hydrate ANY saved draft from Operator Desk "▶ Continue" directly into Express Home!
+    window.loadDraftIntoExpressHome = async function (citizenProfile, draftId) {
+        const cp = citizenProfile || {};
+        await ensureExpressSchemasLoaded();
 
-        // Strict Pre-Submit Validation: NEVER allow silent missing documents or missing mandatory fields!
-        const missing = [];
+        const targetSub = String(cp.pluginId || cp.subService || cp.targetService || 'NEW_CARD').trim().toUpperCase();
+        const matched = supportedServices.find(s =>
+            s.id.toUpperCase() === targetSub ||
+            s.subService.toUpperCase() === targetSub
+        ) || supportedServices.find(s => s.id === 'TNPDS_NEW_CARD') || supportedServices[0];
+
+        selectedSchema = matched;
+        labState = createEmptyLabState(selectedSchema);
+        labState.existingDraftId = String(draftId || cp.draftId || '').trim();
+        labState.mobileNumber = String(cp.mobileNumber || '').replace(/\D/g, '').slice(-10);
+
+        const docs = cp.documents || {};
+        const snap = cp.expressChecklistSnapshot || {};
         for (const slot of (selectedSchema.checklist || [])) {
-            if (slot.required && !labState.checklist[slot.key]?.done) {
-                missing.push(`"${slot.labelTam}" (${slot.hintTam}) இன்னும் பதிவேற்றப்படவில்லை!`);
+            if (snap[slot.key] && snap[slot.key].done) {
+                labState.checklist[slot.key] = { ...snap[slot.key] };
             }
         }
-        if (labState.mobileNumber.length !== 10 || !['6', '7', '8', '9'].includes(labState.mobileNumber[0])) {
-            missing.push('வாடிக்கையாளரின் சரியான 10-இலக்க மொபைல் எண்ணை உள்ளிடவும்.');
+        // Also hydrate checklist slots from legacy chat drafts' standard document fields!
+        const photoUrl = cp.headPhotoPath || cp.profilePhoto || docs.headPhoto || docs.profilePhoto || '';
+        if (labState.checklist.headPhoto && photoUrl) {
+            labState.checklist.headPhoto = { done: true, count: 1, fileName: 'புகைப்படம்', webUrl: photoUrl, typeTam: 'பாஸ்போர்ட் போட்டோ', files: [{ webUrl: photoUrl }] };
         }
-        for (const f of (selectedSchema.extraFields || [])) {
-            if (f.required && !String(labState.extraValues[f.key] || '').trim()) {
-                missing.push(`"${f.labelTam}" விவரத்தை உள்ளிடவும்.`);
+        if (labState.checklist.applicantAadhaar && (docs.headAadhaar || cp.headAadhaarDocPath)) {
+            const u = docs.headAadhaar || cp.headAadhaarDocPath;
+            labState.checklist.applicantAadhaar = { done: true, count: 1, fileName: 'ஆதார் அட்டை', webUrl: u, typeTam: 'ஆதார் அட்டை', files: [{ webUrl: u }] };
+        }
+        if (labState.checklist.smartCard && docs.smartCard) {
+            labState.checklist.smartCard = { done: true, count: 1, fileName: 'ஸ்மார்ட் கார்டு', webUrl: docs.smartCard, typeTam: 'ஸ்மார்ட் ரேஷன் கார்டு', files: [{ webUrl: docs.smartCard }] };
+        }
+        if (labState.checklist.residenceProof && (cp.residenceProof?.docPath || docs.residenceProof)) {
+            const u = cp.residenceProof?.docPath || docs.residenceProof;
+            labState.checklist.residenceProof = {
+                done: true, count: 1, fileName: 'குடியிருப்புச் சான்று', webUrl: u,
+                type: cp.residenceProof?.type || 'RENTAL_AGREEMENT',
+                typeTam: cp.residenceProof?.typeTam || 'குடியிருப்புச் சான்று',
+                files: [{ webUrl: u }]
+            };
+        }
+        if (labState.checklist.communityProof && docs.communityProof) {
+            labState.checklist.communityProof = { done: true, count: 1, fileName: 'சாதி ஆவணம்', webUrl: docs.communityProof, typeTam: 'சாதி ஆவணம்', files: [{ webUrl: docs.communityProof }] };
+        }
+        if (labState.checklist.incomeProof && docs.incomeProof) {
+            labState.checklist.incomeProof = { done: true, count: 1, fileName: 'வருமான ஆவணம்', webUrl: docs.incomeProof, typeTam: 'வருமான ஆவணம்', files: [{ webUrl: docs.incomeProof }] };
+        }
+        if (labState.checklist.deathCertificate && docs.deathCertificate) {
+            labState.checklist.deathCertificate = { done: true, count: 1, fileName: 'இறப்புச் சான்றிதழ்', webUrl: docs.deathCertificate, typeTam: 'இறப்புச் சான்றிதழ்', files: [{ webUrl: docs.deathCertificate }] };
+        }
+        if (labState.checklist.memberProof && (docs.memberProof || cp.subServiceData?.memberProofPath)) {
+            const u = docs.memberProof || cp.subServiceData?.memberProofPath;
+            labState.checklist.memberProof = { done: true, count: 1, fileName: 'உறுப்பினர் ஆவணம்', webUrl: u, typeTam: 'ஆதார் / பிறப்புச் சான்று', files: [{ webUrl: u }] };
+        }
+
+        // Hydrate Members / Applicant
+        if (Array.isArray(cp.members) && cp.members.length > 0) {
+            labState.members = cp.members.map((m, idx) => ({
+                docType: m.docType || (m.hasAadhaar === false ? 'BIRTH_CERTIFICATE' : 'AADHAAR_CARD'),
+                hasAadhaar: m.hasAadhaar !== false && m.docType !== 'BIRTH_CERTIFICATE',
+                nameEng: m.nameEng || m.name || (idx === 0 ? cp.fullNameEng || '' : ''),
+                nameTam: m.nameTam || (idx === 0 ? cp.fullNameTam || '' : ''),
+                headRelationship: m.headRelationship || (idx === 0 ? (cp.headRelationship || 'Father') : 'Father'),
+                fatherOrHusbandNameEng: m.fatherOrHusbandNameEng || (idx === 0 ? (cp.fatherNameEng || cp.fatherOrHusbandNameEng || '') : ''),
+                fatherOrHusbandNameTam: m.fatherOrHusbandNameTam || (idx === 0 ? (cp.fatherNameTam || cp.fatherOrHusbandNameTam || '') : ''),
+                dob: m.dob || (idx === 0 ? (cp.headDob || cp.dob || '') : ''),
+                gender: m.gender || (idx === 0 ? (cp.headGender || 'Male') : 'Male'),
+                genderTam: (m.gender || 'Male') === 'Female' ? 'பெண்' : 'ஆண்',
+                aadhaarNumber: String(m.aadhaarNumber || (idx === 0 ? cp.headAadhaar || '' : '')).replace(/\D/g, '').slice(0, 12),
+                docPath: m.docPath || (idx === 0 ? (docs.headAadhaar || '') : ''),
+                aadhaarBackPath: m.aadhaarBackPath || '',
+                isHead: idx === 0,
+                relationshipTam: idx === 0 ? 'குடும்பத் தலைவர்' : (m.relationshipTam || m.relationship || 'மற்றவை'),
+                relationshipEng: idx === 0 ? 'Head' : (m.relationshipEng || m.relationship || 'Others')
+            }));
+            labState.headIndex = 0;
+            if (labState.checklist.aadhaarMembers) {
+                labState.checklist.aadhaarMembers.done = true;
+                labState.checklist.aadhaarMembers.count = labState.members.length;
+                labState.checklist.aadhaarMembers.webUrl = labState.members[0]?.docPath || '';
+            }
+        } else if (cp.fullNameTam || cp.fullNameEng || cp.headAadhaar) {
+            labState.members = [{
+                docType: 'AADHAAR_CARD',
+                hasAadhaar: true,
+                nameEng: cp.fullNameEng || '',
+                nameTam: cp.fullNameTam || '',
+                headRelationship: cp.headRelationship || 'Father',
+                fatherOrHusbandNameEng: cp.fatherNameEng || cp.fatherOrHusbandNameEng || '',
+                fatherOrHusbandNameTam: cp.fatherNameTam || cp.fatherOrHusbandNameTam || '',
+                dob: cp.headDob || cp.dob || '',
+                gender: cp.headGender || 'Male',
+                genderTam: cp.headGender === 'Female' ? 'பெண்' : 'ஆண்',
+                aadhaarNumber: String(cp.headAadhaar || '').replace(/\D/g, '').slice(0, 12),
+                docPath: docs.headAadhaar || '',
+                aadhaarBackPath: '',
+                isHead: true,
+                relationshipTam: 'குடும்பத் தலைவர்',
+                relationshipEng: 'Head'
+            }];
+            labState.headIndex = 0;
+            if (labState.checklist.aadhaarMembers) {
+                labState.checklist.aadhaarMembers.done = true;
+                labState.checklist.aadhaarMembers.count = 1;
+                labState.checklist.aadhaarMembers.webUrl = docs.headAadhaar || '';
             }
         }
-        if (selectedSchema.showFamilyTable && labState.members.length > 0) {
-            const headM = labState.members[labState.headIndex] || labState.members[0];
-            if (!String(headM?.fatherOrHusbandNameTam || '').trim() && !String(headM?.fatherOrHusbandNameEng || '').trim()) {
-                missing.push('குடும்பத் தலைவரின் தந்தை / கணவர் பெயரை உள்ளிடவும்.');
+
+        // Hydrate Address
+        labState.address = {
+            doorNo: cp.doorNo || cp.subServiceData?.doorNo || '',
+            streetTam: cp.streetTam || cp.subServiceData?.streetTam || '',
+            streetEng: cp.streetEng || cp.subServiceData?.streetEng || '',
+            areaTam: cp.areaTam || cp.subServiceData?.areaTam || '',
+            areaEng: cp.areaEng || cp.subServiceData?.areaEng || '',
+            village: cp.village || cp.subServiceData?.village || '',
+            villageTam: cp.villageTam || '',
+            taluk: cp.taluk || cp.subServiceData?.taluk || '',
+            talukTam: cp.talukTam || '',
+            district: cp.district || cp.subServiceData?.district || '',
+            districtTam: cp.districtTam || '',
+            pincode: cp.pincode || cp.subServiceData?.pincode || ''
+        };
+
+        // Hydrate Gas Details
+        labState.gasDetails = (cp.gasDetails && cp.gasDetails.hasGas === true)
+            ? { ...cp.gasDetails }
+            : { hasGas: false };
+
+        // Hydrate Extra Fields
+        labState.extraValues = {
+            smartCardNumber: cp.smartCardNumber || cp.rationCardNo || '',
+            canNumber: cp.canNumber || '',
+            annualIncome: cp.annualIncome || '',
+            profession: cp.profession || '',
+            community: cp.community || '',
+            caste: cp.caste || '',
+            religion: cp.religion || '',
+            motherNameTam: cp.motherNameTam || '',
+            residenceYears: cp.residenceYears || '',
+            currentCourse: cp.currentCourse || '',
+            marriageDate: cp.marriageDate || '',
+            memberRelationTam: cp.subServiceData?.memberRelation || '',
+            memberNameTam: cp.subServiceData?.memberNameTam || '',
+            removeReason: cp.subServiceData?.removeReason || '',
+            newHeadNameTam: cp.subServiceData?.newHeadNameTam || '',
+            changeHeadReason: cp.subServiceData?.changeHeadReason || '',
+            newMobileNumber: cp.subServiceData?.newMobileNumber || ''
+        };
+
+        await window.toggleExpressVsClassicChat('express');
+        const footer = document.getElementById('expressHomeFooterStatus');
+        if (footer) footer.textContent = '🔄 சேமித்த வரைவு ஏற்றப்பட்டது — விடுபட்ட ஆவணங்களைச் சேர்த்து தொடரலாம்!';
+    };
+
+    window.saveExpressLabToDraftAndOpenEdit = async function (allowPartial = false) {
+        if (!selectedSchema) return;
+        const footer = document.getElementById('expressHomeFooterStatus');
+        const btn = document.getElementById('btnExpressHomeCreateDraft');
+        const btnPartial = document.getElementById('btnExpressHomeSavePartial');
+
+        if (!allowPartial) {
+            const missing = [];
+            for (const slot of (selectedSchema.checklist || [])) {
+                if (slot.required && !labState.checklist[slot.key]?.done) {
+                    missing.push(`"${slot.labelTam}" (${slot.hintTam}) இன்னும் பதிவேற்றப்படவில்லை!`);
+                }
+            }
+            if (labState.mobileNumber.length !== 10 || !['6', '7', '8', '9'].includes(labState.mobileNumber[0])) {
+                missing.push('வாடிக்கையாளரின் சரியான 10-இலக்க மொபைல் எண்ணை உள்ளிடவும்.');
+            }
+            for (const f of (selectedSchema.extraFields || [])) {
+                if (f.required && !String(labState.extraValues[f.key] || '').trim()) {
+                    missing.push(`"${f.labelTam}" விவரத்தை உள்ளிடவும்.`);
+                }
+            }
+            if (selectedSchema.showFamilyTable && labState.members.length > 0) {
+                const headM = labState.members[labState.headIndex] || labState.members[0];
+                if (!String(headM?.fatherOrHusbandNameTam || '').trim() && !String(headM?.fatherOrHusbandNameEng || '').trim()) {
+                    missing.push('குடும்பத் தலைவரின் தந்தை / கணவர் பெயரை உள்ளிடவும்.');
+                }
+            }
+            if (missing.length > 0) {
+                labState._validationAttempted = true;
+                labState._validationErrors = missing;
+                renderActiveServiceView();
+                const scrollEl = document.getElementById('expressHomeScrollBody');
+                if (scrollEl) scrollEl.scrollTop = 0;
+                if (footer) footer.innerHTML = `<span style="color:#dc2626;">⚠️ ${missing.length} கட்டாய விவரம்/ஆவணம் விடுபட்டுள்ளது — மேலே சரிபார்க்கவும்!</span>`;
+                return;
+            }
+        } else {
+            const hasAnyContent = Boolean(
+                labState.mobileNumber ||
+                labState.members.length > 0 ||
+                Object.values(labState.checklist || {}).some(c => c && c.done)
+            );
+            if (!hasAnyContent) {
+                if (footer) footer.innerHTML = '<span style="color:#dc2626;">⚠️ சேமிக்கக் குறைந்தது மொபைல் எண் அல்லது ஒரு ஆவணத்தையாவது உள்ளிடவும்!</span>';
+                return;
             }
         }
-        if (missing.length > 0) {
-            labState._validationAttempted = true;
-            labState._validationErrors = missing;
-            renderActiveServiceView();
-            const scrollEl = document.getElementById('expressLabScrollBody');
-            if (scrollEl) scrollEl.scrollTop = 0;
-            if (footer) footer.innerHTML = `<span style="color:#dc2626;">⚠️ ${missing.length} கட்டாய விவரம்/ஆவணம் விடுபட்டுள்ளது — மேலே சரிபார்க்கவும்!</span>`;
-            return;
-        }
+
         labState._validationAttempted = false;
         labState._validationErrors = [];
 
         if (btn) btn.disabled = true;
+        if (btnPartial) btnPartial.disabled = true;
         if (footer) footer.textContent = '⏳ வரைவு சேமிக்கப்படுகிறது...';
         try {
-            const uid = getFounderUid();
-            const res = await fetch('/api/express-lab/create-draft', {
+            const uid = getOperatorUid();
+            const res = await fetch('/api/express/create-draft', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'x-operator-uid': uid },
                 body: JSON.stringify({
+                    existingDraftId: labState.existingDraftId || '',
+                    allowPartial: Boolean(allowPartial),
                     serviceId: selectedSchema.id,
                     subService: selectedSchema.subService,
                     mobileNumber: labState.mobileNumber,
@@ -890,10 +1087,15 @@
                 return;
             }
 
+            labState.existingDraftId = data.draftId || labState.existingDraftId;
             localStorage.setItem('eseva_active_customer_mobile', data.mobileNumber);
             if (data.draftId) localStorage.setItem('eseva_active_draft_id', data.draftId);
             window.currentCitizenData = data.citizenProfile;
-            window.closeExpressLabModal();
+
+            if (allowPartial) {
+                if (footer) footer.innerHTML = '<span style="color:#059669;">✅ வரைவு மையப் பணிப்பகுதியில் பாதுகாப்பாகச் சேமிக்கப்பட்டது! எப்போது வேண்டுமானாலும் Continue செய்து தொடரலாம்.</span>';
+                return;
+            }
 
             if (typeof window.openEditModal === 'function') {
                 await window.openEditModal(data.mobileNumber, false);
@@ -902,19 +1104,88 @@
             if (footer) footer.innerHTML = `<span style="color:#dc2626;">⚠️ பிழை: ${esc(err.message)}</span>`;
         } finally {
             if (btn) btn.disabled = false;
+            if (btnPartial) btnPartial.disabled = false;
         }
     };
 
+    // Backwards-compatible hook if anything calls openExpressLabModal()
     window.openExpressLabModal = async function () {
-        const ok = await checkExpressLabAccess();
-        if (!ok) return;
-        const modal = ensureLabModalDom();
-        modal.style.display = 'flex';
+        if (typeof window.switchTab === 'function') window.switchTab('citizen');
         selectedSchema = null;
         pickerActiveTab = 'POPULAR';
         pickerSearchQuery = '';
         labState = createEmptyLabState();
-        renderServicePickerView();
+        await window.toggleExpressVsClassicChat('express');
+    };
+
+    // Clean Header Feedback Quick Modal (replaces old sidebar feedback box!)
+    window.openHeaderFeedbackModal = function () {
+        let fm = document.getElementById('headerFeedbackQuickModal');
+        if (!fm) {
+            fm = document.createElement('div');
+            fm.id = 'headerFeedbackQuickModal';
+            fm.style.cssText = 'display:none; position:fixed; inset:0; z-index:10012; background:rgba(15,23,42,0.58); backdrop-filter:blur(3px); align-items:center; justify-content:center; padding:18px;';
+            fm.onclick = (e) => { if (e.target === fm) fm.style.display = 'none'; };
+            fm.innerHTML = `
+                <div style="width:100%; max-width:440px; background:#ffffff; border-radius:14px; overflow:hidden; box-shadow:0 20px 50px rgba(15,23,42,0.32);">
+                    <div style="background:#0f172a; color:#ffffff; padding:12px 16px; display:flex; justify-content:space-between; align-items:center;">
+                        <div style="font-size:13.5px; font-weight:800; display:flex; align-items:center; gap:8px;">
+                            <i class="fa-regular fa-comment-dots" style="color:#34d399;"></i> உங்கள் கருத்து / பிழைத் தகவல் (Feedback)
+                        </div>
+                        <button type="button" onclick="document.getElementById('headerFeedbackQuickModal').style.display='none'" style="width:28px;height:28px;border-radius:7px;border:none;background:rgba(255,255,255,0.12);color:#fff;cursor:pointer;"><i class="fa-solid fa-xmark"></i></button>
+                    </div>
+                    <div style="padding:16px;">
+                        <textarea id="headerFeedbackText" rows="3" maxlength="1000" placeholder="ஏதேனும் பிழை அல்லது புதிய வசதி வேண்டுமென்றால் இங்கே எழுதி அனுப்புங்கள்..." style="width:100%;padding:10px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:12.5px;font-family:inherit;color:#0f172a;box-sizing:border-box;resize:vertical;outline:none;"></textarea>
+                        <div id="headerFeedbackMsg" style="margin-top:6px;font-size:11.5px;font-weight:700;"></div>
+                        <div style="margin-top:12px;display:flex;justify-content:flex-end;gap:8px;">
+                            <button type="button" onclick="document.getElementById('headerFeedbackQuickModal').style.display='none'" style="height:34px;padding:0 14px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;color:#334155;font-size:12px;font-weight:700;cursor:pointer;">மூடு</button>
+                            <button type="button" onclick="window.__submitHeaderFeedback()" style="height:34px;padding:0 16px;border-radius:8px;border:none;background:#059669;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">அனுப்பு</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(fm);
+        }
+        const msg = document.getElementById('headerFeedbackMsg');
+        if (msg) msg.textContent = '';
+        fm.style.display = 'flex';
+        const ta = document.getElementById('headerFeedbackText');
+        if (ta) setTimeout(() => ta.focus(), 50);
+    };
+
+    window.__submitHeaderFeedback = async function () {
+        const ta = document.getElementById('headerFeedbackText');
+        const msg = document.getElementById('headerFeedbackMsg');
+        const text = String(ta?.value || '').trim();
+        if (!text) {
+            if (msg) { msg.style.color = '#dc2626'; msg.textContent = '⚠️ உங்கள் கருத்தை எழுதி அனுப்பவும்.'; }
+            return;
+        }
+        try {
+            const opInp = document.getElementById('operatorFeedbackInput');
+            if (opInp && typeof window.submitOperatorFeedback === 'function') {
+                opInp.value = text;
+                await window.submitOperatorFeedback();
+            } else {
+                await fetch('/api/feedback', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'x-operator-uid': getOperatorUid() },
+                    body: JSON.stringify({
+                        message: text,
+                        operatorUid: getOperatorUid(),
+                        operatorName: localStorage.getItem('eseva_operator_name') || ''
+                    })
+                });
+            }
+            if (ta) ta.value = '';
+            if (msg) { msg.style.color = '#059669'; msg.textContent = '✅ உங்கள் கருத்து வெற்றிகரமாக அனுப்பப்பட்டது!'; }
+            setTimeout(() => {
+                const fm = document.getElementById('headerFeedbackQuickModal');
+                if (fm) fm.style.display = 'none';
+            }, 900);
+        } catch (e) {
+            if (msg) { msg.style.color = '#dc2626'; msg.textContent = '⚠️ அனுப்புவதில் பிழை: ' + e.message; }
+        }
     };
 
     window.__expressLabPreviewDoc = function (url, title) {
@@ -958,21 +1229,25 @@
     window.closeExpressLabModal = function () {
         const pv = document.getElementById('expressLabDocPreviewOverlay');
         if (pv) pv.style.display = 'none';
-        const modal = document.getElementById('expressLabModal');
-        if (modal) modal.style.display = 'none';
     };
 
-    let _lastCheckedLabUid = null;
-    function syncLabOnUidChange() {
-        const uid = getFounderUid();
-        if (uid !== _lastCheckedLabUid) {
-            _lastCheckedLabUid = uid;
-            checkExpressLabAccess();
+    // Auto-initialize Express Smart Home on Operator startup & login transitions!
+    let _lastInitUid = null;
+    async function syncExpressHomeOnBoot() {
+        hideLegacyLabNavBtn();
+        const uid = getOperatorUid();
+        if (!uid || !isOperatorRole()) return;
+        if (uid !== _lastInitUid) {
+            _lastInitUid = uid;
+            await ensureExpressSchemasLoaded();
+            if (activeHomeMode === 'express') {
+                await window.toggleExpressVsClassicChat('express');
+            }
         }
     }
 
     setTimeout(() => {
-        syncLabOnUidChange();
-        setInterval(syncLabOnUidChange, 4000);
-    }, 2000);
+        syncExpressHomeOnBoot();
+        setInterval(syncExpressHomeOnBoot, 2500);
+    }, 300);
 })();

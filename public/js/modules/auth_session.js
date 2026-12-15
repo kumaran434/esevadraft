@@ -730,10 +730,16 @@
             const isOp = localStorage.getItem('eseva_user_role') === 'operator';
             if (isOp) {
                 switchTab('citizen');
-                const chatArea = document.getElementById('chatInterfaceArea');
-                if (chatArea) chatArea.style.display = 'flex';
                 const sView = document.getElementById('citizenServicesView');
                 if (sView) sView.style.display = 'none';
+
+                if (typeof window.toggleExpressVsClassicChat === 'function') {
+                    window.toggleExpressVsClassicChat('express');
+                    return;
+                }
+
+                const chatArea = document.getElementById('chatInterfaceArea');
+                if (chatArea) chatArea.style.display = 'flex';
 
                 const activeCust = (localStorage.getItem('eseva_active_customer_mobile') || '').split('_')[0].replace(/\D/g, '').slice(-10);
                 if (activeCust) {

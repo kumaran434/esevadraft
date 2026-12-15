@@ -9420,19 +9420,22 @@ async function runTests() {
                     { originalName: 'a.jpg', webUrl: '/uploads/a.jpg', extracted: { documentType: 'AADHAAR_FULL', fullNameEng: 'Kumaran K', aadhaarNumber: '575567662931' } },
                     { originalName: 'sc.jpg', webUrl: '/uploads/sc.jpg', extracted: { documentType: 'SMART_CARD', smartCardNumber: '332145897210' } }
                 ]);
+                const prodSchemas124 = await request('GET', '/api/express/schemas', null, { 'x-operator-uid': 'PlzEG1ptSyQMBe2QFjf8AUS7TJr2' });
                 assert(
+                    prodSchemas124.status === 200 && Array.isArray(prodSchemas124.body?.supportedServices) && prodSchemas124.body.supportedServices.length === 14 &&
                     allSchemas124.length === 14 && tnpdsSchemas124.length === 6 && tnegaSchemas124.length === 8 &&
                     addrSchema124.showFamilyTable === false && addrSchema124.checklist.length === 1 &&
                     incState124.checklist.headPhoto.done === true && incState124.checklist.applicantAadhaar.done === true &&
                     incState124.checklist.smartCard.done === true && incState124.extraValues.smartCardNumber === '332145897210' &&
-                    html124.includes('id="btnExpressLabNav"') &&
-                    labJs124.includes('selectExpressService') &&
+                    html124.includes('id="expressHomeWorkspace"') &&
+                    html124.includes('id="btnHeaderShareApp"') && html124.includes('id="btnHeaderFeedback"') &&
+                    labJs124.includes('selectExpressService') && labJs124.includes('loadDraftIntoExpressHome') &&
                     labJs124.includes('#0f172a') && labJs124.includes('#059669') &&
                     labJs124.includes('fatherOrHusbandNameTam') && labJs124.includes('_validationErrors') &&
                     labJs124.includes('slot.required && !labState.checklist[slot.key]?.done') &&
                     labJs124.includes('expressLabSearchInput') && labJs124.includes('__expressLabSwitchTab') &&
                     labJs124.includes('__expressLabPreviewDoc'),
-                    'TEST 124.all14IsolatedSchemasAndStudioTheme: All 14 services have isolated checklists, Studio UI, Head Father/Husband inputs, validation alerts, View lightbox & Search/Dept Tabs'
+                    'TEST 124.all14IsolatedSchemasAndStudioTheme: Express Home Workspace, Header Share/Feedback, Desk Continue Hydration, all 14 isolated checklists, View lightbox & Search/Dept Tabs verified'
                 );
 
                 passedCount += 3;
