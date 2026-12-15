@@ -692,16 +692,19 @@
                         </div>
                         <div style="font-size:14.5px; font-weight:900; color:#0f172a; letter-spacing:-0.2px; line-height:1.35;">அனைத்து ஆவணங்களையும் ஒரே நேரத்தில் பதிவேற்றம் செய்யவும்</div>
                         <div style="font-size:11.5px; color:#475569; font-weight:600; margin-top:4px; line-height:1.45;">அனைத்துக் கோப்புகளையும் ஒன்றாக இழுத்துப் போடவும் — AI தானாகவே பிரித்து மேலே ✅ டிக் செய்யும்</div>
-                        <div style="margin-top:13px;">
-                            <span style="display:inline-flex; align-items:center; gap:7px; height:37px; padding:0 18px; border-radius:9px; background:#0f172a; color:#ffffff; font-size:12.5px; font-weight:700; box-shadow:0 3px 10px rgba(15,23,42,0.18);">
-                                <i class="fa-solid fa-folder-open" style="color:#34d399;"></i> அனைத்து ஆவணங்களையும் தேர்ந்தெடு
+                        <div style="margin-top:13px; display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap;">
+                            <span style="display:inline-flex; align-items:center; gap:7px; height:37px; padding:0 16px; border-radius:9px; background:#0f172a; color:#ffffff; font-size:12px; font-weight:700; box-shadow:0 3px 10px rgba(15,23,42,0.18);">
+                                <i class="fa-solid fa-folder-open" style="color:#34d399;"></i> ஆவணங்களைத் தேர்ந்தெடு
                             </span>
+                            <button type="button" onclick="event.stopPropagation(); window.__expressLabPasteFromClipboard();" style="display:inline-flex; align-items:center; gap:6px; height:37px; padding:0 14px; border-radius:9px; border:1.5px solid #10b981; background:#ecfdf5; color:#047857; font-size:12px; font-weight:800; cursor:pointer; box-shadow:0 2px 6px rgba(16,185,129,0.14);" title="WhatsApp-லிருந்து Copy செய்த படத்தை இங்கே ஒட்ட கிளிக் செய்யவும் (அல்லது Ctrl+V)">
+                                <i class="fa-regular fa-paste"></i> 📋 ஒட்டு (Paste)
+                            </button>
                         </div>
                         <div style="margin-top:12px; display:flex; flex-wrap:wrap; gap:5px; justify-content:center;">
                             ${acceptedChipsHtml}
                         </div>
-                        <div style="margin-top:10px; font-size:11px; font-weight:700; color:#047857; background:#ecfdf5; border:1px solid #a7f3d0; display:inline-flex; align-items:center; gap:5px; padding:3px 10px; border-radius:999px;">
-                            <i class="fa-regular fa-paste"></i> WhatsApp-லிருந்து Copy செய்து இங்கே <b>Ctrl+V</b> ஒட்டலாம்
+                        <div style="margin-top:10px; font-size:11px; font-weight:600; color:#64748b;">
+                            WhatsApp-ல் படத்தை <b>Copy</b> செய்து மேலே உள்ள <b>"📋 ஒட்டு (Paste)"</b> கிளிக் செய்யவும் (அல்லது <b>Ctrl+V</b>)
                         </div>
                         <div id="expressLabUploadProgress" style="margin-top:8px; font-size:12px; font-weight:700; color:#0284c7;"></div>
                     </div>
@@ -1391,6 +1394,36 @@
         }
     }
 
+    // 1-Click "📋 ஒட்டு (Paste)" Button + Universal Clipboard Image Reader (WhatsApp Web, WhatsApp Desktop, Screenshots)
+    window.__expressLabPasteFromClipboard = async function () {
+        if (!selectedSchema) return;
+        try {
+            if (navigator.clipboard && typeof navigator.clipboard.read === 'function') {
+                const items = await navigator.clipboard.read();
+                const pastedFiles = [];
+                let idx = 0;
+                for (const clipItem of items) {
+                    const imgType = (clipItem.types || []).find(t => /^image\//i.test(t));
+                    if (imgType) {
+                        const blob = await clipItem.getType(imgType);
+                        if (blob && blob.size > 0) {
+                            const ext = (imgType.split('/')[1] || 'png').replace(/[^a-z0-9]/gi, '');
+                            pastedFiles.push(new File([blob], `WhatsAppPaste_${Date.now()}_${++idx}.${ext}`, { type: imgType }));
+                        }
+                    }
+                }
+                if (pastedFiles.length > 0) {
+                    showExpressFloatingPopup(`📋 <span>கிளிப்போர்டிலிருந்து <b>${pastedFiles.length} படம்</b> ஒட்டப்பட்டது — AI படிக்கிறது...</span>`, 'ok');
+                    await window.__expressLabHandleFiles(pastedFiles);
+                    return;
+                }
+            }
+            showExpressFloatingPopup('💡 <span>கிளிப்போர்டில் படம் இல்லை! முதலில் WhatsApp-ல் படத்தைத் திறந்து <b>Right Click ➔ Copy Image</b> செய்துவிட்டு, பிறகு இங்கே <b>"📋 ஒட்டு (Paste)"</b> கிளிக் செய்யவும்.</span>', 'warn');
+        } catch (err) {
+            showExpressFloatingPopup('💡 <span>கீபோர்டில் <b>Ctrl + V</b> அழுத்தவும் — அல்லது படத்தை இழுத்துப் போடவும்!</span>', 'warn');
+        }
+    };
+
     // Global Ctrl+V WhatsApp / Clipboard Image Paste directly into Express Home!
     document.addEventListener('paste', (e) => {
         if (activeHomeMode !== 'express' || !selectedSchema) return;
@@ -1421,8 +1454,14 @@
 
         if (pastedFiles.length > 0) {
             e.preventDefault();
-            showExpressFloatingPopup(`📋 <span>கிளிப்போர்டிலிருந்து <b>${pastedFiles.length} ஆவணம்</b> பெறப்பட்டது — AI படிக்கிறது...</span>`, 'info');
+            showExpressFloatingPopup(`📋 <span>கிளிப்போர்டிலிருந்து <b>${pastedFiles.length} ஆவணம்</b> பெறப்பட்டது — AI படிக்கிறது...</span>`, 'ok');
             window.__expressLabHandleFiles(pastedFiles);
+        } else {
+            // If user pressed Ctrl+V outside a text input (e.g. WhatsApp Desktop copied image), try Clipboard API fallback!
+            const tag = String(document.activeElement?.tagName || '').toUpperCase();
+            if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') {
+                window.__expressLabPasteFromClipboard();
+            }
         }
     });
 
