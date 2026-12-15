@@ -24,6 +24,7 @@ const { resolveTnDistrict } = require('../../tn_district_mapper');
 const { ensureBilingualPair, normalizeTamilInitialsFromEnglish } = require('../utils/bilingual_helper');
 const { getExpressServiceSchema, listExpressServiceSchemas } = require('../services/express_service_schemas');
 const { produceCompliantDocument, produceDualSidedDocument, produceCompliantPassportPhoto } = require('../../photo_studio');
+const { resolveServiceDocumentPolicy } = require('../services/govt_document_policy');
 
 let _expressSharp = null;
 function getExpressSharp() {
@@ -59,14 +60,43 @@ async function normalizeSingleExpressFile(filePath, extracted, schema) {
     const rotDeg = [0, 90, 180, 270].includes(Number(extracted?.rotationDegrees)) ? Number(extracted.rotationDegrees) : 0;
     const docBox = Array.isArray(extracted?.documentBoundingBox) && extracted.documentBoundingBox.length === 4 ? extracted.documentBoundingBox : null;
     const faceBox = Array.isArray(extracted?.faceBoundingBox) && extracted.faceBoundingBox.length === 4 ? extracted.faceBoundingBox : null;
+    const policy = resolveServiceDocumentPolicy({ service: schema.id, portal: schema.portal });
+    const fileSizeBytes = fs.statSync(filePath).size;
+    const sharp = getExpressSharp();
 
     try {
         if (dType === 'PASSPORT_PHOTO') {
+            // Govt Portal Limit Check: TNPDS allows up to 5 MB (safe 4.5 MB); TNeGA strictly <= 46 KB!
+            // If photo is ALREADY safely under this service's portal limit, NEVER stretch/zoom/blur it!
+            const safePhotoMaxBytes = schema.portal === 'TNPDS'
+                ? Math.max(policy.photoMaxBytes || 500 * 1024, 4.5 * 1024 * 1024)
+                : (policy.photoMaxBytes || 46 * 1024);
+
+            let exifOrient = 1;
+            if (sharp) {
+                try { exifOrient = (await sharp(filePath).metadata())?.orientation || 1; } catch (_) {}
+            }
+
+            if (fileSizeBytes <= safePhotoMaxBytes && rotDeg === 0 && exifOrient <= 1) {
+                // 100% original crisp clarity preserved untouched!
+                return publishToExpressUploads(filePath);
+            }
+            if (fileSizeBytes <= safePhotoMaxBytes && sharp) {
+                // Only rotate upright at ultra-crisp quality 96 — ZERO zoom crop, ZERO upscaling blur!
+                const rotOut = path.join(EXPRESS_UPLOAD_DIR, `UprightPhoto${Date.now()}${Math.floor(Math.random() * 1000)}.jpg`);
+                let p = sharp(filePath).rotate();
+                if (rotDeg !== 0) p = p.rotate(rotDeg);
+                await p.jpeg({ quality: 96, mozjpeg: true }).toFile(rotOut);
+                if (fs.statSync(rotOut).size <= safePhotoMaxBytes) {
+                    return publishToExpressUploads(rotOut);
+                }
+            }
+
+            // Exceeds portal photo limit (e.g. > 50 KB for TNeGA or > 4.5 MB for TNPDS): compress cleanly!
             let uprightSrc = filePath;
-            const sharp = getExpressSharp();
             if (sharp && rotDeg !== 0) {
                 const rotOut = path.join(EXPRESS_UPLOAD_DIR, `UprightPhoto${Date.now()}${Math.floor(Math.random() * 1000)}.jpg`);
-                await sharp(filePath).rotate().rotate(rotDeg).jpeg({ quality: 94 }).toFile(rotOut);
+                await sharp(filePath).rotate().rotate(rotDeg).jpeg({ quality: 95 }).toFile(rotOut);
                 uprightSrc = rotOut;
             }
             const out = await produceCompliantPassportPhoto(uprightSrc, {
@@ -78,6 +108,28 @@ async function normalizeSingleExpressFile(filePath, extracted, schema) {
             return publishToExpressUploads(out || uprightSrc);
         }
 
+        // Single standalone document: preserve 100% original sharpness if ALREADY upright & within this service's KB limit!
+        const safeDocMaxBytes = policy.maxSizeBytes || (schema.portal === 'TNPDS' ? 850 * 1024 : 185 * 1024);
+        let exifOrient = 1;
+        if (sharp) {
+            try { exifOrient = (await sharp(filePath).metadata())?.orientation || 1; } catch (_) {}
+        }
+
+        if (fileSizeBytes <= safeDocMaxBytes && rotDeg === 0 && exifOrient <= 1) {
+            return publishToExpressUploads(filePath);
+        }
+        if (fileSizeBytes <= safeDocMaxBytes && sharp) {
+            // Only straighten upright at high quality 94 — zero unnecessary downscaling!
+            const rotOut = path.join(EXPRESS_UPLOAD_DIR, `UprightDoc${Date.now()}${Math.floor(Math.random() * 1000)}.jpg`);
+            let p = sharp(filePath).rotate();
+            if (rotDeg !== 0) p = p.rotate(rotDeg);
+            await p.jpeg({ quality: 94, mozjpeg: true }).toFile(rotOut);
+            if (fs.statSync(rotOut).size <= safeDocMaxBytes) {
+                return publishToExpressUploads(rotOut);
+            }
+        }
+
+        // Only when document EXCEEDS this service's portal KB ceiling, compress cleanly to exact service policy!
         const isHorizontalCard = [
             'AADHAAR_FULL', 'AADHAAR_FRONT', 'AADHAAR_BACK',
             'SMART_CARD', 'SMART_CARD_FRONT', 'SMART_CARD_BACK',
@@ -93,12 +145,10 @@ async function normalizeSingleExpressFile(filePath, extracted, schema) {
         });
         return publishToExpressUploads(out || filePath);
     } catch (_) {
-        // Fallback: at minimum enforce EXIF + AI upright rotation via sharp so preview is NEVER sideways/upside-down!
         try {
-            const sharp = getExpressSharp();
             if (sharp && rotDeg !== 0) {
                 const rotOut = path.join(EXPRESS_UPLOAD_DIR, `UprightDoc${Date.now()}${Math.floor(Math.random() * 1000)}.jpg`);
-                await sharp(filePath).rotate().rotate(rotDeg).jpeg({ quality: 90 }).toFile(rotOut);
+                await sharp(filePath).rotate().rotate(rotDeg).jpeg({ quality: 92 }).toFile(rotOut);
                 return publishToExpressUploads(rotOut);
             }
         } catch (__) {}
