@@ -237,6 +237,11 @@
                 ? (slot.multiple ? `✅ ${st.count} கோப்பு(கள்) கண்டறியப்பட்டன` : `✅ ${st.typeTam || st.fileName}`)
                 : `${isMissingHighlight ? '⚠️ கட்டாயம் பதிவேற்றவும் • ' : (slot.required ? 'கட்டாயம் • ' : 'விருப்பம் • ')}${slot.hintTam}`;
 
+            const viewUrl = st.webUrl || (Array.isArray(st.files) && st.files[0]?.webUrl) || '';
+            const viewBtnHtml = (isOk && viewUrl)
+                ? `<button type="button" onclick="window.__expressLabPreviewDoc('${esc(viewUrl)}', '${esc(slot.labelTam)}')" style="height:26px;padding:0 8px;border-radius:7px;border:1px solid #a7f3d0;background:#ffffff;color:#047857;font-size:11px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:4px;flex-shrink:0;" title="ஆவணத்தைப் பார்க்க"><i class="fa-solid fa-eye"></i> பார்</button>`
+                : '';
+
             return `
                 <div style="background:${bgCol}; border:1.5px solid ${borderCol}; border-radius:10px; padding:10px 12px; display:flex; align-items:center; gap:10px;">
                     ${badge}
@@ -244,6 +249,7 @@
                         <div style="font-size:12px; font-weight:800; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(slot.labelTam)}</div>
                         <div style="font-size:11px; color:${isOk ? '#047857' : (isMissingHighlight ? '#dc2626' : '#64748b')}; font-weight:${isMissingHighlight ? '700' : '500'}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:1px;">${esc(statusText)}</div>
                     </div>
+                    ${viewBtnHtml}
                 </div>
             `;
         }).join('');
@@ -260,7 +266,7 @@
         const unrecognizedHtml = labState.unrecognizedFiles.length > 0
             ? `<div style="background:#fffbeb; border:1px solid #f59e0b; border-radius:10px; padding:9px 12px; margin-bottom:12px; font-size:12px; color:#92400e;">
                 <strong><i class="fa-solid fa-triangle-exclamation"></i> கவனிக்க வேண்டிய கோப்புகள்:</strong>
-                ${labState.unrecognizedFiles.map(u => `<div style="margin-top:2px;">• ${esc(u.fileName)} — ${esc(u.feedbackTamil)}</div>`).join('')}
+                ${labState.unrecognizedFiles.map(u => `<div style="margin-top:4px;display:flex;align-items:center;justify-content:space-between;gap:8px;"><span>• ${esc(u.fileName)} — ${esc(u.feedbackTamil)}</span>${u.webUrl ? `<button type="button" onclick="window.__expressLabPreviewDoc('${esc(u.webUrl)}', '${esc(u.fileName)}')" style="height:24px;padding:0 8px;border-radius:6px;border:1px solid #f59e0b;background:#fff;color:#92400e;font-size:11px;font-weight:700;cursor:pointer;flex-shrink:0;"><i class="fa-solid fa-eye"></i> பார்</button>` : ''}</div>`).join('')}
                </div>`
             : '';
 
@@ -316,8 +322,10 @@
                                     <input type="radio" name="expressLabHeadRadio" ${isHead ? 'checked' : ''} onchange="window.__expressLabSetHead(${idx})" style="accent-color:#059669;">
                                     ${isHead ? 'குடும்பத் தலைவர் (தேர்ந்தெடுக்கப்பட்டது)' : 'இவரைக் குடும்பத் தலைவராக்கு'}
                                 </label>
-                                <div style="display:flex; align-items:center; gap:7px;">
+                                <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
                                     ${relCtrl}
+                                    ${m.docPath ? `<button type="button" onclick="window.__expressLabPreviewDoc('${esc(m.docPath)}', '${esc(m.nameTam || m.nameEng || 'ஆதார்')}${m.aadhaarBackPath ? ' (முன்பக்கம்)' : ''}')" style="height:28px;padding:0 8px;border-radius:7px;border:1px solid #bae6fd;background:#f0f9ff;color:#0369a1;font-size:11px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:4px;" title="ஆவணத்தைப் பார்க்க"><i class="fa-solid fa-eye"></i> ${m.aadhaarBackPath ? 'முன்' : 'பார்'}</button>` : ''}
+                                    ${m.aadhaarBackPath ? `<button type="button" onclick="window.__expressLabPreviewDoc('${esc(m.aadhaarBackPath)}', '${esc(m.nameTam || m.nameEng || 'ஆதார்')} (பின்பக்கம்)')" style="height:28px;padding:0 8px;border-radius:7px;border:1px solid #a7f3d0;background:#ecfdf5;color:#047857;font-size:11px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:4px;" title="பின்பக்கம் பார்க்க"><i class="fa-solid fa-eye"></i> பின்</button>` : ''}
                                     <button type="button" onclick="window.__expressLabRemoveMember(${idx})" style="height:28px;width:28px;border-radius:7px;border:1px solid #fecaca;background:#fff;color:#dc2626;cursor:pointer;" title="நீக்கு"><i class="fa-solid fa-trash-can"></i></button>
                                 </div>
                             </div>
@@ -347,8 +355,12 @@
             const a = labState.members[0];
             personSectionHtml = `
                 <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:12px; padding:13px 14px; margin-bottom:12px;">
-                    <div style="font-size:12.5px; font-weight:800; color:#0f172a; margin-bottom:9px; display:flex; align-items:center; gap:7px;">
-                        <i class="fa-solid fa-user-check" style="color:#059669;"></i> விண்ணப்பதாரர் விவரங்கள் (AI பிரித்தெடுத்தது)
+                    <div style="font-size:12.5px; font-weight:800; color:#0f172a; margin-bottom:9px; display:flex; align-items:center; justify-content:space-between; gap:7px; flex-wrap:wrap;">
+                        <span style="display:inline-flex; align-items:center; gap:7px;"><i class="fa-solid fa-user-check" style="color:#059669;"></i> விண்ணப்பதாரர் விவரங்கள் (AI பிரித்தெடுத்தது)</span>
+                        <span style="display:inline-flex; align-items:center; gap:6px;">
+                            ${a.docPath ? `<button type="button" onclick="window.__expressLabPreviewDoc('${esc(a.docPath)}', '${esc(a.nameTam || a.nameEng || 'ஆவணம்')}${a.aadhaarBackPath ? ' (முன்பக்கம்)' : ''}')" style="height:26px;padding:0 9px;border-radius:7px;border:1px solid #bae6fd;background:#f0f9ff;color:#0369a1;font-size:11px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:4px;"><i class="fa-solid fa-eye"></i> ${a.aadhaarBackPath ? 'முன் பார்' : 'ஆவணம் பார்'}</button>` : ''}
+                            ${a.aadhaarBackPath ? `<button type="button" onclick="window.__expressLabPreviewDoc('${esc(a.aadhaarBackPath)}', '${esc(a.nameTam || a.nameEng || 'ஆவணம்')} (பின்பக்கம்)')" style="height:26px;padding:0 9px;border-radius:7px;border:1px solid #a7f3d0;background:#ecfdf5;color:#047857;font-size:11px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:4px;"><i class="fa-solid fa-eye"></i> பின் பார்</button>` : ''}
+                        </span>
                     </div>
                     <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:8px;">
                         <input type="text" value="${esc(a.nameTam)}" placeholder="பெயர் (தமிழ்)" oninput="window.__expressLabUpdateMember(0, 'nameTam', this.value)" style="height:34px;padding:0 9px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;font-weight:600;">
@@ -625,7 +637,47 @@
         renderServicePickerView();
     };
 
+    window.__expressLabPreviewDoc = function (url, title) {
+        if (!url) return;
+        let pv = document.getElementById('expressLabDocPreviewOverlay');
+        if (!pv) {
+            pv = document.createElement('div');
+            pv.id = 'expressLabDocPreviewOverlay';
+            pv.style.cssText = 'display:none; position:fixed; inset:0; z-index:10015; background:rgba(15,23,42,0.82); backdrop-filter:blur(4px); align-items:center; justify-content:center; padding:20px;';
+            pv.onclick = (e) => { if (e.target === pv) pv.style.display = 'none'; };
+            document.body.appendChild(pv);
+        }
+        const isPdf = /\.pdf(\?|$)/i.test(url);
+        const bodyContent = isPdf
+            ? `<iframe src="${esc(url)}" style="width:100%; height:72vh; border:none; border-radius:8px; background:#ffffff;"></iframe>`
+            : `<img src="${esc(url)}" alt="${esc(title || 'ஆவணம்')}" style="max-width:100%; max-height:72vh; border-radius:8px; object-fit:contain; box-shadow:0 8px 24px rgba(0,0,0,0.35);">`;
+
+        pv.innerHTML = `
+            <div style="width:100%; max-width:860px; background:#ffffff; border-radius:12px; overflow:hidden; box-shadow:0 24px 64px rgba(0,0,0,0.5); display:flex; flex-direction:column;">
+                <div style="background:#0f172a; color:#ffffff; padding:11px 16px; display:flex; justify-content:space-between; align-items:center; gap:10px;">
+                    <div style="font-size:13.5px; font-weight:700; display:flex; align-items:center; gap:8px;">
+                        <i class="fa-solid fa-eye" style="color:#34d399;"></i> ${esc(title || 'ஆவண முன்னோட்டம்')}
+                    </div>
+                    <div style="display:flex; align-items:center; gap:8px;">
+                        <a href="${esc(url)}" target="_blank" rel="noopener" style="height:30px; padding:0 10px; border-radius:7px; border:1px solid rgba(255,255,255,0.25); background:rgba(255,255,255,0.1); color:#ffffff; font-size:11.5px; font-weight:600; text-decoration:none; display:inline-flex; align-items:center; gap:5px;">
+                            <i class="fa-solid fa-up-right-from-square"></i> முழுத் திரையில் திற
+                        </a>
+                        <button type="button" onclick="document.getElementById('expressLabDocPreviewOverlay').style.display='none'" style="width:30px; height:30px; border-radius:7px; border:1px solid rgba(248,113,113,0.45); background:rgba(239,68,68,0.2); color:#fecaca; cursor:pointer; font-size:14px;">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                </div>
+                <div style="padding:16px; background:#f8fafc; display:flex; align-items:center; justify-content:center; min-height:260px;">
+                    ${bodyContent}
+                </div>
+            </div>
+        `;
+        pv.style.display = 'flex';
+    };
+
     window.closeExpressLabModal = function () {
+        const pv = document.getElementById('expressLabDocPreviewOverlay');
+        if (pv) pv.style.display = 'none';
         const modal = document.getElementById('expressLabModal');
         if (modal) modal.style.display = 'none';
     };

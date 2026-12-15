@@ -23,6 +23,7 @@ const { getOrCreateSession, resolveOperatorUid, buildDraftId } = require('../ser
 const { resolveTnDistrict } = require('../../tn_district_mapper');
 const { ensureBilingualPair, normalizeTamilInitialsFromEnglish } = require('../utils/bilingual_helper');
 const { getExpressServiceSchema, listExpressServiceSchemas } = require('../services/express_service_schemas');
+const { produceDualSidedDocument } = require('../../photo_studio');
 
 const EXPRESS_UPLOAD_DIR = path.join(__dirname, '..', '..', 'uploads');
 if (!fs.existsSync(EXPRESS_UPLOAD_DIR)) {
@@ -140,8 +141,49 @@ function assembleExpressServiceState(serviceIdOrSub = 'TNPDS_NEW_CARD', extracte
             const cleanAadhaar = String(ext.aadhaarNumber || '').replace(/\D/g, '').slice(0, 12);
             const isBackOnly = dType === 'AADHAAR_BACK' && !ext.fullNameEng && !ext.fullNameTam;
             if (isBackOnly) {
-                const frontOnly = rawMembers.find(m => !m.aadhaarBackPath && m.docType === 'AADHAAR_CARD');
-                if (frontOnly) frontOnly.aadhaarBackPath = webUrl || filePath;
+                // Strictly match Back side to its EXACT owner by 12-digit Aadhaar number FIRST!
+                let targetMember = cleanAadhaar.length === 12
+                    ? rawMembers.find(m => m.aadhaarNumber === cleanAadhaar)
+                    : null;
+                if (!targetMember && !cleanAadhaar) {
+                    const frontOnlyList = rawMembers.filter(m => !m.aadhaarBackPath && m.docType === 'AADHAAR_CARD');
+                    if (frontOnlyList.length === 1) targetMember = frontOnlyList[0];
+                }
+                if (targetMember) {
+                    targetMember.aadhaarBackPath = webUrl || filePath;
+                    // Back side of Aadhaar often carries Father/Husband name & Address!
+                    const bFEng = String(ext.fatherOrHusbandNameEng || ext.fatherNameEng || ext.careOfEng || '').trim();
+                    const bFTam = String(ext.fatherOrHusbandNameTam || ext.fatherNameTam || ext.careOfTam || '').trim() || (bFEng ? ensureBilingualPair(bFEng, '').tam : '');
+                    if (bFEng && !targetMember.fatherOrHusbandNameEng) targetMember.fatherOrHusbandNameEng = bFEng;
+                    if (bFTam && !targetMember.fatherOrHusbandNameTam) targetMember.fatherOrHusbandNameTam = bFTam;
+                } else if (cleanAadhaar.length === 12) {
+                    // Back arrived before Front in parallel Promise.all — reserve slot by exact 12-digit Aadhaar!
+                    const bFEng = String(ext.fatherOrHusbandNameEng || ext.fatherNameEng || ext.careOfEng || '').trim();
+                    const bFTam = String(ext.fatherOrHusbandNameTam || ext.fatherNameTam || ext.careOfTam || '').trim() || (bFEng ? ensureBilingualPair(bFEng, '').tam : '');
+                    rawMembers.push({
+                        docType: 'AADHAAR_CARD',
+                        hasAadhaar: true,
+                        nameEng: '',
+                        nameTam: '',
+                        headRelationship: /husband|w\/o|கணவர்/i.test(String(ext.headRelationship || ext.careOfType || '')) ? 'Husband' : 'Father',
+                        fatherOrHusbandNameEng: bFEng,
+                        fatherOrHusbandNameTam: bFTam,
+                        dob: '',
+                        gender: 'Male',
+                        genderTam: 'ஆண்',
+                        aadhaarNumber: cleanAadhaar,
+                        fileName,
+                        docPath: '',
+                        aadhaarBackPath: webUrl || filePath
+                    });
+                } else {
+                    unrecognizedFiles.push({
+                        fileName,
+                        webUrl,
+                        documentType: dType,
+                        feedbackTamil: 'ஆதார் பின்பக்கத்தில் 12-இலக்க எண் தெளிவாக இல்லை — பல உறுப்பினர்கள் உள்ளதால் தவறாக இணைப்பதைத் தவிர்க்கப் பட்டது. முன்-பின் சேர்ந்த படமாகப் பதிவேற்றவும்.'
+                    });
+                }
             } else {
                 const existingIdx = cleanAadhaar.length === 12 ? rawMembers.findIndex(m => m.aadhaarNumber === cleanAadhaar) : -1;
                 const nameEng = String(ext.fullNameEng || '').trim();
@@ -215,6 +257,7 @@ function assembleExpressServiceState(serviceIdOrSub = 'TNPDS_NEW_CARD', extracte
         } else {
             unrecognizedFiles.push({
                 fileName,
+                webUrl,
                 documentType: dType,
                 feedbackTamil: ext.feedbackTamil || `இந்த ஆவணம் (${dType}) "${schema.titleTam}" சேவையின் பட்டியலில் பொருந்தவில்லை`
             });
@@ -383,12 +426,50 @@ router.post('/api/express-lab/create-draft', async (req, res) => {
 
         const headIdx = rawMembers.length > 0 ? Math.max(0, Math.min(rawMembers.length - 1, Number(body.headIndex) || 0)) : 0;
         const head = rawMembers[headIdx] || {};
-        const orderedMembers = rawMembers.length > 0
+        const resolveDiskUpload = (p) => {
+            if (!p) return '';
+            const str = String(p).trim();
+            if (fs.existsSync(str)) return str;
+            const candidate = path.join(EXPRESS_UPLOAD_DIR, path.basename(str));
+            return fs.existsSync(candidate) ? candidate : '';
+        };
+
+        const rawOrderedMembers = rawMembers.length > 0
             ? [
                 { ...head, name: head.nameEng || head.nameTam || '', relationship: 'Head', relationshipEng: 'Head', relationshipTam: 'குடும்பத் தலைவர்' },
                 ...rawMembers.filter((_, i) => i !== headIdx).map(m => ({ ...m, name: m.nameEng || m.nameTam || '', relationship: m.relationshipTam || m.relationshipEng || 'மற்றவை' }))
             ]
             : [];
+
+        // Auto-merge 2-sided Aadhaar (Front + Back matched by 12-digit number) into one portal-compliant 2-in-1 document!
+        const orderedMembers = await Promise.all(rawOrderedMembers.map(async (m) => {
+            if (m.docPath && m.aadhaarBackPath) {
+                const frontDisk = resolveDiskUpload(m.docPath);
+                const backDisk = resolveDiskUpload(m.aadhaarBackPath);
+                if (frontDisk && backDisk) {
+                    try {
+                        const mergedDisk = await produceDualSidedDocument(frontDisk, backDisk, undefined, {
+                            service: schema.id,
+                            portal: schema.portal
+                        });
+                        if (mergedDisk && fs.existsSync(mergedDisk)) {
+                            const mergedName = path.basename(mergedDisk);
+                            const dstInUploads = path.join(EXPRESS_UPLOAD_DIR, mergedName);
+                            if (path.resolve(mergedDisk) !== path.resolve(dstInUploads)) {
+                                try { fs.copyFileSync(mergedDisk, dstInUploads); } catch (_) {}
+                            }
+                            return {
+                                ...m,
+                                aadhaarFrontPath: m.docPath,
+                                docPath: `/uploads/${mergedName}`
+                            };
+                        }
+                    } catch (_) {}
+                }
+            }
+            return m;
+        }));
+        const mergedHead = orderedMembers[0] || head;
 
         const headPhotoUrl = body.headPhotoUrl || cl.headPhoto?.webUrl || '';
         const resSlot = body.residenceProof || (cl.residenceProof?.done ? cl.residenceProof : null);
@@ -396,7 +477,7 @@ router.post('/api/express-lab/create-draft', async (req, res) => {
 
         const docsObj = {};
         if (headPhotoUrl) { docsObj.profilePhoto = headPhotoUrl; docsObj.headPhoto = headPhotoUrl; }
-        if (head.docPath) docsObj.headAadhaar = head.docPath;
+        if (mergedHead.docPath) docsObj.headAadhaar = mergedHead.docPath;
         if (cl.applicantAadhaar?.webUrl) docsObj.headAadhaar = cl.applicantAadhaar.webUrl;
         if (cl.smartCard?.webUrl) docsObj.smartCard = cl.smartCard.webUrl;
         if (cl.communityProof?.webUrl) docsObj.communityProof = cl.communityProof.webUrl;
