@@ -82,6 +82,8 @@
         return {
             existingDraftId: '',
             _isSaved: false,
+            _vaultMatch: null,
+            _vaultCheckedMobile: '',
             checklist,
             headIndex: 0,
             headPhotoGender: '',
@@ -700,6 +702,9 @@
                         <div style="margin-top:12px; display:flex; flex-wrap:wrap; gap:5px; justify-content:center;">
                             ${acceptedChipsHtml}
                         </div>
+                        <div style="margin-top:10px; font-size:11px; font-weight:700; color:#047857; background:#ecfdf5; border:1px solid #a7f3d0; display:inline-flex; align-items:center; gap:5px; padding:3px 10px; border-radius:999px;">
+                            <i class="fa-regular fa-paste"></i> WhatsApp-லிருந்து Copy செய்து இங்கே <b>Ctrl+V</b> ஒட்டலாம்
+                        </div>
                         <div id="expressLabUploadProgress" style="margin-top:8px; font-size:12px; font-weight:700; color:#0284c7;"></div>
                     </div>
 
@@ -720,6 +725,7 @@
                             </div>
                             ${extraFieldsHtml}
                         </div>
+                        <div id="expressVaultBannerSlot">${renderVaultMatchBannerHtml()}</div>
                     </div>
 
                     ${personSectionHtml}
@@ -950,7 +956,155 @@
         labState._isSaved = false;
         renderActiveServiceView();
     };
-    window.__expressLabSetMobile = function (val) { labState.mobileNumber = String(val || '').replace(/\D/g, '').slice(0, 10); markExpressUnsaved(); };
+    function renderVaultMatchBannerHtml() {
+        const vm = labState._vaultMatch;
+        if (!vm || !vm.found || !vm.summary) return '';
+        const s = vm.summary;
+        const nameLabel = s.nameTam || s.nameEng || s.mobileNumber;
+        const bits = [
+            s.membersCount > 0 ? `${s.membersCount} உறுப்பினர்(கள்)` : '',
+            s.hasPhoto ? 'போட்டோ' : '',
+            s.hasAddress ? 'முகவரி' : '',
+            s.hasSmartCard ? 'ஸ்மார்ட் கார்டு' : ''
+        ].filter(Boolean).join(' • ');
+        return `
+            <div style="margin-top:10px; padding:10px 12px; border-radius:10px; background:#ecfdf5; border:1.5px solid #10b981; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+                <div style="min-width:0; flex:1;">
+                    <div style="font-size:12px; font-weight:800; color:#065f46;">
+                        <i class="fa-solid fa-bolt" style="color:#059669;"></i> பழைய வாடிக்கையாளர் கண்டறியப்பட்டார்: ${esc(nameLabel)}
+                    </div>
+                    <div style="font-size:11px; color:#047857; font-weight:600; margin-top:2px;">
+                        சேமித்த விவரங்கள்: ${esc(bits || 'அடிப்படை விவரங்கள்')} — மறுபடியும் அப்லோட் செய்யத் தேவையில்லை!
+                    </div>
+                </div>
+                <button type="button" onclick="window.__expressLabApplyVault()" style="height:32px; padding:0 13px; border-radius:8px; border:none; background:#059669; color:#ffffff; font-size:11.5px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:5px; box-shadow:0 2px 8px rgba(5,150,105,0.28); flex-shrink:0;">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> 1-கிளிக்கில் நிரப்பு
+                </button>
+            </div>
+        `;
+    }
+
+    async function lookupRepeatCustomerVault(mobile) {
+        if (!mobile || mobile.length !== 10 || !['6', '7', '8', '9'].includes(mobile[0])) {
+            labState._vaultMatch = null;
+            labState._vaultCheckedMobile = '';
+            const slot = document.getElementById('expressVaultBannerSlot');
+            if (slot) slot.innerHTML = '';
+            return;
+        }
+        if (labState._vaultCheckedMobile === mobile) return;
+        labState._vaultCheckedMobile = mobile;
+        try {
+            const uid = getOperatorUid();
+            const res = await fetch(`/api/express/customer-vault/${encodeURIComponent(mobile)}?uid=${encodeURIComponent(uid)}`, {
+                headers: { 'x-operator-uid': uid }
+            });
+            if (!res.ok) return;
+            const data = await res.json();
+            if (labState.mobileNumber !== mobile) return;
+            labState._vaultMatch = (data && data.found) ? data : null;
+            const slot = document.getElementById('expressVaultBannerSlot');
+            if (slot) slot.innerHTML = renderVaultMatchBannerHtml();
+        } catch (_) {}
+    }
+
+    window.__expressLabApplyVault = function () {
+        const vp = labState._vaultMatch?.vaultProfile;
+        if (!vp || !selectedSchema) return;
+        const docs = vp.documents || {};
+
+        // Strictly apply ONLY documents & fields that belong to THIS selected service's schema!
+        const photoUrl = toWebUploadUrl(vp.headPhotoPath || vp.profilePhoto || docs.headPhoto || docs.profilePhoto || '');
+        if (labState.checklist.headPhoto && photoUrl && !labState.checklist.headPhoto.done) {
+            labState.checklist.headPhoto = { done: true, count: 1, fileName: 'பழைய புகைப்படம்', webUrl: photoUrl, typeTam: 'பாஸ்போர்ட் போட்டோ (Vault)', files: [{ webUrl: photoUrl }] };
+        }
+        if (labState.checklist.applicantAadhaar && (docs.headAadhaar || vp.headAadhaarDocPath) && !labState.checklist.applicantAadhaar.done) {
+            const u = toWebUploadUrl(docs.headAadhaar || vp.headAadhaarDocPath);
+            labState.checklist.applicantAadhaar = { done: true, count: 1, fileName: 'ஆதார் அட்டை', webUrl: u, typeTam: 'ஆதார் அட்டை (Vault)', files: [{ webUrl: u }] };
+        }
+        if (labState.checklist.smartCard && docs.smartCard && !labState.checklist.smartCard.done) {
+            const u = toWebUploadUrl(docs.smartCard);
+            labState.checklist.smartCard = { done: true, count: 1, fileName: 'ஸ்மார்ட் கார்டு', webUrl: u, typeTam: 'ஸ்மார்ட் ரேஷன் கார்டு (Vault)', files: [{ webUrl: u }] };
+        }
+
+        // Hydrate Members ONLY when service uses Family Table or Applicant Card
+        if ((selectedSchema.showFamilyTable || selectedSchema.showApplicantCard) && labState.members.length === 0) {
+            const srcMembers = (Array.isArray(vp.members) && vp.members.length > 0)
+                ? (selectedSchema.showFamilyTable ? vp.members : [vp.members[0]])
+                : ((vp.fullNameTam || vp.fullNameEng || vp.headAadhaar) ? [{
+                    nameEng: vp.fullNameEng || '',
+                    nameTam: vp.fullNameTam || '',
+                    headRelationship: vp.headRelationship || 'Father',
+                    fatherOrHusbandNameEng: vp.fatherNameEng || vp.fatherOrHusbandNameEng || '',
+                    fatherOrHusbandNameTam: vp.fatherNameTam || vp.fatherOrHusbandNameTam || '',
+                    dob: vp.headDob || vp.dob || '',
+                    gender: vp.headGender || 'Male',
+                    aadhaarNumber: vp.headAadhaar || '',
+                    docPath: docs.headAadhaar || ''
+                }] : []);
+
+            labState.members = srcMembers.map((m, idx) => ({
+                docType: m.docType || (m.hasAadhaar === false ? 'BIRTH_CERTIFICATE' : 'AADHAAR_CARD'),
+                hasAadhaar: m.hasAadhaar !== false && m.docType !== 'BIRTH_CERTIFICATE',
+                nameEng: m.nameEng || m.name || '',
+                nameTam: m.nameTam || '',
+                headRelationship: m.headRelationship || (idx === 0 ? (vp.headRelationship || 'Father') : 'Father'),
+                fatherOrHusbandNameEng: m.fatherOrHusbandNameEng || (idx === 0 ? (vp.fatherNameEng || vp.fatherOrHusbandNameEng || '') : ''),
+                fatherOrHusbandNameTam: m.fatherOrHusbandNameTam || (idx === 0 ? (vp.fatherNameTam || vp.fatherOrHusbandNameTam || '') : ''),
+                dob: m.dob || '',
+                gender: m.gender || 'Male',
+                genderTam: (m.gender || 'Male') === 'Female' ? 'பெண்' : 'ஆண்',
+                aadhaarNumber: String(m.aadhaarNumber || '').replace(/\D/g, '').slice(0, 12),
+                docPath: toWebUploadUrl(m.docPath || (idx === 0 ? docs.headAadhaar : '')),
+                aadhaarBackPath: '',
+                isMergedDualSided: Boolean(m.isMergedDualSided),
+                isHead: idx === 0,
+                relationshipTam: idx === 0 ? 'குடும்பத் தலைவர்' : (m.relationshipTam || m.relationship || 'மற்றவை'),
+                relationshipEng: idx === 0 ? 'Head' : (m.relationshipEng || m.relationship || 'Others')
+            }));
+            labState.headIndex = 0;
+            if (labState.checklist.aadhaarMembers && labState.members.length > 0) {
+                labState.checklist.aadhaarMembers.done = true;
+                labState.checklist.aadhaarMembers.count = labState.members.length;
+                labState.checklist.aadhaarMembers.webUrl = labState.members[0]?.docPath || '';
+            }
+        }
+
+        // Hydrate Address ONLY when this service shows Address Grid
+        if (selectedSchema.showAddressGrid) {
+            const addrKeys = ['doorNo', 'streetTam', 'streetEng', 'areaTam', 'areaEng', 'village', 'villageTam', 'taluk', 'talukTam', 'district', 'districtTam', 'pincode'];
+            for (const k of addrKeys) {
+                if (vp[k] && !labState.address[k]) labState.address[k] = vp[k];
+            }
+        }
+
+        // Hydrate only matching extra fields declared on THIS service schema
+        const allowedExtraKeys = new Set((selectedSchema.extraFields || []).map(f => f.key));
+        if (allowedExtraKeys.has('smartCardNumber') && !labState.extraValues.smartCardNumber) {
+            labState.extraValues.smartCardNumber = vp.smartCardNumber || vp.rationCardNo || '';
+        }
+        if (allowedExtraKeys.has('canNumber') && !labState.extraValues.canNumber) {
+            labState.extraValues.canNumber = vp.canNumber || '';
+        }
+        if (allowedExtraKeys.has('community') && !labState.extraValues.community) labState.extraValues.community = vp.community || '';
+        if (allowedExtraKeys.has('caste') && !labState.extraValues.caste) labState.extraValues.caste = vp.caste || '';
+        if (allowedExtraKeys.has('religion') && !labState.extraValues.religion) labState.extraValues.religion = vp.religion || '';
+        if (allowedExtraKeys.has('motherNameTam') && !labState.extraValues.motherNameTam) labState.extraValues.motherNameTam = vp.motherNameTam || '';
+
+        labState._vaultMatch = null;
+        labState._isSaved = false;
+        renderActiveServiceView();
+        showExpressFloatingPopup('⚡ <span>பழைய வாடிக்கையாளர் விவரங்கள் <b>1-கிளிக்கில்</b> நிரப்பப்பட்டன — சரிபார்த்துத் தொடரலாம்!</span>', 'ok');
+    };
+
+    window.__expressLabSetMobile = function (val) {
+        const clean = String(val || '').replace(/\D/g, '').slice(0, 10);
+        labState.mobileNumber = clean;
+        markExpressUnsaved();
+        if (!labState.existingDraftId) {
+            lookupRepeatCustomerVault(clean);
+        }
+    };
 
     window.resetExpressLabState = function () {
         labState = createEmptyLabState(selectedSchema);
@@ -1384,6 +1538,41 @@
             }
         }
     }
+
+    // Global Ctrl+V WhatsApp / Clipboard Image Paste directly into Express Home!
+    document.addEventListener('paste', (e) => {
+        if (activeHomeMode !== 'express' || !selectedSchema) return;
+        const expressEl = document.getElementById('expressHomeWorkspace');
+        if (!expressEl || expressEl.offsetParent === null) return;
+        const cb = e.clipboardData;
+        if (!cb) return;
+
+        const pastedFiles = [];
+        if (cb.files && cb.files.length > 0) {
+            for (const f of cb.files) {
+                if (f && (/^image\//i.test(f.type) || f.type === 'application/pdf')) pastedFiles.push(f);
+            }
+        }
+        if (pastedFiles.length === 0 && cb.items && cb.items.length > 0) {
+            let idx = 0;
+            for (const item of cb.items) {
+                if (item.kind === 'file' && (/^image\//i.test(item.type) || item.type === 'application/pdf')) {
+                    const blob = item.getAsFile();
+                    if (blob) {
+                        const ext = item.type === 'application/pdf' ? 'pdf' : ((item.type.split('/')[1] || 'png').replace(/[^a-z0-9]/gi, ''));
+                        const named = new File([blob], `WhatsAppPaste_${Date.now()}_${++idx}.${ext}`, { type: item.type || 'image/png' });
+                        pastedFiles.push(named);
+                    }
+                }
+            }
+        }
+
+        if (pastedFiles.length > 0) {
+            e.preventDefault();
+            showExpressFloatingPopup(`📋 <span>கிளிப்போர்டிலிருந்து <b>${pastedFiles.length} ஆவணம்</b> பெறப்பட்டது — AI படிக்கிறது...</span>`, 'info');
+            window.__expressLabHandleFiles(pastedFiles);
+        }
+    });
 
     // Immediately activate Pure Full-Width Express Home on boot (zero flash of legacy chat!)
     if (isOperatorRole()) {

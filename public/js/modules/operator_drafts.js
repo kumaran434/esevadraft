@@ -310,6 +310,14 @@
                     ? '📥 சேமித்த இறுதி விண்ணப்ப PDF / சான்றிதழைப் பதிவிறக்கு'
                     : '📥 வாடிக்கையாளர் விவர சுருக்க PDF பதிவிறக்கு (Application Summary PDF)';
                 const trailingBtns = !isItemTrashed ? `
+                    <button onclick="sendCustomerWhatsappUpdate('${safeCardKey}')"
+                            title="📲 வாடிக்கையாளருக்கு WhatsApp-ல் தகவல் / ரசீது எண் அனுப்பு"
+                            aria-label="WhatsApp"
+                            style="height: 34px; width: 34px; padding: 0; background: #ecfdf5; color: #16a34a; border: 1.5px solid #86efac; border-radius: 8px; font-size: 15px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); box-shadow: 0 1px 2px rgba(22,163,74,0.12);"
+                            onmouseover="this.style.background='#dcfce7'; this.style.borderColor='#22c55e'; this.style.transform='scale(1.05)';"
+                            onmouseout="this.style.background='#ecfdf5'; this.style.borderColor='#86efac'; this.style.transform='none';">
+                        <i class="fa-brands fa-whatsapp"></i>
+                    </button>
                     ${!hasDedicatedPdfBtn ? `<button onclick="downloadCustomerApplicationForm('${safeCardKey}', '${d.applicationNumber || ''}')" 
                             title="${dlBtnTitle}" 
                             style="height: 34px; width: 34px; padding: 0; background: ${dlBtnBg}; color: ${dlBtnColor}; border: 1.5px solid ${dlBtnBorder}; border-radius: 8px; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); box-shadow: 0 1px 2px rgba(16,185,129,0.12);" 
@@ -967,3 +975,27 @@
             setTimeout(() => a.remove(), 500);
         }
         window.downloadCustomerApplicationForm = downloadCustomerApplicationForm;
+
+        function sendCustomerWhatsappUpdate(draftKeyOrMob) {
+            const rawKey = String(draftKeyOrMob || '').trim();
+            const d = (allOperatorDrafts || []).find(item => (item.draftId || item.mobileNumber) === rawKey)
+                || (allOperatorDrafts || []).find(item => item.mobileNumber === rawKey);
+            const cleanMob = String(d?.mobileNumber || (rawKey.includes('_') ? rawKey.split('_')[0] : rawKey)).replace(/\D/g, '').slice(-10);
+            if (cleanMob.length !== 10 || !['6', '7', '8', '9'].includes(cleanMob[0])) {
+                alert('⚠️ இந்த வாடிக்கையாளரின் சரியான 10-இலக்க மொபைல் எண் இல்லை.');
+                return;
+            }
+            const custName = (d?.name && d.name !== 'வாடிக்கையாளர்') ? d.name : 'வாடிக்கையாளர்';
+            const serviceLabel = d?.serviceName || d?.service || 'அரசு சேவை';
+            const appNo = String(d?.applicationNumber || '').trim();
+            const shopName = (localStorage.getItem('eseva_operator_name') || 'eSevaDraft இ-சேவை மையம்').trim();
+            const isSubmitted = Boolean(appNo || d?.status === 'SUBMITTED' || d?.status === 'COMPLETED');
+
+            const message = isSubmitted
+                ? `வணக்கம் ${custName} அவர்களே,\n\nஉங்கள் *${serviceLabel}* விண்ணப்பம் வெற்றிகரமாகச் சமர்ப்பிக்கப்பட்டுவிட்டது ✅${appNo ? `\n📌 பதிவு எண் (Ref No): *${appNo}*` : ''}\n\nரசீது PDF அல்லது கூடுதல் தகவலுக்கு எங்களைத் தொடர்பு கொள்ளவும்.\n— *${shopName}*`
+                : `வணக்கம் ${custName} அவர்களே,\n\nஉங்கள் *${serviceLabel}* விண்ணப்பம் எங்கள் மையத்தில் தயாராக உள்ளது. விடுபட்ட ஆவணம் / OTP உறுதிப்படுத்தலுக்கு எங்களைத் தொடர்பு கொள்ளவும்.\n\n— *${shopName}*`;
+
+            const waUrl = `https://wa.me/91${cleanMob}?text=${encodeURIComponent(message)}`;
+            window.open(waUrl, '_blank', 'noopener');
+        }
+        window.sendCustomerWhatsappUpdate = sendCustomerWhatsappUpdate;
