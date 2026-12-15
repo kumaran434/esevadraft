@@ -226,52 +226,43 @@
                     `;
                 } else {
                     const isCompleted = d.status === 'COMPLETED' || d.certificateReady === true || ((d.status === 'SUBMITTED' || !!d.applicationNumber) && !!d.certificateUrl);
-                    const compactEditBtn = `
-                        <button onclick="editCustomerFromDraftDesk('${safeCardKey}')"
-                                title="விவரங்களைப் பார் / திருத்து (Edit / View Details)"
-                                aria-label="திருத்து"
-                                style="height: 34px; width: 34px; padding: 0; background: #eff6ff; color: #0284c7; border: 1.5px solid #bae6fd; border-radius: 8px; font-size: 13.5px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); box-shadow: 0 1px 2px rgba(2,132,199,0.12);"
-                                onmouseover="this.style.background='#dbeafe'; this.style.borderColor='#38bdf8'; this.style.transform='scale(1.05)';"
-                                onmouseout="this.style.background='#eff6ff'; this.style.borderColor='#bae6fd'; this.style.transform='none';">
-                            <i class="fa-solid fa-pen-to-square"></i>
+                    const unifiedOpenBtn = `
+                        <button onclick="resumeCustomerSession('${safeCardKey}', false)"
+                                title="விண்ணப்பத்தைத் திறந்து சரிபார்க்க / திருத்த / சமர்ப்பிக்க (Continue)"
+                                aria-label="தொடர்"
+                                style="height: 34px; padding: 0 12px; background: #059669; color: white; border: none; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px; box-shadow: 0 1px 3px rgba(5,150,105,0.25); transition: all 0.2s;"
+                                onmouseover="this.style.background='#047857'; this.style.transform='scale(1.03)';"
+                                onmouseout="this.style.background='#059669'; this.style.transform='none';">
+                            <i class="fa-solid fa-play" style="font-size: 10px;"></i> தொடர் (Continue)
                         </button>
                     `;
 
                     if (isCompleted) {
                         statusBadge = `<span style="background: #fdf4ff; color: #a21caf; border: 1px solid #f0abfc; padding: 3px 8px; border-radius: 8px; font-size: 11px; font-weight: 700;">🎉 முடிந்தது</span>`;
                         actionBtn = `
-                            ${compactEditBtn}
+                            ${unifiedOpenBtn}
                             <button onclick="downloadCustomerApplicationForm('${safeCardKey}', '${d.applicationNumber || ''}')" title="📥 சேமித்த சான்றிதழ் / இறுதி விண்ணப்ப PDF பதிவிறக்கு" style="height: 34px; padding: 0 12px; background: #9333ea; color: white; border: none; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px; box-shadow: 0 1px 3px rgba(147,51,234,0.25);"><i class="fa-solid fa-download"></i> சான்றிதழ்</button>
                         `;
                     } else if (d.status === 'SUBMITTED' || d.applicationNumber) {
                         statusBadge = `<span style="background: #dcfce7; color: #15803d; border: 1px solid #86efac; padding: 3px 8px; border-radius: 8px; font-size: 11px; font-weight: 700;">✅ சமர்ப்பிக்கப்பட்டது</span>`;
                         actionBtn = `
-                            ${compactEditBtn}
+                            ${unifiedOpenBtn}
                             <button onclick="downloadCustomerApplicationForm('${safeCardKey}', '${d.applicationNumber || ''}')" title="📥 சமர்ப்பித்த விண்ணப்ப ரசீது PDF பதிவிறக்கு (Download Application PDF)" style="height: 34px; padding: 0 12px; background: #16a34a; color: white; border: none; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px; box-shadow: 0 1px 3px rgba(22,163,74,0.25);"><i class="fa-solid fa-file-pdf"></i> ரசீது PDF</button>
                         `;
                     } else if (d.status === 'WAITING_FOR_OTP_CALL') {
                         statusBadge = `<span style="background: #fef9c3; color: #854d0e; border: 1px solid #fde047; padding: 3px 8px; border-radius: 8px; font-size: 11px; font-weight: 700;">📞 OTP அழைப்பு</span>`;
                         actionBtn = `
-                            ${compactEditBtn}
-                            <button onclick="resumeCustomerSession('${safeCardKey}', true)" title="வாடிக்கையாளர் OTP சமர்ப்பிக்க (Submit OTP)" style="height: 34px; padding: 0 12px; background: #eab308; color: #422006; border: none; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px; box-shadow: 0 1px 3px rgba(234,179,8,0.25);">🚀 OTP சமர்ப்பி</button>
+                            ${unifiedOpenBtn}
                         `;
                     } else if (d.hasIncompleteWork) {
                         statusBadge = `<span style="background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; padding: 3px 8px; border-radius: 8px; font-size: 11px; font-weight: 700;">⏳ பாதியில் உள்ளது</span>`;
                         actionBtn = `
-                            <button onclick="resumeCustomerSession('${safeCardKey}', false)"
-                                    title="பாதியில் நின்ற விண்ணப்பத்தை விட்ட இடத்திலிருந்து தொடர் (Continue)"
-                                    aria-label="தொடர்"
-                                    style="height: 34px; padding: 0 11px; background: #16a34a; color: white; border: none; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px; box-shadow: 0 1px 3px rgba(22,163,74,0.25); transition: all 0.2s;"
-                                    onmouseover="this.style.background='#15803d'; this.style.transform='scale(1.03)';"
-                                    onmouseout="this.style.background='#16a34a'; this.style.transform='none';">
-                                <i class="fa-solid fa-play" style="font-size: 10px;"></i> Continue
-                            </button>
-                            ${compactEditBtn}
+                            ${unifiedOpenBtn}
                         `;
                     } else {
                         statusBadge = `<span style="background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; padding: 3px 8px; border-radius: 8px; font-size: 11px; font-weight: 700;">💾 சேமித்த ஆவணங்கள்</span>`;
                         actionBtn = `
-                            ${compactEditBtn}
+                            ${unifiedOpenBtn}
                         `;
                     }
                 }
@@ -749,6 +740,10 @@
 
 
         async function editCustomerFromDraftDesk(draftKeyOrMob) {
+            // Unified Express workflow: ALWAYS open directly in the single Express screen (zero duplicate Edit Modal!)
+            if (typeof resumeCustomerSession === 'function') {
+                return resumeCustomerSession(draftKeyOrMob, false);
+            }
             const rawKey = String(draftKeyOrMob || '').trim();
             if (!rawKey) return;
 

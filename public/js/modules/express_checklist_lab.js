@@ -81,6 +81,7 @@
         }
         return {
             existingDraftId: '',
+            _isSaved: false,
             checklist,
             headIndex: 0,
             headPhotoGender: '',
@@ -111,6 +112,69 @@
         return String(s == null ? '' : s)
             .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
             .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    // Normalize ANY Windows/Unix disk path (e.g. C:\Users\...\uploads\file.jpg) to safe web URL /uploads/file.jpg
+    function toWebUploadUrl(rawPath) {
+        const s = String(rawPath || '').trim();
+        if (!s) return '';
+        if (/^(https?:\/\/|data:)/i.test(s)) return s;
+        const normalized = s.replace(/\\/g, '/');
+        const idx = normalized.lastIndexOf('/uploads/');
+        if (idx >= 0) return normalized.slice(idx);
+        if (normalized.startsWith('uploads/')) return '/' + normalized;
+        if (normalized.startsWith('/')) return normalized;
+        const parts = normalized.split('/').filter(Boolean);
+        return parts.length > 0 ? '/uploads/' + parts[parts.length - 1] : '';
+    }
+
+    function showExpressFloatingPopup(msg, type = 'info') {
+        let pop = document.getElementById('expressHomeFloatingPopup');
+        if (!pop) {
+            pop = document.createElement('div');
+            pop.id = 'expressHomeFloatingPopup';
+            pop.style.cssText = 'position:fixed; bottom:74px; right:26px; z-index:10040; padding:12px 18px; border-radius:11px; font-size:12.5px; font-weight:700; display:none; align-items:center; gap:9px; box-shadow:0 14px 36px rgba(15,23,42,0.28); max-width:460px; line-height:1.4; transition:opacity 0.2s;';
+            document.body.appendChild(pop);
+        }
+        const isWarn = type === 'warn';
+        const isOk = type === 'ok';
+        pop.style.background = isWarn ? '#0f172a' : (isOk ? '#064e3b' : '#0f172a');
+        pop.style.color = '#ffffff';
+        pop.style.border = isWarn ? '2px solid #f59e0b' : (isOk ? '2px solid #10b981' : '1.5px solid #38bdf8');
+        pop.innerHTML = msg;
+        pop.style.display = 'inline-flex';
+        pop.style.opacity = '1';
+        clearTimeout(pop._hideTimer);
+        pop._hideTimer = setTimeout(() => {
+            pop.style.opacity = '0';
+            setTimeout(() => { pop.style.display = 'none'; }, 220);
+        }, 3800);
+    }
+
+    function syncSaveSubmitButtonsUi() {
+        const btnSave = document.getElementById('btnExpressHomeSavePartial');
+        const btnSub = document.getElementById('btnExpressHomeCreateDraft');
+        if (!btnSave || !btnSub) return;
+        if (labState._isSaved) {
+            btnSave.style.borderColor = '#cbd5e1';
+            btnSave.style.background = '#ffffff';
+            btnSave.style.color = '#334155';
+            btnSave.style.boxShadow = 'none';
+            btnSub.style.opacity = '1';
+            btnSub.style.boxShadow = '0 3px 14px rgba(4,120,87,0.34)';
+        } else {
+            btnSave.style.borderColor = '#0284c7';
+            btnSave.style.background = '#f0f9ff';
+            btnSave.style.color = '#0369a1';
+            btnSave.style.boxShadow = '0 2px 8px rgba(2,132,199,0.18)';
+            btnSub.style.opacity = '0.72';
+            btnSub.style.boxShadow = 'none';
+        }
+    }
+
+    function markExpressUnsaved() {
+        labState._isSaved = false;
+        syncSaveSubmitButtonsUi();
     }
 
     async function ensureExpressSchemasLoaded() {
@@ -400,7 +464,7 @@
                     ? `<span style="font-size:9.5px;font-weight:700;padding:1px 6px;border-radius:999px;background:${isMissingHighlight ? '#fee2e2' : '#f1f5f9'};color:${isMissingHighlight ? '#b91c1c' : '#475569'};border:1px solid ${isMissingHighlight ? '#fca5a5' : '#e2e8f0'};flex-shrink:0;">கட்டாயம்</span>`
                     : '<span style="font-size:9.5px;font-weight:700;padding:1px 6px;border-radius:999px;background:#f8fafc;color:#94a3b8;border:1px solid #e2e8f0;flex-shrink:0;">விருப்பம்</span>');
 
-            const viewUrl = st.webUrl || (Array.isArray(st.files) && st.files[0]?.webUrl) || '';
+            const viewUrl = toWebUploadUrl(st.webUrl || (Array.isArray(st.files) && st.files[0]?.webUrl) || '');
             const viewBtnHtml = (isOk && viewUrl)
                 ? `<button type="button" onclick="window.__expressLabPreviewDoc('${esc(viewUrl)}', '${esc(slot.labelTam)}')" style="height:28px;padding:0 9px;border-radius:7px;border:1px solid #a7f3d0;background:#ffffff;color:#047857;font-size:11px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:4px;flex-shrink:0;" title="ஆவணத்தைப் பார்க்க"><i class="fa-solid fa-eye"></i> பார்</button>`
                 : tagPill;
@@ -498,7 +562,7 @@
                                 <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
                                     ${docBadgeHtml}
                                     ${relCtrl}
-                                    ${m.docPath ? `<button type="button" onclick="window.__expressLabPreviewDoc('${esc(m.docPath)}', '${esc(m.nameTam || m.nameEng || (isBirthCert ? 'பிறப்புச் சான்றிதழ்' : 'ஆதார்'))}${m.isMergedDualSided ? ' (முன் + பின்)' : ''}')" style="height:28px;padding:0 9px;border-radius:7px;border:1px solid #bae6fd;background:#f0f9ff;color:#0369a1;font-size:11px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:4px;" title="ஆவணத்தைப் பார்க்க"><i class="fa-solid fa-eye"></i> ${m.isMergedDualSided ? 'பார் (முன்+பின்)' : 'பார்'}</button>` : ''}
+                                    ${toWebUploadUrl(m.docPath) ? `<button type="button" onclick="window.__expressLabPreviewDoc('${esc(toWebUploadUrl(m.docPath))}', '${esc(m.nameTam || m.nameEng || (isBirthCert ? 'பிறப்புச் சான்றிதழ்' : 'ஆதார்'))}${m.isMergedDualSided ? ' (முன் + பின்)' : ''}')" style="height:28px;padding:0 9px;border-radius:7px;border:1px solid #bae6fd;background:#f0f9ff;color:#0369a1;font-size:11px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:4px;" title="ஆவணத்தைப் பார்க்க"><i class="fa-solid fa-eye"></i> ${m.isMergedDualSided ? 'பார் (முன்+பின்)' : 'பார்'}</button>` : ''}
                                     <button type="button" onclick="window.__expressLabRemoveMember(${idx})" style="height:28px;width:28px;border-radius:7px;border:1px solid #fecaca;background:#fff;color:#dc2626;cursor:pointer;" title="நீக்கு"><i class="fa-solid fa-trash-can"></i></button>
                                 </div>
                             </div>
@@ -548,6 +612,7 @@
 
         // Editable Gas Connection Details Card — SHOWN ONLY when a Gas Book was actually uploaded!
         const gd = labState.gasDetails || { hasGas: false };
+        const gasPreviewUrl = toWebUploadUrl(gd.gasBookPath || labState.checklist.residenceProof?.webUrl || '');
         const gasSectionHtml = (schema.subService === 'NEW_CARD' && gd.hasGas === true) ? `
             <div style="background:#ffffff; border:1.5px solid #cbd5e1; border-left:4px solid #0284c7; border-radius:12px; padding:14px; margin-bottom:12px; box-shadow:0 1px 2px rgba(15,23,42,0.03);">
                 <div style="font-size:12.5px; font-weight:800; color:#0f172a; margin-bottom:10px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
@@ -555,7 +620,7 @@
                         <i class="fa-solid fa-fire-flame-simple" style="color:#0284c7;"></i> எரிவாயு இணைப்பு விவரங்கள் (Gas Book — இங்கேயே திருத்தலாம்)
                     </span>
                     <span style="display:inline-flex; align-items:center; gap:6px;">
-                        ${gd.gasBookPath ? `<button type="button" onclick="window.__expressLabPreviewDoc('${esc(gd.gasBookPath)}', 'எரிவாயு நுகர்வோர் அட்டை (Gas Book)')" style="height:26px;padding:0 9px;border-radius:7px;border:1px solid #bae6fd;background:#f0f9ff;color:#0369a1;font-size:11px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:4px;"><i class="fa-solid fa-eye"></i> கேஸ் புக் பார்</button>` : ''}
+                        ${gasPreviewUrl ? `<button type="button" onclick="window.__expressLabPreviewDoc('${esc(gasPreviewUrl)}', 'எரிவாயு நுகர்வோர் அட்டை (Gas Book)')" style="height:26px;padding:0 9px;border-radius:7px;border:1px solid #bae6fd;background:#f0f9ff;color:#0369a1;font-size:11px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:4px;"><i class="fa-solid fa-eye"></i> கேஸ் புக் பார்</button>` : ''}
                     </span>
                 </div>
                 <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(155px, 1fr)); gap:8px;">
@@ -684,6 +749,7 @@
                 }
             };
         }
+        syncSaveSubmitButtonsUi();
     }
 
     window.selectExpressService = function (serviceId) {
@@ -790,9 +856,10 @@
             labState.unrecognizedFiles = data.unrecognizedFiles || [];
             labState._validationErrors = [];
             labState._validationAttempted = false;
+            labState._isSaved = false;
             renderActiveServiceView();
             const footer = document.getElementById('expressHomeFooterStatus');
-            if (footer) footer.textContent = `✅ ${files.length} ஆவணங்கள் படிக்கப்பட்டன — சரிபார்த்து கீழே கிளிக் செய்யவும்!`;
+            if (footer) footer.textContent = `✅ ${files.length} ஆவணங்கள் படிக்கப்பட்டன — சரிபார்த்து முதலில் 'வரைவாகச் சேமி' கிளிக் செய்யவும்!`;
         } catch (err) {
             if (prog) prog.textContent = `⚠️ பிழை: ${err.message}`;
         }
@@ -841,6 +908,7 @@
     window.__expressLabSetHead = function (idx) {
         labState._headManuallyChosen = true;
         labState.headIndex = idx;
+        labState._isSaved = false;
         realignFamilyAroundHead();
         if (labState.checklist.aadhaarMembers && labState.members[idx]?.docPath) {
             labState.checklist.aadhaarMembers.webUrl = labState.members[idx].docPath;
@@ -849,6 +917,7 @@
     };
     window.__expressLabRemoveMember = function (idx) {
         labState.members.splice(idx, 1);
+        labState._isSaved = false;
         if (labState.headIndex >= labState.members.length) labState.headIndex = 0;
         if (labState.checklist.aadhaarMembers) {
             labState.checklist.aadhaarMembers.done = labState.members.length > 0;
@@ -864,21 +933,24 @@
             labState.members[idx].relationshipEng = match ? match.eng : val;
         }
         if (key === 'gender') labState.members[idx].genderTam = val === 'Female' ? 'பெண்' : 'ஆண்';
+        markExpressUnsaved();
     };
-    window.__expressLabUpdateAddr = function (key, val) { labState.address[key] = val; };
-    window.__expressLabUpdateExtra = function (key, val) { labState.extraValues[key] = val; };
+    window.__expressLabUpdateAddr = function (key, val) { labState.address[key] = val; markExpressUnsaved(); };
+    window.__expressLabUpdateExtra = function (key, val) { labState.extraValues[key] = val; markExpressUnsaved(); };
     window.__expressLabUpdateGas = function (key, val) {
         if (!labState.gasDetails) labState.gasDetails = { hasGas: true };
         labState.gasDetails[key] = val;
         if (key === 'oilCompany') {
             labState.gasDetails.oilCompanyDisplay = val === 'HPC' ? 'HP Gas (HPC)' : (val === 'BPC' ? 'Bharat Gas (BPCL)' : 'Indane Gas (IOCL)');
         }
+        markExpressUnsaved();
     };
     window.__expressLabClearGas = function () {
         labState.gasDetails = { hasGas: false };
+        labState._isSaved = false;
         renderActiveServiceView();
     };
-    window.__expressLabSetMobile = function (val) { labState.mobileNumber = String(val || '').replace(/\D/g, '').slice(0, 10); };
+    window.__expressLabSetMobile = function (val) { labState.mobileNumber = String(val || '').replace(/\D/g, '').slice(0, 10); markExpressUnsaved(); };
 
     window.resetExpressLabState = function () {
         labState = createEmptyLabState(selectedSchema);
@@ -911,23 +983,24 @@
             }
         }
         // Also hydrate checklist slots from legacy chat drafts' standard document fields!
-        const photoUrl = cp.headPhotoPath || cp.profilePhoto || docs.headPhoto || docs.profilePhoto || '';
+        const photoUrl = toWebUploadUrl(cp.headPhotoPath || cp.profilePhoto || docs.headPhoto || docs.profilePhoto || '');
         if (labState.checklist.headPhoto && photoUrl) {
             labState.checklist.headPhoto = { done: true, count: 1, fileName: 'புகைப்படம்', webUrl: photoUrl, typeTam: 'பாஸ்போர்ட் போட்டோ', files: [{ webUrl: photoUrl }] };
         }
         if (labState.checklist.applicantAadhaar && (docs.headAadhaar || cp.headAadhaarDocPath)) {
-            const u = docs.headAadhaar || cp.headAadhaarDocPath;
+            const u = toWebUploadUrl(docs.headAadhaar || cp.headAadhaarDocPath);
             labState.checklist.applicantAadhaar = { done: true, count: 1, fileName: 'ஆதார் அட்டை', webUrl: u, typeTam: 'ஆதார் அட்டை', files: [{ webUrl: u }] };
         }
         if (labState.checklist.smartCard && docs.smartCard) {
-            labState.checklist.smartCard = { done: true, count: 1, fileName: 'ஸ்மார்ட் கார்டு', webUrl: docs.smartCard, typeTam: 'ஸ்மார்ட் ரேஷன் கார்டு', files: [{ webUrl: docs.smartCard }] };
+            const u = toWebUploadUrl(docs.smartCard);
+            labState.checklist.smartCard = { done: true, count: 1, fileName: 'ஸ்மார்ட் கார்டு', webUrl: u, typeTam: 'ஸ்மார்ட் ரேஷன் கார்டு', files: [{ webUrl: u }] };
         }
-        if (labState.checklist.residenceProof && (cp.residenceProof?.docPath || docs.residenceProof)) {
-            const u = cp.residenceProof?.docPath || docs.residenceProof;
+        if (labState.checklist.residenceProof && (cp.residenceProof?.docPath || docs.residenceProof || cp.gasDetails?.gasBookPath)) {
+            const u = toWebUploadUrl(cp.residenceProof?.docPath || docs.residenceProof || cp.gasDetails?.gasBookPath);
             labState.checklist.residenceProof = {
                 done: true, count: 1, fileName: 'குடியிருப்புச் சான்று', webUrl: u,
-                type: cp.residenceProof?.type || 'RENTAL_AGREEMENT',
-                typeTam: cp.residenceProof?.typeTam || 'குடியிருப்புச் சான்று',
+                type: cp.residenceProof?.type || (cp.gasDetails?.hasGas ? 'GAS_BOOK' : 'RENTAL_AGREEMENT'),
+                typeTam: cp.residenceProof?.typeTam || (cp.gasDetails?.hasGas ? 'எரிவாயு நுகர்வோர் அட்டை (Gas Book)' : 'குடியிருப்புச் சான்று'),
                 files: [{ webUrl: u }]
             };
         }
@@ -1014,10 +1087,12 @@
             pincode: cp.pincode || cp.subServiceData?.pincode || ''
         };
 
-        // Hydrate Gas Details
+        // Hydrate Gas Details (normalize Windows disk paths to safe web URLs!)
+        const rawResUrl = toWebUploadUrl(cp.residenceProof?.docPath || docs.residenceProof || '');
         labState.gasDetails = (cp.gasDetails && cp.gasDetails.hasGas === true)
-            ? { ...cp.gasDetails }
+            ? { ...cp.gasDetails, gasBookPath: toWebUploadUrl(cp.gasDetails.gasBookPath || rawResUrl) }
             : { hasGas: false };
+        labState._isSaved = true;
 
         // Hydrate Extra Fields
         labState.extraValues = {
@@ -1050,6 +1125,21 @@
         const footer = document.getElementById('expressHomeFooterStatus');
         const btn = document.getElementById('btnExpressHomeCreateDraft');
         const btnPartial = document.getElementById('btnExpressHomeSavePartial');
+
+        // Clear 2-Step Operator Guard: If user has unsaved edits/uploads and clicks Submit, guide them clearly to Save first!
+        if (!allowPartial && labState._isSaved !== true) {
+            showExpressFloatingPopup('💡 <span>முதலில் <b>"வரைவாகச் சேமி"</b> பட்டனை கிளிக் செய்து சேமிக்கவும் — பிறகு <b>"அரசு போர்ட்டலில் சமர்ப்பி"</b> கிளிக் செய்யலாம்!</span>', 'warn');
+            if (footer) footer.innerHTML = '<span style="color:#0369a1; font-weight:800;">💡 முதலில் "வரைவாகச் சேமி" கிளிக் செய்து விவரங்களைச் சேமித்துவிட்டு, பிறகு "அரசு போர்ட்டலில் சமர்ப்பி" அழுத்தவும்!</span>';
+            if (btnPartial) {
+                btnPartial.style.borderColor = '#059669';
+                btnPartial.style.background = '#ecfdf5';
+                btnPartial.style.color = '#047857';
+                btnPartial.style.boxShadow = '0 0 0 4px rgba(16,185,129,0.28)';
+                btnPartial.focus();
+                setTimeout(() => syncSaveSubmitButtonsUi(), 2400);
+            }
+            return;
+        }
 
         if (!allowPartial) {
             const missing = [];
@@ -1127,6 +1217,8 @@
             }
 
             labState.existingDraftId = data.draftId || labState.existingDraftId;
+            labState._isSaved = true;
+            syncSaveSubmitButtonsUi();
             localStorage.setItem('eseva_active_customer_mobile', data.mobileNumber);
             if (data.draftId) localStorage.setItem('eseva_active_draft_id', data.draftId);
             window.currentCitizenData = data.citizenProfile;
@@ -1135,16 +1227,17 @@
             try { if (typeof currentCitizenData !== 'undefined') currentCitizenData = data.citizenProfile; } catch (_) {}
 
             if (allowPartial) {
-                if (footer) footer.innerHTML = '<span style="color:#059669;">✅ வரைவு மையப் பணிப்பகுதியில் பாதுகாப்பாகச் சேமிக்கப்பட்டது! எப்போது வேண்டுமானாலும் Continue செய்து தொடரலாம்.</span>';
+                if (footer) footer.innerHTML = '<span style="color:#059669;">✅ வரைவு சேமிக்கப்பட்டது! இப்போது <b>"🚀 அரசு போர்ட்டலில் சமர்ப்பி"</b> கிளிக் செய்யலாம்.</span>';
+                showExpressFloatingPopup('✅ <span>வரைவு பாதுகாப்பாகச் சேமிக்கப்பட்டது! இப்போது <b>"🚀 அரசு போர்ட்டலில் சமர்ப்பி"</b> கிளிக் செய்யலாம்.</span>', 'ok');
                 return;
             }
 
             // Launch Chrome Government Portal Automation DIRECTLY from Express Home (zero redundant Edit Modal!)
-            if (footer) footer.innerHTML = '<span style="color:#059669;"><i class="fa-solid fa-rocket"></i> அரசு போர்ட்டல் ஆட்டோமேஷன் தொடங்கப்படுகிறது...</span>';
+            if (footer) footer.innerHTML = '<span style="color:#059669;"><i class="fa-solid fa-spinner fa-spin"></i> Chrome திறந்து அரசு போர்ட்டல் ஆட்டோமேஷன் தொடங்கப்படுகிறது...</span>';
             if (typeof proceedConfirmedSubmit === 'function') {
                 await proceedConfirmedSubmit(true, { fromEditModal: true, citizenProfile: data.citizenProfile });
-            } else if (typeof window.openEditModal === 'function') {
-                await window.openEditModal(data.draftId || data.mobileNumber, false);
+            } else {
+                showExpressFloatingPopup('⚠️ ஆட்டோமேஷன் இயந்திரம் தயாராகவில்லை — ஆப்பை ஒருமுறை மீட்டமைக்கவும்.', 'warn');
             }
         } catch (err) {
             if (footer) footer.innerHTML = `<span style="color:#dc2626;">⚠️ பிழை: ${esc(err.message)}</span>`;
