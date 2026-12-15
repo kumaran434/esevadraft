@@ -469,6 +469,10 @@
                             <input type="text" value="${esc(m.fatherOrHusbandNameEng)}" placeholder="Father / Husband Name (English) *" oninput="window.__expressLabUpdateMember(${idx}, 'fatherOrHusbandNameEng', this.value)" style="height:32px;padding:0 8px;border:1px solid ${m.fatherOrHusbandNameEng ? '#cbd5e1' : '#f59e0b'};border-radius:8px;font-size:12px;font-weight:600;">
                         </div>
                     ` : '';
+                    const isBirthCert = m.docType === 'BIRTH_CERTIFICATE' || m.hasAadhaar === false;
+                    const docBadgeHtml = isBirthCert
+                        ? '<span style="display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:6px;background:#eff6ff;border:1px solid #93c5fd;color:#1d4ed8;font-size:10.5px;font-weight:800;"><i class="fa-solid fa-baby"></i> பிறப்புச் சான்றிதழ்</span>'
+                        : '<span style="display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:6px;background:#f8fafc;border:1px solid #cbd5e1;color:#475569;font-size:10.5px;font-weight:700;"><i class="fa-solid fa-id-card"></i> ஆதார்</span>';
                     return `
                         <div style="background:${isHead ? '#f0fdf4' : '#ffffff'}; border:1.5px solid ${isHead ? '#10b981' : '#e2e8f0'}; border-radius:10px; padding:10px 12px; margin-bottom:8px;">
                             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
@@ -477,8 +481,9 @@
                                     ${isHead ? 'குடும்பத் தலைவர் (தேர்ந்தெடுக்கப்பட்டது)' : 'இவரைக் குடும்பத் தலைவராக்கு'}
                                 </label>
                                 <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
+                                    ${docBadgeHtml}
                                     ${relCtrl}
-                                    ${m.docPath ? `<button type="button" onclick="window.__expressLabPreviewDoc('${esc(m.docPath)}', '${esc(m.nameTam || m.nameEng || 'ஆதார்')}${m.aadhaarBackPath ? ' (முன்பக்கம்)' : ''}')" style="height:28px;padding:0 8px;border-radius:7px;border:1px solid #bae6fd;background:#f0f9ff;color:#0369a1;font-size:11px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:4px;" title="ஆவணத்தைப் பார்க்க"><i class="fa-solid fa-eye"></i> ${m.aadhaarBackPath ? 'முன்' : 'பார்'}</button>` : ''}
+                                    ${m.docPath ? `<button type="button" onclick="window.__expressLabPreviewDoc('${esc(m.docPath)}', '${esc(m.nameTam || m.nameEng || (isBirthCert ? 'பிறப்புச் சான்றிதழ்' : 'ஆதார்'))}${m.aadhaarBackPath ? ' (முன்பக்கம்)' : ''}')" style="height:28px;padding:0 8px;border-radius:7px;border:1px solid #bae6fd;background:#f0f9ff;color:#0369a1;font-size:11px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:4px;" title="ஆவணத்தைப் பார்க்க"><i class="fa-solid fa-eye"></i> ${m.aadhaarBackPath ? 'முன்' : 'பார்'}</button>` : ''}
                                     ${m.aadhaarBackPath ? `<button type="button" onclick="window.__expressLabPreviewDoc('${esc(m.aadhaarBackPath)}', '${esc(m.nameTam || m.nameEng || 'ஆதார்')} (பின்பக்கம்)')" style="height:28px;padding:0 8px;border-radius:7px;border:1px solid #a7f3d0;background:#ecfdf5;color:#047857;font-size:11px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:4px;" title="பின்பக்கம் பார்க்க"><i class="fa-solid fa-eye"></i> பின்</button>` : ''}
                                     <button type="button" onclick="window.__expressLabRemoveMember(${idx})" style="height:28px;width:28px;border-radius:7px;border:1px solid #fecaca;background:#fff;color:#dc2626;cursor:pointer;" title="நீக்கு"><i class="fa-solid fa-trash-can"></i></button>
                                 </div>
@@ -491,7 +496,7 @@
                                     <option value="Female" ${m.gender === 'Female' ? 'selected' : ''}>பெண் (Female)</option>
                                     <option value="Male" ${m.gender !== 'Female' ? 'selected' : ''}>ஆண் (Male)</option>
                                 </select>
-                                <input type="text" value="${esc(m.aadhaarNumber)}" placeholder="12-இலக்க ஆதார்" oninput="window.__expressLabUpdateMember(${idx}, 'aadhaarNumber', this.value)" style="height:32px;padding:0 8px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;font-family:monospace;">
+                                <input type="text" value="${esc(m.aadhaarNumber)}" placeholder="${isBirthCert ? 'ஆதார் தேவையில்லை (பிறப்புச் சான்று)' : '12-இலக்க ஆதார்'}" oninput="window.__expressLabUpdateMember(${idx}, 'aadhaarNumber', this.value)" style="height:32px;padding:0 8px;border:1px solid ${isBirthCert ? '#bfdbfe' : '#cbd5e1'};background:${isBirthCert ? '#f8fafc' : '#ffffff'};border-radius:8px;font-size:12px;font-family:monospace;">
                             </div>
                             ${headExtrasHtml}
                         </div>
@@ -526,6 +531,51 @@
                 </div>
             `;
         }
+
+        // 4b. Editable Gas Connection Details Card — SHOWN ONLY when a Gas Book was actually uploaded!
+        const gd = labState.gasDetails || { hasGas: false };
+        const gasSectionHtml = (schema.subService === 'NEW_CARD' && gd.hasGas === true) ? `
+            <div style="background:#fffbeb; border:1.5px solid #f59e0b; border-radius:12px; padding:13px 14px; margin-bottom:12px;">
+                <div style="font-size:12.5px; font-weight:800; color:#92400e; margin-bottom:9px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+                    <span style="display:inline-flex; align-items:center; gap:7px;">
+                        <i class="fa-solid fa-fire-flame-simple" style="color:#d97706;"></i> எரிவாயு இணைப்பு விவரங்கள் (Gas Book — தவறு இருந்தால் இங்கேயே திருத்தலாம்)
+                    </span>
+                    <span style="display:inline-flex; align-items:center; gap:6px;">
+                        ${gd.gasBookPath ? `<button type="button" onclick="window.__expressLabPreviewDoc('${esc(gd.gasBookPath)}', 'எரிவாயு நுகர்வோர் அட்டை (Gas Book)')" style="height:26px;padding:0 9px;border-radius:7px;border:1px solid #fcd34d;background:#ffffff;color:#92400e;font-size:11px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:4px;"><i class="fa-solid fa-eye"></i> கேஸ் புக் பார்</button>` : ''}
+                        <button type="button" onclick="window.__expressLabClearGas()" style="height:26px;padding:0 9px;border-radius:7px;border:1px solid #fecaca;background:#ffffff;color:#dc2626;font-size:11px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:4px;" title="கேஸ் விவரத்தை நீக்கு"><i class="fa-solid fa-xmark"></i> கேஸ் வேண்டாம்</button>
+                    </span>
+                </div>
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(165px, 1fr)); gap:8px;">
+                    <div>
+                        <label style="display:block;font-size:11px;font-weight:700;color:#78350f;margin-bottom:3px;">எரிவாயு நிறுவனம்</label>
+                        <select onchange="window.__expressLabUpdateGas('oilCompany', this.value)" style="width:100%;height:34px;padding:0 9px;border:1px solid #fcd34d;border-radius:8px;font-size:12px;font-weight:600;background:#ffffff;color:#0f172a;">
+                            <option value="IOC" ${gd.oilCompany === 'IOC' || !gd.oilCompany ? 'selected' : ''}>Indane Gas (IOCL)</option>
+                            <option value="HPC" ${gd.oilCompany === 'HPC' ? 'selected' : ''}>HP Gas (HPC)</option>
+                            <option value="BPC" ${gd.oilCompany === 'BPC' ? 'selected' : ''}>Bharat Gas (BPCL)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="display:block;font-size:11px;font-weight:700;color:#78350f;margin-bottom:3px;">நுகர்வோர் பெயர் (Consumer Name)</label>
+                        <input type="text" value="${esc(gd.consumerName || '')}" placeholder="Registered Consumer Name" oninput="window.__expressLabUpdateGas('consumerName', this.value)" style="width:100%;height:34px;padding:0 9px;border:1px solid #fcd34d;border-radius:8px;font-size:12px;font-weight:600;background:#ffffff;box-sizing:border-box;">
+                    </div>
+                    <div>
+                        <label style="display:block;font-size:11px;font-weight:700;color:#78350f;margin-bottom:3px;">நுகர்வோர் எண் (Consumer No)</label>
+                        <input type="text" value="${esc(gd.consumerNumber || '')}" placeholder="எ.கா: 622601" oninput="window.__expressLabUpdateGas('consumerNumber', this.value)" style="width:100%;height:34px;padding:0 9px;border:1px solid #fcd34d;border-radius:8px;font-size:12px;font-weight:700;font-family:monospace;background:#ffffff;box-sizing:border-box;">
+                    </div>
+                    <div>
+                        <label style="display:block;font-size:11px;font-weight:700;color:#78350f;margin-bottom:3px;">ஏஜென்சி பெயர் (Agency Name)</label>
+                        <input type="text" value="${esc(gd.agencyName || '')}" placeholder="GAS AGENCY NAME" oninput="window.__expressLabUpdateGas('agencyName', this.value)" style="width:100%;height:34px;padding:0 9px;border:1px solid #fcd34d;border-radius:8px;font-size:12px;font-weight:600;background:#ffffff;box-sizing:border-box;">
+                    </div>
+                    <div>
+                        <label style="display:block;font-size:11px;font-weight:700;color:#78350f;margin-bottom:3px;">சிலிண்டர் எண்ணிக்கை</label>
+                        <select onchange="window.__expressLabUpdateGas('cylinders', this.value)" style="width:100%;height:34px;padding:0 9px;border:1px solid #fcd34d;border-radius:8px;font-size:12px;font-weight:600;background:#ffffff;color:#0f172a;">
+                            <option value="1" ${String(gd.cylinders || '1') !== '2' ? 'selected' : ''}>1 சிலிண்டர் (Single)</option>
+                            <option value="2" ${String(gd.cylinders || '1') === '2' ? 'selected' : ''}>2 சிலிண்டர் (Double - DBC)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        ` : '';
 
         // 5. Address Grid (ONLY when schema.showAddressGrid is true!)
         const addr = labState.address;
@@ -579,6 +629,7 @@
             </div>
 
             ${personSectionHtml}
+            ${gasSectionHtml}
             ${addressHtml}
         `;
 
@@ -754,6 +805,17 @@
     };
     window.__expressLabUpdateAddr = function (key, val) { labState.address[key] = val; };
     window.__expressLabUpdateExtra = function (key, val) { labState.extraValues[key] = val; };
+    window.__expressLabUpdateGas = function (key, val) {
+        if (!labState.gasDetails) labState.gasDetails = { hasGas: true };
+        labState.gasDetails[key] = val;
+        if (key === 'oilCompany') {
+            labState.gasDetails.oilCompanyDisplay = val === 'HPC' ? 'HP Gas (HPC)' : (val === 'BPC' ? 'Bharat Gas (BPCL)' : 'Indane Gas (IOCL)');
+        }
+    };
+    window.__expressLabClearGas = function () {
+        labState.gasDetails = { hasGas: false };
+        renderActiveServiceView();
+    };
     window.__expressLabSetMobile = function (val) { labState.mobileNumber = String(val || '').replace(/\D/g, '').slice(0, 10); };
 
     window.resetExpressLabState = function () {

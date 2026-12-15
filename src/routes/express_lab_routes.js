@@ -251,22 +251,35 @@ function assembleExpressServiceState(serviceIdOrSub = 'TNPDS_NEW_CARD', extracte
 
             if (matchedSlot.key === 'residenceProof' && RESIDENCE_PROOF_MAP[dType]) {
                 const info = RESIDENCE_PROOF_MAP[dType];
-                st.type = info.type;
-                st.typeTam = info.typeTam;
                 if (info.type === 'GAS_BOOK') {
                     const g = ext.gasDetails || {};
+                    const oilCode = g.oilCompany || ext.oilCompany || 'IOC';
+                    const oilDisplay = g.oilCompanyDisplay || ext.oilCompanyDisplay || (
+                        oilCode === 'HPC' ? 'HP Gas (HPC)' : (oilCode === 'BPC' ? 'Bharat Gas (BPCL)' : 'Indane Gas (IOCL)')
+                    );
                     gasDetails = {
                         hasGas: true,
-                        oilCompany: g.oilCompany || ext.oilCompany || 'IOC',
-                        oilCompanyDisplay: g.oilCompanyDisplay || ext.oilCompanyDisplay || 'Indane Gas (IOCL)',
+                        oilCompany: oilCode,
+                        oilCompanyDisplay: oilDisplay,
                         consumerNumber: g.consumerNumber || ext.gasConsumerNumber || ext.consumerNumber || '',
                         consumerName: g.consumerName || g.consumerNameEng || ext.gasConsumerName || ext.fullNameEng || '',
                         agencyName: g.agencyName || ext.gasAgencyName || ext.agencyName || '',
-                        cylinders: g.cylinders || ext.cylinders || '1',
+                        cylinders: String(g.cylinders || ext.cylinders || '1'),
                         gasBookPath: webUrl || filePath
                     };
+                    // If a non-gas residence proof (like Rent Agreement/EB) was already set, keep that as residenceProof
+                    // while preserving Gas Book details cleanly! Otherwise use Gas Book as residenceProof too.
+                    if (!st.type || st.type === 'GAS_BOOK') {
+                        st.type = info.type;
+                        st.typeTam = info.typeTam;
+                    }
                 } else {
-                    gasDetails = { hasGas: false };
+                    st.type = info.type;
+                    st.typeTam = info.typeTam;
+                    // Never wipe valid Gas Book details if user uploaded BOTH Rent Agreement + Gas Book!
+                    if (gasDetails.hasGas !== true) {
+                        gasDetails = { hasGas: false };
+                    }
                 }
             }
         } else {
