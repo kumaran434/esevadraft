@@ -9225,6 +9225,150 @@ async function runTests() {
                 passedCount += 3;
             }
 
+            // =========================================================================
+            // TEST 123: 🔒 Signed Cloud Hot-Patch (Ed25519), 0.1s Auto-Rollback & Live Portal Notice
+            // =========================================================================
+            console.log('\n[TEST 123] 🔒 Verifying Ed25519 Signed Cloud Hot-Patch, Tamper Rejection, minAppVersion, Auto-Rollback & Live Notice...');
+            {
+                const crypto123 = require('crypto');
+                const os123 = require('os');
+                const hp123 = require('../src/services/cloud_hotpatch_service');
+                const tmpHpDir = fs.mkdtempSync(path.join(os123.tmpdir(), 'eseva_hp_test_'));
+
+                try {
+                    // Generate isolated ephemeral Ed25519 keypair for unit verification
+                    const kp123 = crypto123.generateKeyPairSync('ed25519', {
+                        publicKeyEncoding: { type: 'spki', format: 'pem' },
+                        privateKeyEncoding: { type: 'pkcs8', format: 'pem' }
+                    });
+
+                    const goodCode = Buffer.from('module.exports = { patchedOk: true, ver: "p1" };\n', 'utf8');
+                    const goodSha = hp123.sha256Buffer(goodCode);
+
+                    // 1. Valid signed manifest applies atomically & serves Live Portal Notice
+                    const validManifest = {
+                        schemaVersion: 1,
+                        patchVersion: '1.1.67-p1',
+                        minAppVersion: '1.1.67',
+                        publishedAt: new Date().toISOString(),
+                        liveNotice: { active: true, level: 'warning', portal: 'TNPDS', messageTamil: 'TNPDS சர்வர் மெதுவாக உள்ளது' },
+                        portalRules: { tnpdsTimeoutMs: 45000 },
+                        files: {
+                            'src/portal/common/test_hotpatch_probe.js': { sha256: goodSha, url: 'https://example.invalid/p1.js' }
+                        }
+                    };
+                    validManifest.signature = hp123.signManifestPayload(validManifest, kp123.privateKey);
+
+                    const applyRes123 = await hp123.applyVerifiedHotpatchManifest(validManifest, {
+                        baseDir: tmpHpDir,
+                        currentAppVersion: '1.1.67',
+                        publicKeyPem: kp123.publicKey,
+                        fetchFileBufferFn: async () => goodCode
+                    });
+                    const notice123 = hp123.getActiveLiveNotice(tmpHpDir);
+                    assert(
+                        applyRes123.applied === true && applyRes123.filesApplied === 1 &&
+                        notice123.active === true && notice123.messageTamil.includes('TNPDS'),
+                        'TEST 123.signedPatchAndNotice: Valid Ed25519 signed hot-patch applies atomically and activates Live Portal Notice'
+                    );
+
+                    // 2. Tampered manifest signature & disallowed path (desktop/main.js) are STRICTLY REJECTED
+                    const tamperedManifest = { ...validManifest, liveNotice: { active: true, messageTamil: 'HACKED' } };
+                    const tamperRes = await hp123.applyVerifiedHotpatchManifest(tamperedManifest, {
+                        baseDir: tmpHpDir,
+                        currentAppVersion: '1.1.67',
+                        publicKeyPem: kp123.publicKey,
+                        fetchFileBufferFn: async () => goodCode
+                    });
+                    const evilManifest = {
+                        schemaVersion: 1,
+                        patchVersion: '1.1.67-p2',
+                        minAppVersion: '1.1.67',
+                        files: { 'desktop/main.js': { sha256: goodSha, url: 'https://example.invalid/evil.js' } }
+                    };
+                    evilManifest.signature = hp123.signManifestPayload(evilManifest, kp123.privateKey);
+                    const evilRes = await hp123.applyVerifiedHotpatchManifest(evilManifest, {
+                        baseDir: tmpHpDir,
+                        currentAppVersion: '1.1.67',
+                        publicKeyPem: kp123.publicKey,
+                        fetchFileBufferFn: async () => goodCode
+                    });
+                    assert(
+                        tamperRes.rejected === true && tamperRes.reason === 'invalid_ed25519_signature' &&
+                        evilRes.rejected === true && String(evilRes.reason).startsWith('disallowed_path:'),
+                        'TEST 123.tamperAndAllowlistLock: Rejects forged/tampered Ed25519 signatures and blocks non-portal paths like desktop/main.js'
+                    );
+
+                    // 3. minAppVersion Gate skips incompatible future patch cleanly
+                    const futureManifest = {
+                        schemaVersion: 1,
+                        patchVersion: '2.0.0-p1',
+                        minAppVersion: '2.0.0',
+                        files: {}
+                    };
+                    futureManifest.signature = hp123.signManifestPayload(futureManifest, kp123.privateKey);
+                    const verSkipRes = await hp123.applyVerifiedHotpatchManifest(futureManifest, {
+                        baseDir: tmpHpDir,
+                        currentAppVersion: '1.1.67',
+                        publicKeyPem: kp123.publicKey
+                    });
+                    assert(
+                        verSkipRes.skipped === true && String(verSkipRes.reason).includes('minAppVersion_not_met'),
+                        'TEST 123.minAppVersionGate: Older app safely skips patch requiring newer minAppVersion'
+                    );
+
+                    // 4. 0.1s Instant Auto-Rollback: crashing patched module rolls back & falls back to local code + blacklists bad version
+                    const crashCode = Buffer.from('throw new Error("simulated_patch_crash");\n', 'utf8');
+                    const crashManifest = {
+                        schemaVersion: 1,
+                        patchVersion: '1.1.67-bad',
+                        minAppVersion: '1.1.67',
+                        files: { 'src/portal/common/test_crash_probe.js': { sha256: hp123.sha256Buffer(crashCode), url: 'https://example.invalid/bad.js' } }
+                    };
+                    crashManifest.signature = hp123.signManifestPayload(crashManifest, kp123.privateKey);
+                    await hp123.applyVerifiedHotpatchManifest(crashManifest, {
+                        baseDir: tmpHpDir,
+                        currentAppVersion: '1.1.67',
+                        publicKeyPem: kp123.publicKey,
+                        fetchFileBufferFn: async () => crashCode
+                    });
+                    const fallbackFile = path.join(tmpHpDir, 'local_safe_fallback.js');
+                    fs.writeFileSync(fallbackFile, 'module.exports = { safeLocalFallback: true };\n', 'utf8');
+                    const loadedMod = hp123.loadModuleWithHotpatchRollback('src/portal/common/test_crash_probe.js', fallbackFile, { baseDir: tmpHpDir });
+                    const stAfterRb = hp123.readHotpatchState(tmpHpDir);
+                    const reapplyBad = await hp123.applyVerifiedHotpatchManifest(crashManifest, {
+                        baseDir: tmpHpDir,
+                        currentAppVersion: '1.1.67',
+                        publicKeyPem: kp123.publicKey,
+                        fetchFileBufferFn: async () => crashCode
+                    });
+                    assert(
+                        loadedMod && loadedMod.safeLocalFallback === true &&
+                        stAfterRb.activePatchVersion === null &&
+                        Boolean(stAfterRb.rolledBackVersions['1.1.67-bad']) &&
+                        reapplyBad.skipped === true && reapplyBad.reason === 'blacklisted_rolled_back_version',
+                        'TEST 123.autoRollbackAndBlacklist: Crashing hot-patch rolls back instantaneously to local safe code and blacklists bad version'
+                    );
+
+                    // 5. Live Notice API endpoint + Desktop sync + UI Banner + Golden Rule 28 wired cleanly
+                    const liveNoticeApi123 = await request('GET', '/api/system/live-notice');
+                    const deskSvcSrc123 = fs.readFileSync(path.join(__dirname, '../desktop/desktop_services.js'), 'utf8');
+                    const hdrNavSrc123 = fs.readFileSync(path.join(__dirname, '../public/js/header_nav_manager.js'), 'utf8');
+                    const geminiSrc123 = fs.readFileSync(path.join(__dirname, '../GEMINI.md'), 'utf8');
+                    assert(
+                        liveNoticeApi123.status === 200 && liveNoticeApi123.body?.success === true &&
+                        deskSvcSrc123.includes('checkAndApplyCloudHotpatch') &&
+                        hdrNavSrc123.includes('initLivePortalNoticeBar') &&
+                        geminiSrc123.includes('Golden Rule 28'),
+                        'TEST 123.liveNoticeApiAndGoldenRule28: /api/system/live-notice, background hot-patch sync, UI banner & Golden Rule 28 are wired end-to-end'
+                    );
+
+                    passedCount += 5;
+                } finally {
+                    try { fs.rmSync(tmpHpDir, { recursive: true, force: true }); } catch (_) {}
+                }
+            }
+
             passedCount += cartridgeDirs81.length + 25;
         }
 

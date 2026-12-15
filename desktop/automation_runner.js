@@ -1370,6 +1370,15 @@ async function executeLiveDesktopAutomation(draftData, mainWindow, getActiveModu
     }).catch(err => {
         clearRunningSessionState();
         writeLogEntry(`[விபத்து பிழை] ${err.message}\n${err.stack}`);
+        // Lock 3 Auto-Rollback: If an active Cloud Hot-Patch was running and crashed, instantly disable it & restore local bundled code!
+        try {
+            const { getHotpatchStatus, rollbackActiveHotpatch } = require('../src/services/cloud_hotpatch_service');
+            const hp = getHotpatchStatus();
+            if (hp && hp.activePatchVersion) {
+                rollbackActiveHotpatch(`automation_crash:${runCtx.serviceName}:${err.message}`);
+                writeLogEntry(`🔄 [Cloud Hot-Patch Auto-Rollback] Reverted patch ${hp.activePatchVersion} back to local safe code!`);
+            }
+        } catch (_) {}
         const midMeta = finalizeMidRunTelemetryIfNeeded(runCtx, {
             step: 'AUTOMATION_CRASH',
             errorType: 'AUTOMATION_CRASH',

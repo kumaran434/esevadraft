@@ -299,12 +299,51 @@
         }
     }
 
+    function initLivePortalNoticeBar() {
+        const bar = document.getElementById('livePortalNoticeBar');
+        const txt = document.getElementById('livePortalNoticeText');
+        const icon = document.getElementById('livePortalNoticeIcon');
+        if (!bar || !txt) return;
+
+        const refreshNotice = () => {
+            fetch('/api/system/live-notice')
+                .then(r => r.ok ? r.json() : null)
+                .then(data => {
+                    const n = data && data.liveNotice;
+                    if (!n || n.active !== true || !n.messageTamil) {
+                        bar.style.display = 'none';
+                        return;
+                    }
+                    txt.textContent = n.messageTamil;
+                    if (n.level === 'error') {
+                        bar.style.background = 'linear-gradient(90deg, #7f1d1d 0%, #991b1b 100%)';
+                        bar.style.borderBottomColor = '#ef4444';
+                        if (icon) icon.textContent = '🚨';
+                    } else if (n.level === 'info') {
+                        bar.style.background = 'linear-gradient(90deg, #1e3a8a 0%, #1d4ed8 100%)';
+                        bar.style.borderBottomColor = '#60a5fa';
+                        if (icon) icon.textContent = '📢';
+                    } else {
+                        bar.style.background = 'linear-gradient(90deg, #78350f 0%, #92400e 100%)';
+                        bar.style.borderBottomColor = '#f59e0b';
+                        if (icon) icon.textContent = '⚠️';
+                    }
+                    bar.style.display = 'flex';
+                })
+                .catch(() => {});
+        };
+
+        setTimeout(refreshNotice, 3200);
+        setInterval(refreshNotice, 15 * 60 * 1000);
+    }
+
     // Auto-init on page load
     function initHeaderNav() {
         initDesktopWindowControls();
         initWebDownloadTriggers();
         syncHeaderAppVersionBadge();
         initAppUpdateHeaderPill();
+        initLivePortalNoticeBar();
         updateHeaderNavigationState();
 
         const authEl = document.getElementById('authScreen');

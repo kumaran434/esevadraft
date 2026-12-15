@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "patchVersion": "1.1.67-p0",
+  "minAppVersion": "1.1.67",
+  "publishedAt": "2026-12-15T06:41:28.504Z",
+  "releaseNotesTamil": "v1.1.67 baseline signed Cloud Hot-Patch manifest",
+  "liveNotice": {
+    "active": false,
+    "level": "info",
+    "portal": "ALL",
+    "messageTamil": ""
+  },
+  "portalRules": {},
+  "files": {},
+  "signature": "nhHGHKSv+sDk/psrPEGviH2B3ptZem/OUIRj3PdQckizNOe7iSX6GJjUMNIjwq/r1j5f20SfztSHiQWyFQgrCQ=="
+}

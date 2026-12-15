@@ -156,15 +156,15 @@ router.get(['/api/download/desktop-app', '/download/desktop-app'], (req, res) =>
             return res.download(path.join(distDir, latestExe), latestExe);
         }
     }
-    let latestVer = '1.1.66';
-    try { latestVer = require('../../package.json').version || '1.1.66'; } catch (_) {}
+    let latestVer = '1.1.67';
+    try { latestVer = require('../../package.json').version || '1.1.67'; } catch (_) {}
     return res.redirect(`https://github.com/kumaran434/esevadraft/releases/download/v${latestVer}/eSevaDraft-Desktop-Setup-${latestVer}.exe`);
 });
 
 // 8. GET /api/download/version - Returns latest available desktop application version info
 router.get('/api/download/version', (req, res) => {
-    let latestVer = '1.1.66';
-    try { latestVer = require('../../package.json').version || '1.1.66'; } catch (_) {}
+    let latestVer = '1.1.67';
+    try { latestVer = require('../../package.json').version || '1.1.67'; } catch (_) {}
     res.json({
         success: true,
         latestVersion: latestVer,
@@ -195,6 +195,20 @@ router.post('/api/learning/memory', async (req, res) => {
         } });
     } catch (e) {
         return res.status(500).json({ success: false, error: e.message });
+    }
+});
+
+// 10. GET /api/system/live-notice — Returns active Signed Cloud Live Govt Portal Notice & Hot-Patch Status
+router.get('/api/system/live-notice', (req, res) => {
+    try {
+        const { getActiveLiveNotice, getHotpatchStatus } = require('../services/cloud_hotpatch_service');
+        return res.json({
+            success: true,
+            liveNotice: getActiveLiveNotice(),
+            hotpatch: getHotpatchStatus()
+        });
+    } catch (e) {
+        return res.json({ success: true, liveNotice: { active: false, messageTamil: '' }, hotpatch: null });
     }
 });
 

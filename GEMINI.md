@@ -335,6 +335,15 @@
      - ஆட்டோமேஷன் ஒருபோதும் Final Submit / Payment பொத்தானைத் தானாக அழுத்தக் கூடாது — எப்போதும் Pre-Submit Human Gate-இல் நின்று, Chrome-இல் பச்சை Handover வழிகாட்டிப் பெட்டி (`#eseva-presubmit-handover-card`) காட்ட வேண்டும்: *"எல்லா விவரங்களையும் சரிபார்த்து நீங்களே இறுதிச் சமர்ப்பிப்பு (Submit) அழுத்துங்கள் — அதன்பின் அடுத்தடுத்த படிகள் (விண்ணப்ப எண் சேமிப்பு / PDF பதிவிறக்கம்) இருந்தால் நான் தானாக முடித்துத் தருகிறேன்!"*
      - Post-Submit ஆட்டோமேஷன் உள்ள சேவைகள் (TNPDS 6 சேவைகள் மற்றும் இனி வரும் சேவைகள்) மனிதர் Submit அழுத்தியவுடன் அந்த அடுத்தடுத்த படிகளைத் தானாக முடிக்கும்; இல்லாத சேவைகளில் 100% Passive (Zero-Click) Ref-No Observer விண்ணப்ப எண்ணையும் பதிவிறக்கத்தையும் பாதுகாப்பாகக் கண்காணிக்கும்.
 
+### 🔒 Golden Rule 28: Signed Cloud Hot-Patch, Auto-Rollback & Universal Future-Service Delivery Law (பாதுகாப்பான Cloud Hot-Patch & தானியங்கி Rollback விதி)
+- **Universal Delivery Standard for ALL Current (14) & Future (#15..#100+) Automation Services**:
+  - Every portal automation file (`src/portal/...`, `src/cartridges/...`, `src/services/govt_document_policy.js`, `tn_district_mapper.js`) MUST remain modular and compatible with the Signed Cloud Hot-Patch engine (`src/services/cloud_hotpatch_service.js` + `npm run publish:hotpatch`).
+  - **3 Non-Negotiable Security & Stability Locks (NEVER bypass)**:
+    1. **Ed25519 Cryptographic Signature + Per-File SHA-256 + Strict Path Allowlist**: Unsigned or tampered manifests, or paths outside the automation allowlist, are strictly rejected. The private signing key (`data/secrets/hotpatch_private_key.pem`) MUST NEVER be committed to Git or bundled into desktop installers.
+    2. **`minAppVersion` Semver Gate**: Every hot-patch manifest declares `minAppVersion` so older desktop builds safely skip incompatible patches.
+    3. **Atomic Syntax Pre-Check + 0.1s Instant Auto-Rollback**: If any hot-patched module throws a syntax/require/startup error, `rollbackActiveHotpatch()` immediately blacklists that patch version and falls back to the local bundled desktop code with 0% downtime.
+  - **Live Government Portal Notices**: Outages/maintenance alerts are broadcast instantaneously to all operator desktops via `liveNotice` in the signed manifest (`#livePortalNoticeBar` + `GET /api/system/live-notice`) without requiring a 208 MB `.exe` release.
+
 ---
 
 ## 3. Lean 2-Tier Working Model (எளிய 2-அடுக்கு பணி மாதிரி)

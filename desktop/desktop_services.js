@@ -529,6 +529,18 @@ function setupAutoUpdater(getMainWindow) {
             checkRemoteVersionFallback(getMainWindow, () => promptShown, (v) => { promptShown = v; });
         }
     }, 60000);
+
+    // Silent Signed Cloud Hot-Patch & Live Govt Portal Notice Sync (post-paint, zero startup latency!)
+    const runHotpatchSyncSafe = () => {
+        try {
+            const { checkAndApplyCloudHotpatch } = require('../src/services/cloud_hotpatch_service');
+            checkAndApplyCloudHotpatch().catch(() => {});
+        } catch (_) {}
+    };
+    const _hpInitTimer = setTimeout(runHotpatchSyncSafe, 6000);
+    if (typeof _hpInitTimer.unref === 'function') _hpInitTimer.unref();
+    const _hpPollTimer = setInterval(runHotpatchSyncSafe, 30 * 60 * 1000);
+    if (typeof _hpPollTimer.unref === 'function') _hpPollTimer.unref();
 }
 
 function detectOrphanedMidRunOnStartup(telemetryReporter = reportOperatorTelemetry) {
