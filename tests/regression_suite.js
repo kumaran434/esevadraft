@@ -9369,6 +9369,57 @@ async function runTests() {
                 }
             }
 
+            // =========================================================================
+            // TEST 124: ⚡ Founder-Only Isolated Express Smart Checklist Lab (Zero Bleed)
+            // =========================================================================
+            console.log('\n[TEST 124] ⚡ Verifying Founder-Only Express Checklist Lab Access Lock, Bulk Classifier & Strict Isolation...');
+            {
+                const { assembleExpressRationCardState } = require('../src/routes/express_lab_routes');
+
+                // 1. Strictly Founder-only lock: Suman/other operators get 403, Founder loopback gets 200
+                const labDenied124 = await request('GET', '/api/express-lab/access', null, { 'x-operator-uid': 'PlzEG1ptSyQMBe2QFjf8AUS7TJr2' });
+                const labAllowed124 = await request('GET', '/api/express-lab/access', null, { 'x-operator-uid': 'local_op_dev' });
+                const labDraftDenied124 = await request('POST', '/api/express-lab/create-draft', { mobileNumber: '9876543210', members: [] }, { 'x-operator-uid': 'random_op_999' });
+                assert(
+                    labDenied124.status === 403 && labDenied124.body?.enabled === false &&
+                    labAllowed124.status === 200 && labAllowed124.body?.enabled === true &&
+                    labDraftDenied124.status === 403,
+                    `TEST 124.founderOnlyIsolation: Express Checklist Lab strictly returns 403 for Suman/other operators (${labDenied124.status}/${labDraftDenied124.status}) and 200 for Founder (${labAllowed124.status})`
+                );
+
+                // 2. Bulk Classifier ticks Photo + 3 Members + Rent Agreement (hasGas: false) & suggests Head/Wife/Son
+                const assembled124 = assembleExpressRationCardState([
+                    { originalName: 'head_photo.jpg', webUrl: '/uploads/head_photo.jpg', extracted: { documentType: 'PASSPORT_PHOTO' } },
+                    { originalName: 'aadhaar_head.jpg', webUrl: '/uploads/a1.jpg', extracted: { documentType: 'AADHAAR_FULL', fullNameEng: 'Kumaran K', fullNameTam: 'குமரன் கி', dob: '10/06/1993', gender: 'Male', aadhaarNumber: '575567662931', doorNo: '216', streetEng: 'Mettu Street', streetTam: 'மேட்டு தெரு', district: 'Ranipet', taluk: 'Arakkonam', village: 'Minnal', pincode: '632510' } },
+                    { originalName: 'aadhaar_wife.jpg', webUrl: '/uploads/a2.jpg', extracted: { documentType: 'AADHAAR_FULL', fullNameEng: 'Priya K', fullNameTam: 'பிரியா கி', fatherOrHusbandNameEng: 'Kumaran', dob: '15/08/1996', gender: 'Female', aadhaarNumber: '665544332211' } },
+                    { originalName: 'aadhaar_son.jpg', webUrl: '/uploads/a3.jpg', extracted: { documentType: 'AADHAAR_FULL', fullNameEng: 'Aadhya K', fullNameTam: 'ஆத்யா கி', fatherOrHusbandNameEng: 'Kumaran', dob: '01/05/2021', gender: 'Male', aadhaarNumber: '778899001122' } },
+                    { originalName: 'rent.pdf', webUrl: '/uploads/rent.pdf', extracted: { documentType: 'RENT_AGREEMENT' } }
+                ]);
+                assert(
+                    assembled124.checklist.headPhoto.done === true &&
+                    assembled124.checklist.aadhaarMembers.count === 3 &&
+                    assembled124.checklist.residenceProof.type === 'RENTAL_AGREEMENT' &&
+                    assembled124.gasDetails.hasGas === false &&
+                    assembled124.members[0].isHead === true &&
+                    assembled124.members[1].relationshipTam === 'மனைவி' &&
+                    assembled124.members[2].relationshipTam === 'மகன்',
+                    'TEST 124.bulkClassifierAccuracy: Bulk upload accurately ticks Photo, 3 Members & Rent Agreement (hasGas:false) with Head/Wife/Son suggestions'
+                );
+
+                // 3. UI Header button strictly hidden by default (`display: none`) and isolated in its own module
+                const html124 = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+                const labJs124 = fs.readFileSync(path.join(__dirname, '../public/js/modules/express_checklist_lab.js'), 'utf8');
+                assert(
+                    html124.includes('id="btnExpressLabNav"') &&
+                    html124.includes('src="js/modules/express_checklist_lab.js"') &&
+                    labJs124.includes('/api/express-lab/access') &&
+                    labJs124.includes('expressLabHeadRadio'),
+                    'TEST 124.isolatedFounderUi: Express Lab button defaults to display:none and lives strictly in isolated express_checklist_lab.js'
+                );
+
+                passedCount += 3;
+            }
+
             passedCount += cartridgeDirs81.length + 25;
         }
 

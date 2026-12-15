@@ -54,6 +54,7 @@ const toolsRoutes = require('./src/routes/tools_routes');
 const fieldLabRoutes = require('./src/routes/field_lab_routes');
 const feedbackRoutes = require('./src/routes/feedback_routes');
 const adminRadarRoutes = require('./src/routes/admin_radar_routes');
+const expressLabRoutes = require('./src/routes/express_lab_routes');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -142,6 +143,7 @@ app.use(toolsRoutes);
 app.use(fieldLabRoutes);
 app.use(feedbackRoutes);
 app.use(adminRadarRoutes);
+app.use(expressLabRoutes);
 
 // Android SMS Auto-Forwarder Webhook & Autonomous E2E OTP Interception
 app.all(['/api/automation/otp_webhook', '/api/automation/otp-webhook'], (req, res) => {

@@ -367,6 +367,11 @@
                     <span id="adminRadarUnreadBadge" style="display: none; position: absolute; top: -5px; right: -5px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #ef4444; color: #ffffff; font-size: 10px; font-weight: 900; align-items: center; justify-content: center; border: 2px solid #0f172a; box-shadow: 0 2px 6px rgba(239,68,68,0.6);">0</span>
                 </button>
 
+                <!-- 4B4. Founder-Only Express Checklist Lab Button (100% Isolated Sandbox — Strictly hidden for all other users/PCs) -->
+                <button id="btnExpressLabNav" class="nav-icon-btn" onclick="openExpressLabModal()" data-tooltip="Founder Express Checklist Lab (புதிய ரேஷன் கார்டு மொத்த அப்லோட் சோதனை)" title="Founder Express Checklist Lab (சோதனை மட்டும்)" style="display: none; background: rgba(139, 92, 246, 0.24); border: 1.5px solid rgba(196, 181, 253, 0.6); color: #ede9fe;">
+                    <i class="fa-solid fa-bolt" style="color: #ddd6fe;"></i>
+                </button>
+
                 <!-- 4D. Field Lab Recorder Quick Icon Button (Direct Header Access from Home / Desk) -->
                 <button id="btnHeaderFieldLab" class="nav-icon-btn btn-field-lab" onclick="openFieldLabPanel()" data-tooltip="Field Lab Recorder (தளப் பதிவு ஆய்வகம் — Zero-PII Cloud Blueprint)" title="Field Lab Recorder (தளப் பதிவு ஆய்வகம்)" style="display: none; background: rgba(16, 185, 129, 0.16); border: 1.5px solid rgba(52, 211, 153, 0.5); color: #d1fae5;">
                     <i class="fa-solid fa-flask" style="color: #34d399;"></i>
@@ -3755,6 +3760,7 @@
     <script src="js/modules/edit_modal_manager.js"></script>
     <script src="js/modules/founder_gallery.js"></script>
     <script src="js/modules/admin_radar.js"></script>
+    <script src="js/modules/express_checklist_lab.js"></script>
     <!-- PDF libraries (pdf-lib.min.js + pdf.min.js = 826KB) are lazy-loaded on demand by eseva_tools.js for instant app startup -->
     <script src="js/modules/eseva_tools.js"></script>
     <script src="js/modules/field_lab_ui.js"></script>
