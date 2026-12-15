@@ -372,6 +372,16 @@ function attachSingleBlankTabReuse(context) {
     }
 }
 
+let _lastActivePortalPage = null;
+function getLastActivePortalPage() {
+    try {
+        if (_lastActivePortalPage && (typeof _lastActivePortalPage.isClosed !== 'function' || !_lastActivePortalPage.isClosed())) {
+            return _lastActivePortalPage;
+        }
+    } catch (_) {}
+    return null;
+}
+
 function attachHumanContextBridge(context, {
     dialogMode = 'automation',
     enableDownloadSaver = true,
@@ -391,6 +401,12 @@ function attachHumanContextBridge(context, {
 
     const bindPage = (p) => {
         if (!p) return;
+        _lastActivePortalPage = p;
+        if (typeof p.on === 'function' && !p.__esevaActiveTrackerAttached) {
+            p.__esevaActiveTrackerAttached = true;
+            p.on('framenavigated', () => { _lastActivePortalPage = p; });
+            p.on('domcontentloaded', () => { _lastActivePortalPage = p; });
+        }
         if (enableDownloadSaver) attachHumanDownloadBridge(p, { showToast: true });
         attachHumanDialogBridge(p, { mode: dialogMode });
     };
@@ -515,6 +531,7 @@ module.exports = {
     isBlankStartupTabUrl,
     attachSingleBlankTabReuse,
     attachHumanContextBridge,
+    getLastActivePortalPage,
     ensureAcceptDownloadsAndStealthOptions,
     ensurePersistentLaunchOptions,
     wrapChromiumWithHumanBridge

@@ -9108,6 +9108,71 @@ async function runTests() {
                 passedCount += 7;
             }
 
+            // =========================================================================
+            // TEST 121: 🤝 Universal Co-Pilot Step Recovery, Element Highlight & 1-Click Continue
+            //           (Works universally across ALL 14 TNPDS & TNeGA services!)
+            // =========================================================================
+            console.log('\n[TEST 121] 🤝 Verifying Universal Co-Pilot Banner, 1-Click Continue, Highlight & 25s Stall Guidance...');
+            {
+                const gate121 = require('../src/portal/common/strict_step_gate');
+                const bridge121 = require('../src/portal/common/browser_human_bridge');
+
+                // 1. Smart highlight selector inference across Tamil & English step labels
+                assert(
+                    gate121.inferHighlightSelectorFromStep('படி 15 (வட்டம் தேர்வு)').includes('taluk') &&
+                    gate121.inferHighlightSelectorFromStep('ஆவணப் பதிவேற்றம்').includes('input[type="file"]') &&
+                    gate121.inferHighlightSelectorFromStep('மாவட்டம் தேர்வு').includes('district'),
+                    'TEST 121.highlightSelectorInference: Co-Pilot infers exact stuck field selector for Taluk, District & Upload steps'
+                );
+
+                // 2. 1-Click "Continue" button resumes waitForCopilotStepRecovery immediately even if checkCompletedFn returns false
+                let pollCount121 = 0;
+                let progressLogs121 = [];
+                const fakePage121 = {
+                    isClosed: () => false,
+                    waitForTimeout: async () => {},
+                    evaluate: async (fn) => {
+                        const src = String(fn);
+                        if (src.includes('__esevaCopilotContinueClicked === true')) {
+                            pollCount121++;
+                            return pollCount121 >= 2;
+                        }
+                        return true;
+                    }
+                };
+                const rec121 = await gate121.waitForCopilotStepRecovery({
+                    page: fakePage121,
+                    stepLabel: 'படி 15 (வட்டம் தேர்வு)',
+                    errorMessage: 'வட்டம் தானாகத் தேர்வு ஆகவில்லை',
+                    serviceName: 'TNPDS_NEW_CARD',
+                    checkCompletedFn: async () => false,
+                    onProgress: (m) => progressLogs121.push(m),
+                    timeoutMs: 3000,
+                    pollIntervalMs: 10,
+                    isMockSandboxMode: false
+                });
+                assert(
+                    rec121.recovered === true &&
+                    rec121.reason === 'operator_clicked_continue' &&
+                    progressLogs121.some(m => m.includes('Co-Pilot உதவி') && m.includes('அடுத்த படியிலிருந்து')),
+                    `TEST 121.oneClickContinueResume: Operator clicking Chrome Co-Pilot Continue button resumes seamlessly (${rec121.reason})`
+                );
+
+                // 3. Universal 25s Stall Detector + Auto-Clear + Desktop App Co-Pilot Amber Notice wired across all 14 services
+                const runnerSrc121 = fs.readFileSync(path.join(__dirname, '../desktop/automation_runner.js'), 'utf8');
+                const hudSrc121 = fs.readFileSync(path.join(__dirname, '../public/js/modules/automation_hud.js'), 'utf8');
+                assert(
+                    typeof bridge121.getLastActivePortalPage === 'function' &&
+                    typeof gate121.runStepWithUniversalCopilot === 'function' &&
+                    runnerSrc121.includes('Universal Co-Pilot 25s Stall Guidance') &&
+                    runnerSrc121.includes('clearUniversalCopilotBanner') &&
+                    hudSrc121.includes('liveCopilotGuidanceNotice'),
+                    'TEST 121.universal25sStallAndUiWired: 25s Universal Co-Pilot Stall Guidance, Auto-Clear on Resume & Desktop Amber Card wired across all 14 services'
+                );
+
+                passedCount += 3;
+            }
+
             passedCount += cartridgeDirs81.length + 25;
         }
 

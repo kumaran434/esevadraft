@@ -598,6 +598,19 @@
                         }).catch(() => {});
                     }, null, { digits: 6, type: otpType, title: isAadhaarOtp ? 'ஆதார் SMS OTP' : 'TNPDS கைபேசி SMS OTP' });
                 }
+            } else if (/Co-Pilot\s*(உதவி|காத்திருப்பு)/i.test(String(msg || '')) && actionContainer) {
+                const cleanCopilotMsg = String(msg || '').replace(/\*\*/g, '').trim();
+                actionContainer.innerHTML = `
+                    <div id="liveCopilotGuidanceNotice" style="background:#fffbeb; border:2px solid #f59e0b; border-radius:12px; padding:12px 14px; color:#78350f; box-shadow:0 6px 18px rgba(245,158,11,0.18);">
+                        <div style="display:flex; align-items:flex-start; gap:10px;">
+                            <span style="font-size:18px; line-height:1;">🤝</span>
+                            <div style="flex:1; min-width:0;">
+                                <div style="font-size:13px; font-weight:800; color:#92400e; margin-bottom:4px;">ஆட்டோமேஷன் பாதியில் நிற்கிறது — உங்கள் 1-படி உதவி தேவை!</div>
+                                <div style="font-size:12px; font-weight:600; color:#78350f; line-height:1.5; white-space:pre-line;">${escapeHudHtml(cleanCopilotMsg)}</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
             } else if (isApproval && actionContainer) {
                 if (!actionContainer.querySelector('#livePreSubmitHumanGateNotice')) {
                     actionContainer.innerHTML = `

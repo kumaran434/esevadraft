@@ -711,10 +711,45 @@ async function executeLiveDesktopAutomation(draftData, mainWindow, getActiveModu
         });
     };
 
+    function isExpectedHumanWaitStep(msg = '') {
+        const s = String(msg || '');
+        return /OTP|கடவுச்சொல்|Human Verification|I am human|பாதுகாப்பு சோதனை|Pre-Submit|இறுதிச் சமர்ப்பிப்பு|Co-Pilot உதவி|Co-Pilot காத்திருப்பு|பதிவு செய்.*அழுத்தவும்/i.test(s);
+    }
+
+    runCtx.copilotPromptShownForStep = '';
     runCtx.stuckWatchdogTimer = setInterval(() => {
         try {
-            if (activeAutomationAborted || runCtx.reachedPreSubmit || runCtx.stuckWarningSent) return;
-            if (Date.now() - runCtx.lastProgressMs >= 120000) {
+            if (activeAutomationAborted || runCtx.reachedPreSubmit) return;
+            const idleMs = Date.now() - runCtx.lastProgressMs;
+
+            // Universal Co-Pilot Live Stall Banner (ALL 14 Services):
+            // If ANY step stalls for >= 25s (excluding expected OTP / Human Verification waits),
+            // immediately guide the operator in BOTH Chrome & Desktop App: "நீங்கள் இதை மட்டும் சரிசெய்யுங்கள் — அடுத்து நான் தொடர்வேன்!"
+            if (idleMs >= 25000 && !isExpectedHumanWaitStep(runCtx.lastProgressMsg) && runCtx.copilotPromptShownForStep !== runCtx.lastProgressMsg) {
+                runCtx.copilotPromptShownForStep = runCtx.lastProgressMsg || 'ACTIVE_STEP';
+                const cleanStepLabel = String(runCtx.lastProgressMsg || 'தற்போதைய படி').replace(/\*\*/g, '').slice(0, 120);
+                const copilotGuidance = `🤝 **[Co-Pilot உதவி — ஆட்டோமேஷன் பாதியில் நிற்கிறது]** "${cleanStepLabel}" படியில் ஆட்டோமேஷன் சிக்கியுள்ளது.\n👉 **நீங்கள் Chrome-இல் இந்த ஒரு படியை மட்டும் சரிசெய்து / தேர்ந்தெடுத்து விடுங்கள் — உடனே அடுத்த படியிலிருந்து நான் தானாகத் தொடர்வேன்!**`;
+                writeLogEntry(`🤝 [Universal Co-Pilot 25s Stall Guidance] ${cleanStepLabel}`);
+                if (mainWindow && !mainWindow.isDestroyed()) {
+                    try { mainWindow.webContents.send('automation-step-update', copilotGuidance); } catch (_) {}
+                }
+                try {
+                    const { getLastActivePortalPage } = require('../src/portal/common/browser_human_bridge');
+                    const { showUniversalCopilotBanner } = require('../src/portal/common/strict_step_gate');
+                    const livePage = getLastActivePortalPage();
+                    if (livePage) {
+                        showUniversalCopilotBanner(livePage, {
+                            stepLabel: cleanStepLabel,
+                            reason: 'இந்தப் படியில் ஆட்டோமேஷன் தாமதமாகிறது / சிக்கியுள்ளது',
+                            operatorHint: 'நீங்கள் இந்த ஒரு படியை மட்டும் சரிசெய்து / தேர்ந்தெடுத்து விடுங்கள் — உடனே அடுத்த படியிலிருந்து நான் தானாகத் தொடர்வேன்!',
+                            showContinueButton: false,
+                            mode: 'pause'
+                        }).catch(() => {});
+                    }
+                } catch (_) {}
+            }
+
+            if (!runCtx.stuckWarningSent && idleMs >= 120000) {
                 runCtx.stuckWarningSent = true;
                 writeLogEntry(`⏰ [120s Stuck Watchdog] ${runCtx.lastProgressMsg}`);
                 reportOperatorTelemetry({
@@ -732,7 +767,7 @@ async function executeLiveDesktopAutomation(draftData, mainWindow, getActiveModu
                 });
             }
         } catch (_) {}
-    }, 15000);
+    }, 5000);
     if (typeof runCtx.stuckWatchdogTimer.unref === 'function') runCtx.stuckWatchdogTimer.unref();
 
     const clearRunningSessionState = () => {
@@ -772,6 +807,16 @@ async function executeLiveDesktopAutomation(draftData, mainWindow, getActiveModu
 
         const cleanMsg = String(msg || '').slice(0, 300);
         const nowMs = Date.now();
+        // If Co-Pilot stall banner was showing and automation just advanced to a new step, clear it immediately!
+        if (runCtx.copilotPromptShownForStep && cleanMsg && cleanMsg !== runCtx.copilotPromptShownForStep && !cleanMsg.includes('[Co-Pilot உதவி')) {
+            runCtx.copilotPromptShownForStep = '';
+            try {
+                const { getLastActivePortalPage } = require('../src/portal/common/browser_human_bridge');
+                const { clearUniversalCopilotBanner } = require('../src/portal/common/strict_step_gate');
+                const livePage = getLastActivePortalPage();
+                if (livePage) clearUniversalCopilotBanner(livePage).catch(() => {});
+            } catch (_) {}
+        }
         runCtx.lastProgressMsg = cleanMsg || runCtx.lastProgressMsg;
         runCtx.lastProgressAt = new Date(nowMs).toISOString();
         runCtx.lastProgressMs = nowMs;
@@ -1249,6 +1294,23 @@ async function executeLiveDesktopAutomation(draftData, mainWindow, getActiveModu
         }
 
         const isAbandoned = Boolean(res?.stopped || res?.browserClosed);
+        if (!didSucceed && !isPortalBlocked && !isAbandoned) {
+            // Show clear Universal Co-Pilot reassurance banner in Chrome if still open so operator knows exact halted step!
+            try {
+                const { getLastActivePortalPage } = require('../src/portal/common/browser_human_bridge');
+                const { showUniversalCopilotBanner } = require('../src/portal/common/strict_step_gate');
+                const livePage = getLastActivePortalPage();
+                if (livePage) {
+                    showUniversalCopilotBanner(livePage, {
+                        stepLabel: String(res?.step || runCtx.lastProgressMsg || 'தற்போதைய படி').replace(/\*\*/g, '').slice(0, 120),
+                        reason: String(res?.error || res?.message || 'இந்தப் படியில் பிழை ஏற்பட்டுள்ளது').slice(0, 180),
+                        operatorHint: 'இந்தப் படியில் ஆட்டோமேஷன் நின்றுவிட்டது — நீங்கள் இந்த ஒரு படியை மட்டும் சரிசெய்து இங்கிருந்தே படிவத்தை முடித்து சமர்ப்பிக்கலாம்!',
+                        showContinueButton: false,
+                        mode: 'halted'
+                    }).catch(() => {});
+                }
+            } catch (_) {}
+        }
         const midMeta = (didSucceed || isPortalBlocked)
             ? { promptFaultReason: false, runId: runCtx.runId, serviceName: runCtx.serviceName, lastStep: runCtx.lastProgressMsg }
             : finalizeMidRunTelemetryIfNeeded(runCtx, {
