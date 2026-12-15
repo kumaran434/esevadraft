@@ -465,16 +465,9 @@
                     : '<span style="font-size:9.5px;font-weight:700;padding:1px 6px;border-radius:999px;background:#f8fafc;color:#94a3b8;border:1px solid #e2e8f0;flex-shrink:0;">விருப்பம்</span>');
 
             const viewUrl = toWebUploadUrl(st.webUrl || (Array.isArray(st.files) && st.files[0]?.webUrl) || '');
-            const actionControlsHtml = isOk
-                ? `<div style="display:inline-flex;align-items:center;gap:5px;flex-shrink:0;">
-                    ${viewUrl ? `<button type="button" onclick="window.__expressLabPreviewDoc('${esc(viewUrl)}', '${esc(slot.labelTam)}')" style="height:28px;width:28px;padding:0;border-radius:7px;border:1px solid #a7f3d0;background:#ffffff;color:#047857;font-size:12px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;" title="ஆவணத்தைப் பார்க்க (View)"><i class="fa-solid fa-eye"></i></button>` : ''}
-                    <button type="button" onclick="window.__expressLabUploadForSlot('${esc(slot.key)}', ${slot.multiple ? 'true' : 'false'})" style="height:28px;width:28px;padding:0;border-radius:7px;border:1px solid #bae6fd;background:#f0f9ff;color:#0284c7;font-size:12px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;" title="${slot.multiple ? 'மேலும் ஆவணம் சேர் (Add More)' : 'மாற்று / மீண்டும் பதிவேற்று (Re-upload)'}"><i class="fa-solid ${slot.multiple ? 'fa-plus' : 'fa-arrow-up-from-bracket'}"></i></button>
-                    <button type="button" onclick="window.__expressLabDeleteSlot('${esc(slot.key)}')" style="height:28px;width:28px;padding:0;border-radius:7px;border:1px solid #fecaca;background:#fff;color:#dc2626;font-size:12px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;" title="நீக்கு (Delete)"><i class="fa-solid fa-trash-can"></i></button>
-                   </div>`
-                : `<div style="display:inline-flex;align-items:center;gap:6px;flex-shrink:0;">
-                    ${tagPill}
-                    <button type="button" onclick="window.__expressLabUploadForSlot('${esc(slot.key)}', ${slot.multiple ? 'true' : 'false'})" style="height:28px;padding:0 9px;border-radius:7px;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;font-size:11px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:4px;" title="இந்த ஆவணத்தை மட்டும் பதிவேற்று (Upload)"><i class="fa-solid fa-upload" style="color:#059669;"></i> அப்லோட்</button>
-                   </div>`;
+            const viewBtnHtml = (isOk && viewUrl)
+                ? `<button type="button" onclick="window.__expressLabPreviewDoc('${esc(viewUrl)}', '${esc(slot.labelTam)}')" style="height:28px;padding:0 9px;border-radius:7px;border:1px solid #a7f3d0;background:#ffffff;color:#047857;font-size:11px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:4px;flex-shrink:0;" title="ஆவணத்தைப் பார்க்க"><i class="fa-solid fa-eye"></i> பார்</button>`
+                : tagPill;
 
             return `
                 <div style="background:${bgCol}; border:1.5px solid ${borderCol}; border-radius:11px; padding:11px 13px; display:flex; align-items:center; gap:11px; transition:all 0.15s;">
@@ -483,7 +476,7 @@
                         <div style="font-size:12.5px; font-weight:800; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(slot.labelTam)}</div>
                         <div style="font-size:11px; color:${isOk ? '#047857' : (isMissingHighlight ? '#dc2626' : '#64748b')}; font-weight:${isMissingHighlight ? '700' : '500'}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px;">${esc(statusText)}</div>
                     </div>
-                    ${actionControlsHtml}
+                    ${viewBtnHtml}
                 </div>
             `;
         }).join('');
@@ -682,6 +675,57 @@
             </div>
         ` : '';
 
+        // Build Mini Uploaded Files Gallery Strip inside the Upload Box (Thumbnail + Click to View + ✕ to Cancel/Remove!)
+        const galleryItems = [];
+        for (const slot of (schema.checklist || [])) {
+            const st = labState.checklist[slot.key];
+            if (!st || !st.done) continue;
+            if (slot.key === 'aadhaarMembers' && labState.members.length > 0) {
+                labState.members.forEach((m, idx) => {
+                    const u = toWebUploadUrl(m.docPath);
+                    if (!u) return;
+                    const lbl = (m.nameTam || m.nameEng || `நபர் ${idx + 1}`).split(' ')[0];
+                    galleryItems.push({
+                        url: u,
+                        label: m.isMergedDualSided ? `${lbl} (முன்+பின்)` : lbl,
+                        title: `${m.nameTam || m.nameEng || 'ஆதார்'}${m.isMergedDualSided ? ' (முன் + பின்)' : ''}`,
+                        removeOnclick: `event.stopPropagation(); window.__expressLabRemoveMember(${idx});`
+                    });
+                });
+            } else {
+                const u = toWebUploadUrl(st.webUrl || (Array.isArray(st.files) && st.files[0]?.webUrl) || '');
+                if (!u) continue;
+                galleryItems.push({
+                    url: u,
+                    label: slot.key === 'headPhoto' ? 'போட்டோ' : (st.typeTam || slot.labelTam),
+                    title: slot.labelTam,
+                    removeOnclick: `event.stopPropagation(); window.__expressLabDeleteSlot('${esc(slot.key)}');`
+                });
+            }
+        }
+        const uploadedGalleryHtml = galleryItems.length > 0 ? `
+            <div onclick="event.stopPropagation()" style="margin-top:14px; padding-top:12px; border-top:1px solid #e2e8f0; text-align:left;">
+                <div style="font-size:11px; font-weight:800; color:#475569; margin-bottom:8px; display:flex; align-items:center; justify-content:space-between;">
+                    <span><i class="fa-solid fa-images" style="color:#059669;"></i> பதிவேற்றிய ஆவணங்கள் (${galleryItems.length}) — பார்க்க கிளிக் / நீக்க ✕</span>
+                </div>
+                <div style="display:flex; flex-wrap:wrap; gap:8px;">
+                    ${galleryItems.map(item => {
+                        const isPdf = /\.pdf(\?|$)/i.test(item.url);
+                        const thumb = isPdf
+                            ? `<div style="width:100%;height:54px;background:#fef2f2;color:#dc2626;display:flex;align-items:center;justify-content:center;font-size:20px;"><i class="fa-solid fa-file-pdf"></i></div>`
+                            : `<img src="${esc(item.url)}" alt="${esc(item.label)}" style="width:100%;height:54px;object-fit:cover;display:block;background:#f1f5f9;">`;
+                        return `
+                            <div style="position:relative; width:76px; border-radius:9px; border:1px solid #cbd5e1; background:#ffffff; overflow:hidden; box-shadow:0 1px 3px rgba(15,23,42,0.06); cursor:pointer;" onclick="event.stopPropagation(); window.__expressLabPreviewDoc('${esc(item.url)}', '${esc(item.title)}');" title="${esc(item.title)} — கிளிக் செய்து பார்க்க">
+                                <button type="button" onclick="${item.removeOnclick}" title="நீக்கு (Cancel)" style="position:absolute; top:3px; right:3px; width:19px; height:19px; border-radius:999px; border:1px solid #ffffff; background:rgba(220,38,38,0.92); color:#ffffff; font-size:10px; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center; line-height:1; box-shadow:0 1px 4px rgba(0,0,0,0.3);">✕</button>
+                                ${thumb}
+                                <div style="padding:3px 4px; font-size:9.5px; font-weight:700; color:#334155; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:center; background:#f8fafc; border-top:1px solid #e2e8f0;">${esc(item.label)}</div>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            </div>
+        ` : '';
+
         // Full-Width 2-Column Studio Pro Layout (Left: Checklist + Signature White Upload Card; Right: Details & Review)
         body.innerHTML = `
             <div style="max-width: 1240px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; align-items: start;">
@@ -714,6 +758,7 @@
                             WhatsApp-ல் படத்தை <b>Copy</b> செய்து மேலே உள்ள <b>"📋 ஒட்டு (Paste)"</b> கிளிக் செய்யவும் (அல்லது <b>Ctrl+V</b>)
                         </div>
                         <div id="expressLabUploadProgress" style="margin-top:8px; font-size:12px; font-weight:700; color:#0284c7;"></div>
+                        ${uploadedGalleryHtml}
                     </div>
 
                     ${unrecognizedHtml}

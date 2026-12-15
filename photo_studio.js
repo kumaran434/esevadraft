@@ -130,7 +130,7 @@ async function produceCompliantPassportPhoto(inputPath, options = {}) {
             const availH = hasFaceCrop ? extractH : imgH;
             const aspect = baseW / baseH;
             const nativeFitW = Math.round(Math.min(availW, availH * aspect));
-            outW = Math.max(400, Math.min(baseW, nativeFitW));
+            outW = Math.max(240, Math.min(baseW, nativeFitW));
             outH = Math.round(outW / aspect);
         }
 

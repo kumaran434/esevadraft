@@ -66,44 +66,19 @@ async function normalizeSingleExpressFile(filePath, extracted, schema) {
 
     try {
         if (dType === 'PASSPORT_PHOTO') {
-            // Govt Portal Limit Check: TNPDS allows up to 5 MB (safe 4.5 MB); TNeGA strictly <= 46 KB!
-            // If photo is ALREADY safely under this service's portal limit, NEVER stretch/zoom/blur it!
-            const safePhotoMaxBytes = schema.portal === 'TNPDS'
-                ? Math.max(policy.photoMaxBytes || 500 * 1024, 4.5 * 1024 * 1024)
-                : (policy.photoMaxBytes || 46 * 1024);
-
-            let exifOrient = 1;
-            if (sharp) {
-                try { exifOrient = (await sharp(filePath).metadata())?.orientation || 1; } catch (_) {}
-            }
-
-            if (fileSizeBytes <= safePhotoMaxBytes && rotDeg === 0 && exifOrient <= 1) {
-                // 100% original crisp clarity preserved untouched!
-                return publishToExpressUploads(filePath);
-            }
-            if (fileSizeBytes <= safePhotoMaxBytes && sharp) {
-                // Only rotate upright at ultra-crisp quality 96 — ZERO zoom crop, ZERO upscaling blur!
-                const rotOut = path.join(EXPRESS_UPLOAD_DIR, `UprightPhoto${Date.now()}${Math.floor(Math.random() * 1000)}.jpg`);
-                let p = sharp(filePath).rotate();
-                if (rotDeg !== 0) p = p.rotate(rotDeg);
-                await p.jpeg({ quality: 96, mozjpeg: true }).toFile(rotOut);
-                if (fs.statSync(rotOut).size <= safePhotoMaxBytes) {
-                    return publishToExpressUploads(rotOut);
-                }
-            }
-
-            // Exceeds portal photo limit (e.g. > 50 KB for TNeGA or > 4.5 MB for TNPDS): compress cleanly!
+            // ALWAYS upright-rotate & face-crop Passport Photos cleanly (keep original background, zero blur/upscale!)
             let uprightSrc = filePath;
             if (sharp && rotDeg !== 0) {
                 const rotOut = path.join(EXPRESS_UPLOAD_DIR, `UprightPhoto${Date.now()}${Math.floor(Math.random() * 1000)}.jpg`);
-                await sharp(filePath).rotate().rotate(rotDeg).jpeg({ quality: 95 }).toFile(rotOut);
+                await sharp(filePath).rotate().rotate(rotDeg).jpeg({ quality: 96, mozjpeg: true }).toFile(rotOut);
                 uprightSrc = rotOut;
             }
             const out = await produceCompliantPassportPhoto(uprightSrc, {
                 service: schema.id,
                 portal: schema.portal,
                 faceBoundingBox: rotDeg === 0 ? faceBox : null,
-                skipFaceExtraction: true
+                keepOriginalBackground: true,
+                skipFaceExtraction: rotDeg === 0 && Boolean(faceBox)
             });
             return publishToExpressUploads(out || uprightSrc);
         }
