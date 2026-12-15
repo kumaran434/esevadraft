@@ -14,6 +14,43 @@
     let supportedServices = [];
     let selectedSchema = null; // null = Service Picker view; schema object = Active Express Checklist view
     let labState = createEmptyLabState();
+    let pickerActiveTab = 'POPULAR';
+    let pickerSearchQuery = '';
+
+    const POPULAR_SERVICE_IDS = [
+        'TNPDS_NEW_CARD',
+        'TNPDS_ADD_MEMBER',
+        'TNPDS_CHANGE_ADDRESS',
+        'TNEGA_INCOME',
+        'TNEGA_COMMUNITY',
+        'TNEGA_NATIVITY'
+    ];
+
+    const PORTAL_META = {
+        TNPDS: { label: 'ரேஷன் கார்டு', icon: 'fa-id-card', accent: '#059669' },
+        TNEGA: { label: 'வருவாய்த் துறை', icon: 'fa-landmark', accent: '#0284c7' },
+        VOTER: { label: 'வாக்காளர் (Voter)', icon: 'fa-check-to-slot', accent: '#7c3aed' },
+        PAN: { label: 'PAN / ஆதார்', icon: 'fa-address-card', accent: '#0f766e' },
+        RTO: { label: 'RTO / லைசன்ஸ்', icon: 'fa-car', accent: '#b45309' },
+        TNEB: { label: 'மின்சாரம் (EB)', icon: 'fa-bolt', accent: '#d97706' }
+    };
+
+    const SERVICE_SEARCH_ALIASES = {
+        TNPDS_NEW_CARD: 'new ration card smart card புதிய ரேஷன் குடும்ப அட்டை',
+        TNPDS_ADD_MEMBER: 'add member child ration உறுப்பினர் சேர்க்கை சேர்',
+        TNPDS_REMOVE_MEMBER: 'remove delete member ration உறுப்பினர் நீக்கல் நீக்கு',
+        TNPDS_CHANGE_ADDRESS: 'address change ration முகவரி மாற்றம்',
+        TNPDS_CHANGE_HEAD: 'head change family ration குடும்பத் தலைவர் மாற்றம்',
+        TNPDS_UPDATE_MOBILE: 'mobile number change ration மொபைல் எண் மாற்றம்',
+        TNEGA_INCOME: 'income certificate வருமானச் சான்றிதழ் வருமானம்',
+        TNEGA_COMMUNITY: 'community caste certificate சாதிச் சான்றிதழ் சாதி',
+        TNEGA_NATIVITY: 'nativity certificate பிறப்பிட இருப்பிட சான்றிதழ்',
+        TNEGA_RESIDENCE: 'residence certificate குடியிருப்பு சான்றிதழ்',
+        TNEGA_FIRST_GRADUATE: 'first graduate college certificate முதல் பட்டதாரி',
+        TNEGA_OBC: 'obc central certificate இதர பிற்படுத்தப்பட்ட',
+        TNEGA_LEGAL_HEIR: 'legal heir death certificate வாரிசு சான்றிதழ்',
+        TNEGA_INTERCASTE: 'intercaste marriage certificate கலப்புத் திருமண'
+    };
 
     const REL_OPTIONS = [
         { tam: 'மனைவி', eng: 'Wife' },
@@ -150,6 +187,142 @@
         return modal;
     }
 
+    function getFilteredPickerServices() {
+        const q = String(pickerSearchQuery || '').trim().toLowerCase();
+        if (q) {
+            return supportedServices.filter(s => {
+                const hay = [
+                    s.id, s.subService, s.portal, s.titleTam, s.shortDescTam, s.serviceTam,
+                    SERVICE_SEARCH_ALIASES[s.id] || ''
+                ].join(' ').toLowerCase();
+                return hay.includes(q);
+            });
+        }
+        if (pickerActiveTab === 'POPULAR') {
+            const pop = POPULAR_SERVICE_IDS
+                .map(id => supportedServices.find(s => s.id === id))
+                .filter(Boolean);
+            return pop.length > 0 ? pop : supportedServices.slice(0, 6);
+        }
+        if (pickerActiveTab === 'ALL') return supportedServices;
+        return supportedServices.filter(s => s.portal === pickerActiveTab);
+    }
+
+    function renderServicePickerGridOnly() {
+        const gridWrap = document.getElementById('expressLabServiceGridWrap');
+        const tabBar = document.getElementById('expressLabDeptTabBar');
+        const clearBtn = document.getElementById('btnExpressLabClearSearch');
+        if (clearBtn) clearBtn.style.display = pickerSearchQuery ? 'inline-flex' : 'none';
+
+        const portals = Array.from(new Set(supportedServices.map(s => s.portal).filter(Boolean)));
+        const popCount = POPULAR_SERVICE_IDS.filter(id => supportedServices.some(s => s.id === id)).length;
+
+        const tabItems = [
+            { id: 'POPULAR', label: 'அதிகம் பயன்படுபவை', icon: 'fa-star', count: popCount, accent: '#059669' },
+            ...portals.map(p => ({
+                id: p,
+                label: (PORTAL_META[p] && PORTAL_META[p].label) || p,
+                icon: (PORTAL_META[p] && PORTAL_META[p].icon) || 'fa-building-columns',
+                count: supportedServices.filter(s => s.portal === p).length,
+                accent: (PORTAL_META[p] && PORTAL_META[p].accent) || '#0284c7'
+            })),
+            { id: 'ALL', label: 'அனைத்தும்', icon: 'fa-border-all', count: supportedServices.length, accent: '#0f172a' }
+        ];
+
+        if (tabBar) {
+            const isSearching = Boolean(String(pickerSearchQuery || '').trim());
+            tabBar.innerHTML = tabItems.map(t => {
+                const active = !isSearching && pickerActiveTab === t.id;
+                const bg = active ? '#0f172a' : '#ffffff';
+                const fg = active ? '#ffffff' : '#334155';
+                const border = active ? '#0f172a' : '#e2e8f0';
+                const badgeBg = active ? 'rgba(255,255,255,0.18)' : '#f1f5f9';
+                const badgeFg = active ? '#34d399' : '#475569';
+                return `
+                    <button type="button" onclick="window.__expressLabSwitchTab('${esc(t.id)}')" style="height:34px; padding:0 12px; border-radius:8px; border:1px solid ${border}; background:${bg}; color:${fg}; font-size:12px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:7px; transition:all 0.15s; white-space:nowrap;">
+                        <i class="fa-solid ${esc(t.icon)}" style="color:${active ? '#34d399' : t.accent}; font-size:12px;"></i>
+                        <span>${esc(t.label)}</span>
+                        <span style="padding:1px 6px; border-radius:999px; background:${badgeBg}; color:${badgeFg}; font-size:10.5px; font-weight:800;">${t.count}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        if (!gridWrap) return;
+        const list = getFilteredPickerServices();
+        const isSearching = Boolean(String(pickerSearchQuery || '').trim());
+
+        const renderCard = (s) => {
+            const accent = (PORTAL_META[s.portal] && PORTAL_META[s.portal].accent) || '#0284c7';
+            const portalLabel = (PORTAL_META[s.portal] && PORTAL_META[s.portal].label) || s.portal;
+            const iconBg = s.portal === 'TNPDS' ? '#ecfdf5' : '#f0f9ff';
+            const iconBorder = s.portal === 'TNPDS' ? '#a7f3d0' : '#bae6fd';
+            return `
+                <button type="button" onclick="window.selectExpressService('${esc(s.id)}')" style="text-align:left; background:#ffffff; border:1px solid #e2e8f0; border-radius:12px; padding:13px 14px; cursor:pointer; transition:all 0.18s cubic-bezier(0.4,0,0.2,1); display:flex; align-items:flex-start; gap:11px; box-shadow:0 1px 3px rgba(15,23,42,0.04);" onmouseover="this.style.borderColor='${accent}';this.style.boxShadow='0 6px 18px rgba(15,23,42,0.08)';this.style.transform='translateY(-1px)';" onmouseout="this.style.borderColor='#e2e8f0';this.style.boxShadow='0 1px 3px rgba(15,23,42,0.04)';this.style.transform='translateY(0)';">
+                    <span style="width:36px; height:36px; border-radius:9px; background:${iconBg}; color:${accent}; border:1px solid ${iconBorder}; display:inline-flex; align-items:center; justify-content:center; font-size:15px; flex-shrink:0;">
+                        <i class="fa-solid ${esc(s.icon || 'fa-file-lines')}"></i>
+                    </span>
+                    <div style="min-width:0; flex:1;">
+                        <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+                            <div style="font-size:13px; font-weight:800; color:#0f172a; line-height:1.3;">${esc(s.titleTam)}</div>
+                            <span style="font-size:9.5px; font-weight:700; color:${accent}; background:${iconBg}; border:1px solid ${iconBorder}; padding:1px 6px; border-radius:999px; white-space:nowrap;">${esc(portalLabel)}</span>
+                        </div>
+                        <div style="font-size:11px; color:#64748b; margin-top:3px; line-height:1.35;">${esc(s.shortDescTam || '')}</div>
+                        <div style="font-size:10.5px; color:${accent}; font-weight:700; margin-top:5px;">
+                            <i class="fa-solid fa-list-check" style="margin-right:3px;"></i>${(s.checklist || []).length} ஆவணப் பட்டியல்
+                        </div>
+                    </div>
+                </button>
+            `;
+        };
+
+        if (list.length === 0) {
+            gridWrap.innerHTML = `
+                <div style="text-align:center; padding:34px 16px; background:#ffffff; border:1px dashed #cbd5e1; border-radius:12px; color:#64748b;">
+                    <div style="font-size:24px; color:#94a3b8; margin-bottom:6px;"><i class="fa-solid fa-magnifying-glass"></i></div>
+                    <div style="font-size:13px; font-weight:700; color:#334155;">"${esc(pickerSearchQuery)}" என்ற சேவை கிடைக்கவில்லை</div>
+                    <div style="font-size:11.5px; margin-top:3px;">வேறு வார்த்தையில் தேடவும் (எ.கா: வருமானம், முகவரி, சாதி, ரேஷன், income)</div>
+                </div>
+            `;
+            return;
+        }
+
+        const sectionHeader = isSearching
+            ? `🔍 தேடல் முடிவுகள் (${list.length} சேவைகள்)`
+            : (pickerActiveTab === 'POPULAR'
+                ? `⭐ அதிகம் பயன்படும் முக்கிய சேவைகள் (${list.length}) — மற்ற துறைகளை மேலே தேர்வு செய்யலாம்`
+                : (pickerActiveTab === 'ALL'
+                    ? `📋 அனைத்து அரசு சேவைகள் (${list.length})`
+                    : `${(PORTAL_META[pickerActiveTab] && PORTAL_META[pickerActiveTab].label) || pickerActiveTab} சேவைகள் (${list.length})`));
+
+        gridWrap.innerHTML = `
+            <div style="font-size:12px; font-weight:800; color:#475569; margin-bottom:10px;">${esc(sectionHeader)}</div>
+            <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(270px, 1fr)); gap:10px;">
+                ${list.map(renderCard).join('')}
+            </div>
+        `;
+    }
+
+    window.__expressLabSearch = function (val) {
+        pickerSearchQuery = String(val || '');
+        renderServicePickerGridOnly();
+    };
+
+    window.__expressLabClearSearch = function () {
+        pickerSearchQuery = '';
+        const inp = document.getElementById('expressLabSearchInput');
+        if (inp) { inp.value = ''; inp.focus(); }
+        renderServicePickerGridOnly();
+    };
+
+    window.__expressLabSwitchTab = function (tabId) {
+        pickerActiveTab = tabId || 'POPULAR';
+        pickerSearchQuery = '';
+        const inp = document.getElementById('expressLabSearchInput');
+        if (inp) inp.value = '';
+        renderServicePickerGridOnly();
+    };
+
     function renderServicePickerView() {
         const body = document.getElementById('expressLabScrollBody');
         const heading = document.getElementById('expressLabModalHeading');
@@ -158,51 +331,30 @@
         const resetBtn = document.getElementById('btnExpressLabReset');
         const footerBar = document.getElementById('expressLabFooterBar');
         if (heading) heading.textContent = 'அதிவேக விண்ணப்பப் பலகை (Express Smart Checklist)';
-        if (sub) sub.textContent = 'முதலில் அரசு சேவையைத் தேர்ந்தெடுக்கவும் — அதற்கான தனி ஆவணப் பட்டியல் உடனே திறக்கும்';
+        if (sub) sub.textContent = 'தேடல் அல்லது துறை வாரியாகச் சேவையைத் தேர்ந்தெடுக்கவும் — 100+ சேவைகளுக்கும் குழப்பமில்லாத அமைப்பு';
         if (backBtn) backBtn.style.display = 'none';
         if (resetBtn) resetBtn.style.display = 'none';
         if (footerBar) footerBar.style.display = 'none';
         if (!body) return;
 
-        const tnpdsList = supportedServices.filter(s => s.portal === 'TNPDS');
-        const tnegaList = supportedServices.filter(s => s.portal === 'TNEGA');
-
-        const renderCard = (s, accent) => `
-            <button type="button" onclick="window.selectExpressService('${esc(s.id)}')" style="text-align:left; background:#ffffff; border:1px solid #e2e8f0; border-radius:12px; padding:13px 14px; cursor:pointer; transition:all 0.2s cubic-bezier(0.4,0,0.2,1); display:flex; align-items:flex-start; gap:11px; box-shadow:0 1px 3px rgba(15,23,42,0.04);" onmouseover="this.style.borderColor='${accent}';this.style.boxShadow='0 6px 18px rgba(15,23,42,0.08)';this.style.transform='translateY(-1px)';" onmouseout="this.style.borderColor='#e2e8f0';this.style.boxShadow='0 1px 3px rgba(15,23,42,0.04)';this.style.transform='translateY(0)';">
-                <span style="width:36px; height:36px; border-radius:9px; background:${accent === '#059669' ? '#ecfdf5' : '#f0f9ff'}; color:${accent}; border:1px solid ${accent === '#059669' ? '#a7f3d0' : '#bae6fd'}; display:inline-flex; align-items:center; justify-content:center; font-size:15px; flex-shrink:0;">
-                    <i class="fa-solid ${esc(s.icon || 'fa-file-lines')}"></i>
-                </span>
-                <div style="min-width:0; flex:1;">
-                    <div style="font-size:13px; font-weight:800; color:#0f172a; line-height:1.3;">${esc(s.titleTam)}</div>
-                    <div style="font-size:11px; color:#64748b; margin-top:3px; line-height:1.35;">${esc(s.shortDescTam || '')}</div>
-                    <div style="font-size:10.5px; color:${accent}; font-weight:700; margin-top:5px;">
-                        ${(s.checklist || []).length} ஆவணப் பட்டியல்
-                    </div>
-                </div>
-            </button>
-        `;
-
         body.innerHTML = `
-            <div style="margin-bottom:18px;">
-                <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px;">
-                    <span style="width:8px; height:8px; border-radius:999px; background:#059669;"></span>
-                    <span style="font-size:13px; font-weight:800; color:#0f172a;">ரேஷன் கார்டு சேவைகள் — TNPDS (${tnpdsList.length} சேவைகள்)</span>
-                </div>
-                <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(265px, 1fr)); gap:10px;">
-                    ${tnpdsList.map(s => renderCard(s, '#059669')).join('')}
-                </div>
+            <!-- Instant Bilingual Search Bar (scales cleanly to 100+ services!) -->
+            <div style="position:relative; margin-bottom:12px;">
+                <i class="fa-solid fa-magnifying-glass" style="position:absolute; left:13px; top:50%; transform:translateY(-50%); color:#64748b; font-size:13px;"></i>
+                <input type="text" id="expressLabSearchInput" value="${esc(pickerSearchQuery)}" placeholder="🔍 சேவையைத் தேடுங்கள் (எ.கா: வருமானம், முகவரி, சாதி, வாரிசு, income, ration...)" oninput="window.__expressLabSearch(this.value)" style="width:100%; height:40px; padding:0 38px 0 36px; border:1.5px solid #cbd5e1; border-radius:10px; font-size:13px; font-weight:600; color:#0f172a; background:#ffffff; box-sizing:border-box; outline:none; box-shadow:0 1px 2px rgba(15,23,42,0.04);" onfocus="this.style.borderColor='#059669';" onblur="this.style.borderColor='#cbd5e1';">
+                <button type="button" id="btnExpressLabClearSearch" onclick="window.__expressLabClearSearch()" style="display:${pickerSearchQuery ? 'inline-flex' : 'none'}; position:absolute; right:8px; top:50%; transform:translateY(-50%); width:26px; height:26px; border-radius:6px; border:none; background:#f1f5f9; color:#475569; cursor:pointer; align-items:center; justify-content:center; font-size:12px;" title="அழி">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
             </div>
 
-            <div>
-                <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px;">
-                    <span style="width:8px; height:8px; border-radius:999px; background:#0284c7;"></span>
-                    <span style="font-size:13px; font-weight:800; color:#0f172a;">வருவாய்த் துறை சான்றிதழ்கள் — TNeGA (${tnegaList.length} சேவைகள்)</span>
-                </div>
-                <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(265px, 1fr)); gap:10px;">
-                    ${tnegaList.map(s => renderCard(s, '#0284c7')).join('')}
-                </div>
-            </div>
+            <!-- Department Tabs (Popular + Per-Department + All) -->
+            <div id="expressLabDeptTabBar" style="display:flex; align-items:center; gap:7px; flex-wrap:wrap; margin-bottom:14px;"></div>
+
+            <!-- Clean Filtered Service Grid (6-8 cards at a time — zero overwhelm!) -->
+            <div id="expressLabServiceGridWrap"></div>
         `;
+
+        renderServicePickerGridOnly();
     }
 
     function renderActiveServiceView() {
@@ -633,6 +785,8 @@
         const modal = ensureLabModalDom();
         modal.style.display = 'flex';
         selectedSchema = null;
+        pickerActiveTab = 'POPULAR';
+        pickerSearchQuery = '';
         labState = createEmptyLabState();
         renderServicePickerView();
     };

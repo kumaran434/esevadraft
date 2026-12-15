@@ -9429,8 +9429,10 @@ async function runTests() {
                     labJs124.includes('selectExpressService') &&
                     labJs124.includes('#0f172a') && labJs124.includes('#059669') &&
                     labJs124.includes('fatherOrHusbandNameTam') && labJs124.includes('_validationErrors') &&
-                    labJs124.includes('slot.required && !labState.checklist[slot.key]?.done'),
-                    'TEST 124.all14IsolatedSchemasAndStudioTheme: All 14 services (6 TNPDS + 8 TNeGA) have strictly isolated checklists, Studio UI, Head Father/Husband inputs & required-doc validation alerts'
+                    labJs124.includes('slot.required && !labState.checklist[slot.key]?.done') &&
+                    labJs124.includes('expressLabSearchInput') && labJs124.includes('__expressLabSwitchTab') &&
+                    labJs124.includes('__expressLabPreviewDoc'),
+                    'TEST 124.all14IsolatedSchemasAndStudioTheme: All 14 services have isolated checklists, Studio UI, Head Father/Husband inputs, validation alerts, View lightbox & Search/Dept Tabs'
                 );
 
                 passedCount += 3;
