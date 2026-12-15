@@ -498,8 +498,7 @@
                                 <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
                                     ${docBadgeHtml}
                                     ${relCtrl}
-                                    ${m.docPath ? `<button type="button" onclick="window.__expressLabPreviewDoc('${esc(m.docPath)}', '${esc(m.nameTam || m.nameEng || (isBirthCert ? 'பிறப்புச் சான்றிதழ்' : 'ஆதார்'))}${m.aadhaarBackPath ? ' (முன்பக்கம்)' : ''}')" style="height:28px;padding:0 8px;border-radius:7px;border:1px solid #bae6fd;background:#f0f9ff;color:#0369a1;font-size:11px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:4px;" title="ஆவணத்தைப் பார்க்க"><i class="fa-solid fa-eye"></i> ${m.aadhaarBackPath ? 'முன்' : 'பார்'}</button>` : ''}
-                                    ${m.aadhaarBackPath ? `<button type="button" onclick="window.__expressLabPreviewDoc('${esc(m.aadhaarBackPath)}', '${esc(m.nameTam || m.nameEng || 'ஆதார்')} (பின்பக்கம்)')" style="height:28px;padding:0 8px;border-radius:7px;border:1px solid #a7f3d0;background:#ecfdf5;color:#047857;font-size:11px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:4px;" title="பின்பக்கம் பார்க்க"><i class="fa-solid fa-eye"></i> பின்</button>` : ''}
+                                    ${m.docPath ? `<button type="button" onclick="window.__expressLabPreviewDoc('${esc(m.docPath)}', '${esc(m.nameTam || m.nameEng || (isBirthCert ? 'பிறப்புச் சான்றிதழ்' : 'ஆதார்'))}${m.isMergedDualSided ? ' (முன் + பின்)' : ''}')" style="height:28px;padding:0 9px;border-radius:7px;border:1px solid #bae6fd;background:#f0f9ff;color:#0369a1;font-size:11px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:4px;" title="ஆவணத்தைப் பார்க்க"><i class="fa-solid fa-eye"></i> ${m.isMergedDualSided ? 'பார் (முன்+பின்)' : 'பார்'}</button>` : ''}
                                     <button type="button" onclick="window.__expressLabRemoveMember(${idx})" style="height:28px;width:28px;border-radius:7px;border:1px solid #fecaca;background:#fff;color:#dc2626;cursor:pointer;" title="நீக்கு"><i class="fa-solid fa-trash-can"></i></button>
                                 </div>
                             </div>
@@ -557,7 +556,6 @@
                     </span>
                     <span style="display:inline-flex; align-items:center; gap:6px;">
                         ${gd.gasBookPath ? `<button type="button" onclick="window.__expressLabPreviewDoc('${esc(gd.gasBookPath)}', 'எரிவாயு நுகர்வோர் அட்டை (Gas Book)')" style="height:26px;padding:0 9px;border-radius:7px;border:1px solid #bae6fd;background:#f0f9ff;color:#0369a1;font-size:11px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:4px;"><i class="fa-solid fa-eye"></i> கேஸ் புக் பார்</button>` : ''}
-                        <button type="button" onclick="window.__expressLabClearGas()" style="height:26px;padding:0 9px;border-radius:7px;border:1px solid #fecaca;background:#ffffff;color:#dc2626;font-size:11px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:4px;" title="கேஸ் விவரத்தை நீக்கு"><i class="fa-solid fa-xmark"></i> கேஸ் வேண்டாம்</button>
                     </span>
                 </div>
                 <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(155px, 1fr)); gap:8px;">
@@ -710,6 +708,16 @@
         try {
             const fd = new FormData();
             fd.append('serviceId', selectedSchema.id);
+            if (Array.isArray(labState.members) && labState.members.length > 0) {
+                fd.append('existingMembers', JSON.stringify(labState.members.map(m => ({
+                    aadhaarNumber: m.aadhaarNumber || '',
+                    docPath: m.docPath || '',
+                    nameEng: m.nameEng || '',
+                    nameTam: m.nameTam || '',
+                    dob: m.dob || '',
+                    gender: m.gender || ''
+                }))));
+            }
             files.forEach(f => fd.append('files', f));
             const res = await fetch('/api/express/analyze-bulk', {
                 method: 'POST',
@@ -735,16 +743,29 @@
             }
             if (data.headPhotoGender) labState.headPhotoGender = data.headPhotoGender;
             if (Array.isArray(data.members) && data.members.length > 0) {
+                const prevCount = labState.members.length;
                 for (const m of data.members) {
-                    const dup = m.aadhaarNumber && labState.members.some(x => x.aadhaarNumber === m.aadhaarNumber);
-                    if (!dup) labState.members.push(m);
+                    const existIdx = m.aadhaarNumber ? labState.members.findIndex(x => x.aadhaarNumber === m.aadhaarNumber) : -1;
+                    if (existIdx >= 0) {
+                        // Update existing member with newly merged upright Front+Back docPath & Back-side Father/Husband details!
+                        labState.members[existIdx] = {
+                            ...labState.members[existIdx],
+                            ...Object.fromEntries(Object.entries(m).filter(([, v]) => Boolean(v))),
+                            isMergedDualSided: Boolean(m.isMergedDualSided || labState.members[existIdx].isMergedDualSided),
+                            aadhaarBackPath: ''
+                        };
+                    } else {
+                        labState.members.push(m);
+                    }
                 }
-                if (labState.members.length === data.members.length && typeof data.suggestedHeadIdx === 'number') {
+                if (prevCount === 0 && typeof data.suggestedHeadIdx === 'number') {
                     labState.headIndex = data.suggestedHeadIdx;
                 }
                 if (labState.checklist.aadhaarMembers) {
                     labState.checklist.aadhaarMembers.done = labState.members.length > 0;
                     labState.checklist.aadhaarMembers.count = labState.members.length;
+                    const headM = labState.members[labState.headIndex] || labState.members[0];
+                    if (headM?.docPath) labState.checklist.aadhaarMembers.webUrl = headM.docPath;
                 }
             }
             if (labState.headPhotoGender && labState.members.length > 1 && !labState._headManuallyChosen) {
@@ -821,6 +842,9 @@
         labState._headManuallyChosen = true;
         labState.headIndex = idx;
         realignFamilyAroundHead();
+        if (labState.checklist.aadhaarMembers && labState.members[idx]?.docPath) {
+            labState.checklist.aadhaarMembers.webUrl = labState.members[idx].docPath;
+        }
         renderActiveServiceView();
     };
     window.__expressLabRemoveMember = function (idx) {

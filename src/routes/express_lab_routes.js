@@ -23,7 +23,88 @@ const { getOrCreateSession, resolveOperatorUid, buildDraftId } = require('../ser
 const { resolveTnDistrict } = require('../../tn_district_mapper');
 const { ensureBilingualPair, normalizeTamilInitialsFromEnglish } = require('../utils/bilingual_helper');
 const { getExpressServiceSchema, listExpressServiceSchemas } = require('../services/express_service_schemas');
-const { produceDualSidedDocument } = require('../../photo_studio');
+const { produceCompliantDocument, produceDualSidedDocument, produceCompliantPassportPhoto } = require('../../photo_studio');
+
+let _expressSharp = null;
+function getExpressSharp() {
+    if (_expressSharp) return _expressSharp;
+    try { _expressSharp = require('sharp'); } catch (_) {}
+    return _expressSharp;
+}
+
+function publishToExpressUploads(diskPath) {
+    if (!diskPath || !fs.existsSync(diskPath)) return null;
+    const base = path.basename(diskPath);
+    const dst = path.join(EXPRESS_UPLOAD_DIR, base);
+    if (path.resolve(diskPath) !== path.resolve(dst)) {
+        try { fs.copyFileSync(diskPath, dst); } catch (_) { return null; }
+    }
+    return { filePath: dst, webUrl: `/uploads/${base}` };
+}
+
+function resolveExpressDiskPath(urlOrPath) {
+    if (!urlOrPath) return '';
+    const str = String(urlOrPath).trim();
+    if (fs.existsSync(str)) return str;
+    const cand = path.join(EXPRESS_UPLOAD_DIR, path.basename(str));
+    return fs.existsSync(cand) ? cand : '';
+}
+
+async function normalizeSingleExpressFile(filePath, extracted, schema) {
+    if (!filePath || !fs.existsSync(filePath)) return null;
+    const extLow = path.extname(filePath).toLowerCase();
+    if (extLow === '.pdf') return publishToExpressUploads(filePath);
+
+    const dType = String(extracted?.documentType || '').toUpperCase();
+    const rotDeg = [0, 90, 180, 270].includes(Number(extracted?.rotationDegrees)) ? Number(extracted.rotationDegrees) : 0;
+    const docBox = Array.isArray(extracted?.documentBoundingBox) && extracted.documentBoundingBox.length === 4 ? extracted.documentBoundingBox : null;
+    const faceBox = Array.isArray(extracted?.faceBoundingBox) && extracted.faceBoundingBox.length === 4 ? extracted.faceBoundingBox : null;
+
+    try {
+        if (dType === 'PASSPORT_PHOTO') {
+            let uprightSrc = filePath;
+            const sharp = getExpressSharp();
+            if (sharp && rotDeg !== 0) {
+                const rotOut = path.join(EXPRESS_UPLOAD_DIR, `UprightPhoto${Date.now()}${Math.floor(Math.random() * 1000)}.jpg`);
+                await sharp(filePath).rotate().rotate(rotDeg).jpeg({ quality: 94 }).toFile(rotOut);
+                uprightSrc = rotOut;
+            }
+            const out = await produceCompliantPassportPhoto(uprightSrc, {
+                service: schema.id,
+                portal: schema.portal,
+                faceBoundingBox: rotDeg === 0 ? faceBox : null,
+                skipFaceExtraction: true
+            });
+            return publishToExpressUploads(out || uprightSrc);
+        }
+
+        const isHorizontalCard = [
+            'AADHAAR_FULL', 'AADHAAR_FRONT', 'AADHAAR_BACK',
+            'SMART_CARD', 'SMART_CARD_FRONT', 'SMART_CARD_BACK',
+            'VOTER_ID', 'PAN_CARD'
+        ].includes(dType);
+
+        const out = await produceCompliantDocument(filePath, {
+            service: schema.id,
+            portal: schema.portal,
+            rotationDegrees: rotDeg,
+            boundingBox: docBox,
+            forceHorizontalCard: isHorizontalCard
+        });
+        return publishToExpressUploads(out || filePath);
+    } catch (_) {
+        // Fallback: at minimum enforce EXIF + AI upright rotation via sharp so preview is NEVER sideways/upside-down!
+        try {
+            const sharp = getExpressSharp();
+            if (sharp && rotDeg !== 0) {
+                const rotOut = path.join(EXPRESS_UPLOAD_DIR, `UprightDoc${Date.now()}${Math.floor(Math.random() * 1000)}.jpg`);
+                await sharp(filePath).rotate().rotate(rotDeg).jpeg({ quality: 90 }).toFile(rotOut);
+                return publishToExpressUploads(rotOut);
+            }
+        } catch (__) {}
+        return publishToExpressUploads(filePath);
+    }
+}
 
 const EXPRESS_UPLOAD_DIR = path.join(__dirname, '..', '..', 'uploads');
 if (!fs.existsSync(EXPRESS_UPLOAD_DIR)) {
@@ -436,28 +517,187 @@ async function handleExpressAnalyzeBulk(req, res) {
             return res.status(400).json({ success: false, error: 'குறைந்தது ஒரு ஆவணத்தையாவது தேர்ந்தெடுக்கவும்.' });
         }
         const serviceId = String(req.body?.serviceId || 'TNPDS_NEW_CARD').trim();
+        const schema = getExpressServiceSchema(serviceId);
 
-        const analyzed = await Promise.all(files.map(async (f) => {
-            const webUrl = `/uploads/${path.basename(f.path)}`;
+        // Optional existing members from an earlier batch so 2-step Front-then-Back uploads ALSO merge immediately!
+        let priorMembers = [];
+        if (req.body?.existingMembers) {
+            try {
+                const parsed = JSON.parse(String(req.body.existingMembers));
+                if (Array.isArray(parsed)) priorMembers = parsed;
+            } catch (_) {}
+        }
+
+        const fileMetaByUrl = new Map();
+
+        // 1. Inspect every uploaded file via AI Vision in parallel
+        const rawAnalyzed = await Promise.all(files.map(async (f) => {
+            const rawWebUrl = `/uploads/${path.basename(f.path)}`;
             try {
                 const extracted = await inspectAndExtractDocument(f.path, f.mimetype || 'image/jpeg');
                 return {
                     originalName: f.originalname,
+                    rawFilePath: f.path,
                     filePath: f.path,
-                    webUrl,
+                    webUrl: rawWebUrl,
                     extracted: extracted || { documentType: 'UNKNOWN' }
                 };
             } catch (e) {
                 return {
                     originalName: f.originalname,
+                    rawFilePath: f.path,
                     filePath: f.path,
-                    webUrl,
+                    webUrl: rawWebUrl,
                     extracted: { documentType: 'UNKNOWN', feedbackTamil: e.message }
                 };
             }
         }));
 
+        // 2. Immediately straighten (upright rotate + crop + portal-size normalize) standalone docs & passport photos!
+        //    Keep raw Front/Back metadata intact for 2-in-1 merging in Step 3.
+        const analyzed = await Promise.all(rawAnalyzed.map(async (item) => {
+            const dType = String(item.extracted?.documentType || 'UNKNOWN').toUpperCase();
+            const meta = {
+                rawFilePath: item.rawFilePath,
+                rotationDegrees: [0, 90, 180, 270].includes(Number(item.extracted?.rotationDegrees)) ? Number(item.extracted.rotationDegrees) : 0,
+                boundingBox: Array.isArray(item.extracted?.documentBoundingBox) && item.extracted.documentBoundingBox.length === 4 ? item.extracted.documentBoundingBox : null,
+                dType
+            };
+            fileMetaByUrl.set(item.webUrl, meta);
+
+            const isPotentialHalfCard = ['AADHAAR_FRONT', 'AADHAAR_BACK', 'SMART_CARD_FRONT', 'SMART_CARD_BACK'].includes(dType);
+            if (!isPotentialHalfCard && dType !== 'UNKNOWN') {
+                const norm = await normalizeSingleExpressFile(item.rawFilePath, item.extracted, schema);
+                if (norm) {
+                    item.filePath = norm.filePath;
+                    item.webUrl = norm.webUrl;
+                    fileMetaByUrl.set(norm.webUrl, meta);
+                }
+            }
+            return item;
+        }));
+
+        // 3. Assemble per-service isolated state
         const assembled = assembleExpressServiceState(serviceId, analyzed);
+
+        // 3b. If an earlier batch already uploaded Front for a member and THIS batch uploaded only Back, attach Front now!
+        if (priorMembers.length > 0 && Array.isArray(assembled.members)) {
+            for (const m of assembled.members) {
+                if (!m.docPath && m.aadhaarBackPath) {
+                    const prevMatch = (m.aadhaarNumber && priorMembers.find(p => p.aadhaarNumber === m.aadhaarNumber && p.docPath))
+                        || (priorMembers.length === 1 && priorMembers[0].docPath ? priorMembers[0] : null);
+                    if (prevMatch) {
+                        m.docPath = prevMatch.docPath;
+                        if (!m.nameEng && prevMatch.nameEng) m.nameEng = prevMatch.nameEng;
+                        if (!m.nameTam && prevMatch.nameTam) m.nameTam = prevMatch.nameTam;
+                        if (!m.dob && prevMatch.dob) m.dob = prevMatch.dob;
+                        if (prevMatch.gender) { m.gender = prevMatch.gender; m.genderTam = prevMatch.gender === 'Female' ? 'பெண்' : 'ஆண்'; }
+                    }
+                }
+            }
+        }
+
+        // 4. IMMEDIATELY merge every 2-sided Aadhaar (Front + Back) into ONE upright portal-compliant 2-in-1 document!
+        //    And straighten any remaining single-sided AADHAAR_FRONT upright so previews are NEVER sideways/upside-down!
+        if (Array.isArray(assembled.members) && assembled.members.length > 0) {
+            assembled.members = await Promise.all(assembled.members.map(async (m) => {
+                if (m.docPath && m.aadhaarBackPath) {
+                    const fMeta = fileMetaByUrl.get(m.docPath);
+                    const bMeta = fileMetaByUrl.get(m.aadhaarBackPath);
+                    const frontDisk = fMeta?.rawFilePath || resolveExpressDiskPath(m.docPath);
+                    const backDisk = bMeta?.rawFilePath || resolveExpressDiskPath(m.aadhaarBackPath);
+                    if (frontDisk && backDisk) {
+                        try {
+                            const mergedDisk = await produceDualSidedDocument(frontDisk, backDisk, undefined, {
+                                service: schema.id,
+                                portal: schema.portal,
+                                frontRotation: fMeta ? fMeta.rotationDegrees : null,
+                                backRotation: bMeta ? bMeta.rotationDegrees : null,
+                                frontBoundingBox: fMeta ? fMeta.boundingBox : null,
+                                backBoundingBox: bMeta ? bMeta.boundingBox : null
+                            });
+                            const pub = publishToExpressUploads(mergedDisk);
+                            if (pub) {
+                                return {
+                                    ...m,
+                                    docPath: pub.webUrl,
+                                    aadhaarBackPath: '',
+                                    isMergedDualSided: true
+                                };
+                            }
+                        } catch (_) {}
+                    }
+                } else if (m.docPath) {
+                    const fMeta = fileMetaByUrl.get(m.docPath);
+                    if (fMeta && fMeta.dType === 'AADHAAR_FRONT') {
+                        const norm = await normalizeSingleExpressFile(fMeta.rawFilePath, {
+                            documentType: fMeta.dType,
+                            rotationDegrees: fMeta.rotationDegrees,
+                            documentBoundingBox: fMeta.boundingBox
+                        }, schema);
+                        if (norm) return { ...m, docPath: norm.webUrl };
+                    }
+                }
+                return m;
+            }));
+
+            // Ensure top "குடும்ப ஆதார் அட்டைகள்" View button points to the upright merged Family Head Aadhaar!
+            const headM = assembled.members[assembled.suggestedHeadIdx] || assembled.members[0];
+            if (assembled.checklist.aadhaarMembers && headM?.docPath) {
+                assembled.checklist.aadhaarMembers.webUrl = headM.docPath;
+                assembled.checklist.aadhaarMembers.fileName = headM.isMergedDualSided
+                    ? 'ஆதார் (முன் + பின் இணைக்கப்பட்டது)'
+                    : (headM.fileName || assembled.checklist.aadhaarMembers.fileName);
+            }
+            if (assembled.checklist.applicantAadhaar && headM?.docPath) {
+                assembled.checklist.applicantAadhaar.webUrl = headM.docPath;
+            }
+        }
+
+        // 5. IMMEDIATELY merge 2-sided Smart Ration Card (Front + Back) if both sides were uploaded!
+        const scSlot = assembled.checklist?.smartCard;
+        if (scSlot && Array.isArray(scSlot.files) && scSlot.files.length >= 2) {
+            const scFront = scSlot.files.find(x => x.docType === 'SMART_CARD_FRONT');
+            const scBack = scSlot.files.find(x => x.docType === 'SMART_CARD_BACK');
+            if (scFront && scBack) {
+                const fMeta = fileMetaByUrl.get(scFront.webUrl);
+                const bMeta = fileMetaByUrl.get(scBack.webUrl);
+                const frontDisk = fMeta?.rawFilePath || resolveExpressDiskPath(scFront.webUrl);
+                const backDisk = bMeta?.rawFilePath || resolveExpressDiskPath(scBack.webUrl);
+                if (frontDisk && backDisk) {
+                    try {
+                        const mergedSc = await produceDualSidedDocument(frontDisk, backDisk, undefined, {
+                            service: schema.id,
+                            portal: schema.portal,
+                            frontRotation: fMeta ? fMeta.rotationDegrees : null,
+                            backRotation: bMeta ? bMeta.rotationDegrees : null,
+                            frontBoundingBox: fMeta ? fMeta.boundingBox : null,
+                            backBoundingBox: bMeta ? bMeta.boundingBox : null
+                        });
+                        const pubSc = publishToExpressUploads(mergedSc);
+                        if (pubSc) {
+                            scSlot.webUrl = pubSc.webUrl;
+                            scSlot.filePath = pubSc.filePath;
+                            scSlot.typeTam = 'ஸ்மார்ட் கார்டு (முன் + பின்)';
+                        }
+                    } catch (_) {}
+                }
+            }
+        } else if (scSlot && scSlot.webUrl) {
+            const sMeta = fileMetaByUrl.get(scSlot.webUrl);
+            if (sMeta && (sMeta.dType === 'SMART_CARD_FRONT' || sMeta.dType === 'SMART_CARD_BACK')) {
+                const norm = await normalizeSingleExpressFile(sMeta.rawFilePath, {
+                    documentType: sMeta.dType,
+                    rotationDegrees: sMeta.rotationDegrees,
+                    documentBoundingBox: sMeta.boundingBox
+                }, schema);
+                if (norm) {
+                    scSlot.webUrl = norm.webUrl;
+                    scSlot.filePath = norm.filePath;
+                }
+            }
+        }
+
         return res.json({
             success: true,
             analyzedCount: analyzed.length,

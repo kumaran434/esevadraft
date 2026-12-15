@@ -178,7 +178,7 @@ Extract ONLY the fields actually visible on the uploaded image and classify the 
 - If EB Bill / Electricity Bill / Property Tax Receipt:
   * Extract ONLY the residential service address (Door No, Street, Area/Village, Pincode) — NEVER put the 12-digit EB Service Connection No / Assessment No or Consumer Name into "doorNo" or "streetEng"!
 - Document Orientation & Face / Exact Boundary Detection:
-  * "rotationDegrees": integer strictly one of 0, 90, 180, or 270 — the clockwise rotation angle needed to make the document text upright and readable normally left-to-right! (0 if already upright; 90 if rotated 90° counter-clockwise / top of card is on the left; 270 if rotated 90° clockwise / top of card is on the right; 180 if upside-down).
+  * "rotationDegrees": integer strictly one of 0, 90, 180, or 270 — the clockwise rotation angle needed to make the document text upright and readable normally left-to-right (and for PASSPORT_PHOTO, the clockwise angle needed so the person's head is upright at the top)! (0 if already upright; 90 if rotated 90° counter-clockwise / top or head is on the left; 270 if rotated 90° clockwise / top or head is on the right; 180 if upside-down).
   * "documentBoundingBox": [ymin, xmin, ymax, xmax] (normalized integers from 0 to 1000 tightly bounding the full physical document page/card edges, excluding only outer table/desk background. Never crop inside the document page!).
   * If this document contains a person's photo / face portrait (such as on an Aadhaar front card or e-Aadhaar):
     "faceDetected": true,
