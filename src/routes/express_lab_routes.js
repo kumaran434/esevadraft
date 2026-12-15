@@ -18,7 +18,7 @@ const multer = require('multer');
 
 const { isAdminRadarAuthorized } = require('../services/admin_radar_service');
 const { inspectAndExtractDocument } = require('../../ai_document_extractor');
-const { saveCitizenDraft, listAllDrafts, getCitizenDraft } = require('../../firestore_db');
+const { saveCitizenDraft } = require('../../firestore_db');
 const { getOrCreateSession, persistSessions } = require('../services/storage_service');
 const { resolveTnDistrict } = require('../../tn_district_mapper');
 const { ensureBilingualPair, normalizeTamilInitialsFromEnglish } = require('../utils/bilingual_helper');
@@ -996,80 +996,6 @@ router.post('/api/express/create-draft', (req, res) => {
         return res.status(401).json({ success: false, error: 'Operator authentication required' });
     }
     return handleExpressCreateDraft(req, res);
-});
-
-// Repeat Customer Family Vault Lookup (strictly scoped to this operator's own saved customers!)
-router.get('/api/express/customer-vault/:mobile', async (req, res) => {
-    if (!isOperatorAuthenticated(req)) {
-        return res.status(401).json({ success: false, error: 'Operator authentication required' });
-    }
-    try {
-        const cleanMob = String(req.params.mobile || '').replace(/\D/g, '').slice(-10);
-        if (cleanMob.length !== 10 || !['6', '7', '8', '9'].includes(cleanMob[0])) {
-            return res.json({ success: true, found: false });
-        }
-        const opUid = String(req.headers['x-operator-uid'] || req.query?.uid || '').trim();
-        const all = await listAllDrafts(opUid);
-        const matches = (all || [])
-            .filter(d => !d.isTrashed && String(d.mobileNumber || '').replace(/\D/g, '').slice(-10) === cleanMob)
-            .sort((a, b) => new Date(b.lastUpdated || 0) - new Date(a.lastUpdated || 0));
-
-        if (matches.length === 0) {
-            return res.json({ success: true, found: false });
-        }
-
-        // Merge cleanest identity/photo/members/address from operator's prior drafts for this mobile
-        let bestProfile = null;
-        let bestDocs = {};
-        let bestMembers = [];
-        for (const m of matches.slice(0, 4)) {
-            const key = m.draftId || m.mobileNumber;
-            const full = await getCitizenDraft(key).catch(() => null);
-            const cp = full?.citizenProfile || {};
-            const docs = full?.documents || cp.documents || {};
-            if (!bestProfile && (cp.fullNameTam || cp.fullNameEng || cp.headAadhaar || (cp.members && cp.members.length > 0))) {
-                bestProfile = cp;
-            }
-            if (Array.isArray(cp.members) && cp.members.length > bestMembers.length) {
-                bestMembers = cp.members;
-            }
-            for (const [k, v] of Object.entries(docs)) {
-                if (v && !bestDocs[k]) bestDocs[k] = v;
-            }
-            if (cp.headPhotoPath && !bestDocs.headPhoto) bestDocs.headPhoto = cp.headPhotoPath;
-            if (cp.profilePhoto && !bestDocs.profilePhoto) bestDocs.profilePhoto = cp.profilePhoto;
-        }
-
-        if (!bestProfile) {
-            return res.json({ success: true, found: false });
-        }
-
-        const photoUrl = bestProfile.headPhotoPath || bestProfile.profilePhoto || bestDocs.headPhoto || bestDocs.profilePhoto || '';
-        const hasAddress = Boolean(bestProfile.doorNo || bestProfile.streetTam || bestProfile.streetEng || bestProfile.pincode);
-        return res.json({
-            success: true,
-            found: true,
-            summary: {
-                mobileNumber: cleanMob,
-                nameTam: bestProfile.fullNameTam || bestMembers[0]?.nameTam || '',
-                nameEng: bestProfile.fullNameEng || bestMembers[0]?.nameEng || '',
-                membersCount: bestMembers.length || (bestProfile.fullNameTam || bestProfile.fullNameEng ? 1 : 0),
-                hasPhoto: Boolean(photoUrl),
-                hasAddress,
-                hasSmartCard: Boolean(bestProfile.smartCardNumber || bestProfile.rationCardNo || bestDocs.smartCard),
-                canNumber: bestProfile.canNumber || ''
-            },
-            vaultProfile: {
-                ...bestProfile,
-                members: bestMembers.length > 0 ? bestMembers : (bestProfile.members || []),
-                headPhotoPath: photoUrl,
-                profilePhoto: photoUrl,
-                documents: bestDocs
-            }
-        });
-    } catch (e) {
-        return res.status(500).json({ success: false, found: false, error: e.message });
-    }
 });
 
 // =========================================================================

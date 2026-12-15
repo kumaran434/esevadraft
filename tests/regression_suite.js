@@ -9435,9 +9435,9 @@ async function runTests() {
                     labJs124.includes('slot.required && !labState.checklist[slot.key]?.done') &&
                     labJs124.includes('expressLabSearchInput') && labJs124.includes('__expressLabSwitchTab') &&
                     labJs124.includes('__expressLabPreviewDoc') &&
-                    labJs124.includes('__expressLabApplyVault') && labJs124.includes("addEventListener('paste'") &&
+                    labJs124.includes("addEventListener('paste'") &&
                     opDraftsJsContent.includes('sendCustomerWhatsappUpdate'),
-                    'TEST 124.all14IsolatedSchemasAndStudioTheme: Express Home Workspace, Header Share/Feedback, Desk Continue Hydration, Ctrl+V Paste, Repeat Customer Vault, WhatsApp Desk button & all 14 isolated checklists verified'
+                    'TEST 124.all14IsolatedSchemasAndStudioTheme: Express Home Workspace, Header Share/Feedback, Desk Continue Hydration, Ctrl+V Paste, WhatsApp Desk button & all 14 isolated checklists verified'
                 );
 
                 passedCount += 3;
