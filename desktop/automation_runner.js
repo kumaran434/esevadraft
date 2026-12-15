@@ -822,6 +822,15 @@ async function executeLiveDesktopAutomation(draftData, mainWindow, getActiveModu
         runCtx.lastProgressMs = nowMs;
         if (!runCtx.reachedPreSubmit && isPreSubmitReached(cleanMsg)) {
             runCtx.reachedPreSubmit = true;
+            // Universal Pre-Submit -> Post-Submit Handover Banner in Chrome (ALL 14+ services!)
+            try {
+                const { getLastActivePortalPage } = require('../src/portal/common/browser_human_bridge');
+                const { showUniversalPreSubmitBanner } = require('../src/portal/common/universal_presubmit_handover');
+                const livePage = getLastActivePortalPage();
+                if (livePage) {
+                    showUniversalPreSubmitBanner(livePage, { serviceName: runCtx.serviceName }).catch(() => {});
+                }
+            } catch (_) {}
             writeActiveRunFlight({
                 runId: runCtx.runId,
                 operatorUid: runCtx.operatorUid,
@@ -1243,6 +1252,39 @@ async function executeLiveDesktopAutomation(draftData, mainWindow, getActiveModu
             try { if (runCtx.stuckWatchdogTimer) { clearInterval(runCtx.stuckWatchdogTimer); runCtx.stuckWatchdogTimer = null; } } catch (_) {}
             clearActiveRunFlight();
             if (activeRunContext && activeRunContext.runId === runCtx.runId) activeRunContext = null;
+
+            // Universal Pre-Submit -> Post-Submit Handover Completion / Passive Ref-No Observer:
+            // - If already submitted (applicationNumber captured), clear the Pre-Submit handover banner cleanly.
+            // - If finished at Pre-Submit Gate on a non-TNPDS service (e.g. TNeGA / future service), show the
+            //   Pre-Submit handover banner and passively capture any Application Ref No after operator submits (zero clicks!).
+            try {
+                const { getLastActivePortalPage } = require('../src/portal/common/browser_human_bridge');
+                const {
+                    hasBuiltInPostSubmitAutomation,
+                    showUniversalPreSubmitBanner,
+                    clearUniversalPreSubmitBanner,
+                    startPassivePostSubmitObserver
+                } = require('../src/portal/common/universal_presubmit_handover');
+                const livePage = getLastActivePortalPage();
+                if (livePage) {
+                    if (res?.applicationNumber || res?.appRefNo) {
+                        clearUniversalPreSubmitBanner(livePage).catch(() => {});
+                    } else if (!hasBuiltInPostSubmitAutomation(runCtx.serviceName)) {
+                        showUniversalPreSubmitBanner(livePage, { serviceName: runCtx.serviceName }).catch(() => {});
+                        startPassivePostSubmitObserver(livePage, {
+                            serviceName: runCtx.serviceName,
+                            onRefCaptured: (capturedRef) => {
+                                writeLogEntry(`🎉 [Post-Submit Ref Captured] ${runCtx.serviceName}: ${capturedRef}`);
+                                if (mainWindow && !mainWindow.isDestroyed()) {
+                                    try {
+                                        mainWindow.webContents.send('automation-step-update', `🎉 **விண்ணப்பம் சமர்ப்பிக்கப்பட்டது!** அரசு விண்ணப்ப எண் தானாகப் பதிவு செய்யப்பட்டது: **${capturedRef}**`);
+                                    } catch (_) {}
+                                }
+                            }
+                        });
+                    }
+                }
+            } catch (_) {}
 
             reportOperatorCorrection({
                 type: runCtx.operatorCorrections.length > 0 ? 'RUN_COMPLETED_WITH_EDITS' : 'RUN_COMPLETED',

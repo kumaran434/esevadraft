@@ -327,6 +327,14 @@
     4. **Future Service Mandate (#15..#100+)**:
        - ஒவ்வொரு புதிய சேவையின் `manifest.js`-லும் (`documentLimits: { photoMaxKB, photoWidth, photoHeight, docMaxKB }`) மற்றும் `SERVICE_DOCUMENT_POLICIES`-லும் அந்த அரசு தளத்தின் துல்லியமான உச்சவரம்பு கட்டாயம் வரையறுக்கப்பட வேண்டும்.
 
+### 🤝 Golden Rule 27: Universal Co-Pilot Mid-Run Pause & Pre-Submit ➔ Post-Submit Handover Law (எல்லா சேவைகளுக்கும் பொதுவான Co-Pilot & இறுதிச் சமர்ப்பிப்புத் தொடர்ச்சி விதி)
+- **Applies Permanently to ALL Current (14) & Future (#15..#100+) Services without Founder Reminders**:
+  1. **Mid-Run Stall Co-Pilot (`src/portal/common/strict_step_gate.js` + `desktop/automation_runner.js`)**:
+     - எந்தப் படியில் ஆட்டோமேஷன் சிக்கினாலும் அல்லது 25 விநாடிக்கு மேல் நகராமல் நின்றாலும், Chrome-இல் மஞ்சள் Co-Pilot வழிகாட்டிப் பெட்டி (`#eseva-copilot-pause-card`) + சிக்கிய பெட்டிக்கு ஹைலைட் + **"▶ நான் சரிசெய்துவிட்டேன் — அடுத்த படி தொடர்"** பொத்தான் காட்டி, ஆபரேட்டர் அந்த ஒரு படியை மட்டும் சரிசெய்தவுடன் அடுத்த படியிலிருந்து தானாகத் தொடர வேண்டும்.
+  2. **Universal Pre-Submit ➔ Post-Submit Handover (`src/portal/common/universal_presubmit_handover.js`)**:
+     - ஆட்டோமேஷன் ஒருபோதும் Final Submit / Payment பொத்தானைத் தானாக அழுத்தக் கூடாது — எப்போதும் Pre-Submit Human Gate-இல் நின்று, Chrome-இல் பச்சை Handover வழிகாட்டிப் பெட்டி (`#eseva-presubmit-handover-card`) காட்ட வேண்டும்: *"எல்லா விவரங்களையும் சரிபார்த்து நீங்களே இறுதிச் சமர்ப்பிப்பு (Submit) அழுத்துங்கள் — அதன்பின் அடுத்தடுத்த படிகள் (விண்ணப்ப எண் சேமிப்பு / PDF பதிவிறக்கம்) இருந்தால் நான் தானாக முடித்துத் தருகிறேன்!"*
+     - Post-Submit ஆட்டோமேஷன் உள்ள சேவைகள் (TNPDS 6 சேவைகள் மற்றும் இனி வரும் சேவைகள்) மனிதர் Submit அழுத்தியவுடன் அந்த அடுத்தடுத்த படிகளைத் தானாக முடிக்கும்; இல்லாத சேவைகளில் 100% Passive (Zero-Click) Ref-No Observer விண்ணப்ப எண்ணையும் பதிவிறக்கத்தையும் பாதுகாப்பாகக் கண்காணிக்கும்.
+
 ---
 
 ## 3. Lean 2-Tier Working Model (எளிய 2-அடுக்கு பணி மாதிரி)

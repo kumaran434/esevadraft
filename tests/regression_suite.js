@@ -9173,6 +9173,58 @@ async function runTests() {
                 passedCount += 3;
             }
 
+            // =========================================================================
+            // TEST 122: 🛡️ Universal Pre-Submit -> Post-Submit Handover Engine (ALL 14+ Services)
+            // =========================================================================
+            console.log('\n[TEST 122] 🛡️ Verifying Universal Pre-Submit -> Post-Submit Handover Banner, Ref-No Extraction & Wiring...');
+            {
+                const handover122 = require('../src/portal/common/universal_presubmit_handover');
+
+                // 1. Distinguishes built-in Post-Submit services (TNPDS) vs general services (TNeGA / future)
+                const msgTnpds122 = handover122.buildPreSubmitHandoverMessage({ serviceName: 'TNPDS_NEW_CARD' });
+                const msgTnega122 = handover122.buildPreSubmitHandoverMessage({ serviceName: 'TNEGA_INCOME' });
+                assert(
+                    msgTnpds122.hasPostSubmitSteps === true && msgTnpds122.body.includes('PDF பதிவிறக்கம்') &&
+                    msgTnega122.hasPostSubmitSteps === false && msgTnega122.body.includes('Submit'),
+                    'TEST 122.handoverMessages: Tailors clear Tamil Pre-Submit handover guidance for TNPDS & TNeGA/future services'
+                );
+
+                // 2. Passive Application Reference Number extraction (TNeGA TN-... & labeled Tamil/English ref numbers)
+                const ref1 = handover122.extractPortalApplicationRefFromText('Your request submitted successfully. Application No: TN-5202612159988');
+                const ref2 = handover122.extractPortalApplicationRefFromText('விண்ணப்ப எண்: 35261215887711 வெற்றிகரமாக பதிவு செய்யப்பட்டது');
+                const refNone = handover122.extractPortalApplicationRefFromText('Please verify your door number 216 before clicking submit.');
+                assert(
+                    ref1 === 'TN-5202612159988' && ref2 === '35261215887711' && refNone === '',
+                    `TEST 122.passiveRefExtraction: Accurately extracts genuine portal Ref Nos (${ref1}, ${ref2}) with zero false positives`
+                );
+
+                // 3. Universal Handover runner executes postSubmitFn cleanly & clears banner
+                let postRan122 = false;
+                const logs122 = [];
+                const fakePage122 = { isClosed: () => false, evaluate: async () => true };
+                const res122 = await handover122.executeUniversalPreSubmitHandover({
+                    page: fakePage122,
+                    serviceName: 'FUTURE_SERVICE',
+                    hasPostSubmitSteps: true,
+                    postSubmitSummary: 'PDF பதிவிறக்கம்',
+                    postSubmitFn: async () => { postRan122 = true; return { downloaded: true }; },
+                    onProgress: (m) => logs122.push(m),
+                    isMockSandboxMode: false
+                });
+                const runnerSrc122 = fs.readFileSync(path.join(__dirname, '../desktop/automation_runner.js'), 'utf8');
+                const geminiSrc122 = fs.readFileSync(path.join(__dirname, '../GEMINI.md'), 'utf8');
+                assert(
+                    res122.handedOver === true && postRan122 === true &&
+                    logs122.some(m => m.includes('இறுதிச் சமர்ப்பிப்பு')) &&
+                    runnerSrc122.includes('universal_presubmit_handover') &&
+                    runnerSrc122.includes('startPassivePostSubmitObserver') &&
+                    geminiSrc122.includes('Golden Rule 27'),
+                    'TEST 122.universalHandoverAndGoldenRule27: Pre-Submit -> Post-Submit Handover wired into automation_runner & codified permanently in GEMINI.md Golden Rule 27'
+                );
+
+                passedCount += 3;
+            }
+
             passedCount += cartridgeDirs81.length + 25;
         }
 
