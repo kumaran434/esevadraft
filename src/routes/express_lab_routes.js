@@ -19,7 +19,7 @@ const multer = require('multer');
 const { isAdminRadarAuthorized } = require('../services/admin_radar_service');
 const { inspectAndExtractDocument } = require('../../ai_document_extractor');
 const { saveCitizenDraft } = require('../../firestore_db');
-const { getOrCreateSession, resolveOperatorUid, buildDraftId } = require('../services/storage_service');
+const { getOrCreateSession, persistSessions } = require('../services/storage_service');
 const { resolveTnDistrict } = require('../../tn_district_mapper');
 const { ensureBilingualPair, normalizeTamilInitialsFromEnglish } = require('../utils/bilingual_helper');
 const { getExpressServiceSchema, listExpressServiceSchemas } = require('../services/express_service_schemas');
@@ -862,12 +862,12 @@ async function handleExpressCreateDraft(req, res) {
             subServiceData.newMobileNumber = String(extra.newMobileNumber || '').replace(/\D/g, '').slice(-10);
         }
 
-        const opUid = resolveOperatorUid(req);
+        const opUid = String(req.headers['x-operator-uid'] || body.operatorUid || req.query?.uid || 'local_op_dev').trim();
         const existingDraftId = String(body.existingDraftId || '').trim();
         const draftId = (existingDraftId && !existingDraftId.startsWith('walkin_') && existingDraftId.startsWith(mobile))
             ? existingDraftId
-            : buildDraftId(mobile, schema.subService);
-        const sess = getOrCreateSession(mobile, opUid, draftId);
+            : (mobile.startsWith('walkin_') ? mobile : `${mobile}_${Date.now()}`);
+        const sess = getOrCreateSession(draftId, opUid);
 
         sess.service = schema.serviceTam;
         sess.subService = schema.subService;
@@ -935,19 +935,26 @@ async function handleExpressCreateDraft(req, res) {
             _createdViaExpressLab: true
         };
 
-        await saveCitizenDraft(mobile, {
-            mobileNumber: mobile,
+        const displayName = sess.citizenProfile.fullNameTam || sess.citizenProfile.fullNameEng || 'வாடிக்கையாளர்';
+        await saveCitizenDraft(draftId, {
             draftId,
+            mobileNumber: mobile,
             operatorUid: opUid,
+            name: displayName,
             service: schema.serviceTam,
+            serviceName: schema.titleTam,
             subService: schema.subService,
             targetService: schema.portal === 'TNEGA' ? schema.subService : '',
             pluginId: schema.id,
+            status: allowPartial ? 'DRAFT_IN_PROGRESS' : 'DRAFT_SAVED',
+            hasIncompleteWork: Boolean(allowPartial),
             intakeState: sess.intakeState,
             citizenProfile: sess.citizenProfile,
             documents: docsObj,
+            lastUpdated: new Date().toISOString(),
             ...(Object.keys(subServiceData).length > 0 ? { subServiceData } : {})
         });
+        try { persistSessions(); } catch (_) {}
 
         return res.json({
             success: true,

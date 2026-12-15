@@ -1137,7 +1137,7 @@
             }
 
             if (typeof window.openEditModal === 'function') {
-                await window.openEditModal(data.mobileNumber, false);
+                await window.openEditModal(data.draftId || data.mobileNumber, false);
             }
         } catch (err) {
             if (footer) footer.innerHTML = `<span style="color:#dc2626;">⚠️ பிழை: ${esc(err.message)}</span>`;
