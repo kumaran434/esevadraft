@@ -16,7 +16,7 @@ const fs = require('fs');
 const multer = require('multer');
 
 const { isAdminRadarAuthorized } = require('../services/admin_radar_service');
-const { analyzeDocumentWithAI } = require('../../ai_document_extractor');
+const { inspectAndExtractDocument } = require('../../ai_document_extractor');
 const { saveCitizenDraft } = require('../../firestore_db');
 const { getOrCreateSession, resolveOperatorUid, buildDraftId } = require('../services/storage_service');
 const { resolveTnDistrict } = require('../../tn_district_mapper');
@@ -175,14 +175,15 @@ function assembleExpressRationCardState(extractedDocs = []) {
                 webUrl
             };
             if (info.type === 'GAS_BOOK') {
+                const g = ext.gasDetails || {};
                 gasDetails = {
                     hasGas: true,
-                    oilCompany: ext.oilCompany || 'IOC',
-                    oilCompanyDisplay: ext.oilCompanyDisplay || 'Indane Gas (IOCL)',
-                    consumerNumber: ext.gasConsumerNumber || ext.consumerNumber || '',
-                    consumerName: ext.gasConsumerName || ext.fullNameEng || '',
-                    agencyName: ext.gasAgencyName || ext.agencyName || '',
-                    cylinders: ext.cylinders || '1',
+                    oilCompany: g.oilCompany || ext.oilCompany || 'IOC',
+                    oilCompanyDisplay: g.oilCompanyDisplay || ext.oilCompanyDisplay || 'Indane Gas (IOCL)',
+                    consumerNumber: g.consumerNumber || ext.gasConsumerNumber || ext.consumerNumber || '',
+                    consumerName: g.consumerName || g.consumerNameEng || ext.gasConsumerName || ext.fullNameEng || '',
+                    agencyName: g.agencyName || ext.gasAgencyName || ext.agencyName || '',
+                    cylinders: g.cylinders || ext.cylinders || '1',
                     gasBookPath: webUrl || filePath
                 };
             } else {
@@ -317,7 +318,7 @@ router.post('/api/express-lab/analyze-bulk', (req, res, next) => {
         const analyzed = await Promise.all(files.map(async (f) => {
             const webUrl = `/uploads/${path.basename(f.path)}`;
             try {
-                const extracted = await analyzeDocumentWithAI(f.path);
+                const extracted = await inspectAndExtractDocument(f.path, f.mimetype || 'image/jpeg');
                 return {
                     originalName: f.originalname,
                     filePath: f.path,
