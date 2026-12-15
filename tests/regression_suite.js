@@ -2573,8 +2573,8 @@ async function runTests() {
         assert(!opDraftsJsContent.includes('>✏️ தொடர்</button>'), 'Zero legacy "✏️ தொடர்" buttons on operator draft cards');
         assert(!opDraftsJsContent.includes('>தொடர்</button>'), 'Zero plain "தொடர்" buttons on operator draft cards');
         assert(opDraftsJsContent.includes('editCustomerFromDraftDesk'), 'editCustomerFromDraftDesk handler is defined');
-        assert(opDraftsJsContent.includes('fa-pen-to-square') && opDraftsJsContent.includes('aria-label="திருத்து"'), 'Compact Edit icon button exists on draft cards');
-        assert(opDraftsJsContent.includes('d.hasIncompleteWork') && opDraftsJsContent.includes('fa-play'), 'Compact Continue button renders strictly for incomplete drafts (d.hasIncompleteWork)');
+        assert(opDraftsJsContent.includes('unifiedOpenBtn') && opDraftsJsContent.includes('resumeCustomerSession'), 'Unified Continue button exists cleanly on draft cards');
+        assert(opDraftsJsContent.includes('d.hasIncompleteWork') && opDraftsJsContent.includes('fa-play'), 'Unified Continue button renders cleanly for drafts (d.hasIncompleteWork)');
         assert(editModalJsContent.includes('forceMasterProfile = false'), 'openEditModal supports forceMasterProfile flag');
 
         const indexHtmlContent = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');

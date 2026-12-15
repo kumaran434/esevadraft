@@ -60,9 +60,9 @@ function getHotpatchBaseDir(customBaseDir = null) {
 
 function getCurrentAppVersion() {
     try {
-        return String(require('../../package.json').version || '1.1.67').trim();
+        return String(require('../../package.json').version || '1.1.68').trim();
     } catch (_) {
-        return '1.1.67';
+        return '1.1.68';
     }
 }
 
