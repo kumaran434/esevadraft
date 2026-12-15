@@ -17,7 +17,29 @@
         return { uid, name, mobile, appVersion };
     }
 
+    function showShareToast(msg, isError) {
+        let toast = document.getElementById('esevaGlobalShareToast');
+        if (!toast) {
+            toast = document.createElement('div');
+            toast.id = 'esevaGlobalShareToast';
+            toast.style.cssText = 'position:fixed; top:66px; left:50%; transform:translateX(-50%); z-index:10050; padding:10px 18px; border-radius:10px; font-size:12.5px; font-weight:700; display:none; align-items:center; gap:8px; box-shadow:0 12px 32px rgba(15,23,42,0.28); max-width:90vw; pointer-events:none; transition:opacity 0.2s;';
+            document.body.appendChild(toast);
+        }
+        toast.style.background = isError ? '#fef2f2' : '#0f172a';
+        toast.style.color = isError ? '#b91c1c' : '#ffffff';
+        toast.style.border = isError ? '1.5px solid #ef4444' : '1.5px solid #10b981';
+        toast.textContent = msg;
+        toast.style.display = 'inline-flex';
+        toast.style.opacity = '1';
+        clearTimeout(toast._hideTimer);
+        toast._hideTimer = setTimeout(() => {
+            toast.style.opacity = '0';
+            setTimeout(() => { toast.style.display = 'none'; }, 220);
+        }, 3200);
+    }
+
     function showShareStatus(msg, isError) {
+        showShareToast(msg, isError);
         const el = document.getElementById('shareLinkStatusMsg');
         if (!el) return;
         el.textContent = msg;
@@ -31,32 +53,25 @@
 
     window.copyEsevaShareLink = async function () {
         try {
-            if (navigator.share && typeof navigator.share === 'function') {
-                try {
-                    await navigator.share({
-                        title: 'eSevaDraft Desktop',
-                        text: ESEVA_SHARE_MESSAGE,
-                        url: ESEVA_SHARE_URL
-                    });
-                    showShareStatus('✅ பகிரப்பட்டது!', false);
-                    return;
-                } catch (shareErr) {
-                    if (shareErr && shareErr.name === 'AbortError') return;
-                }
-            }
+            let copied = false;
             if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-                await navigator.clipboard.writeText(ESEVA_SHARE_MESSAGE);
-            } else {
+                try {
+                    await navigator.clipboard.writeText(ESEVA_SHARE_MESSAGE);
+                    copied = true;
+                } catch (_) {}
+            }
+            if (!copied) {
                 const ta = document.createElement('textarea');
                 ta.value = ESEVA_SHARE_MESSAGE;
                 ta.style.position = 'fixed';
                 ta.style.opacity = '0';
                 document.body.appendChild(ta);
+                ta.focus();
                 ta.select();
                 document.execCommand('copy');
                 document.body.removeChild(ta);
             }
-            showShareStatus('✅ லிங்க் காப்பி ஆனது! WhatsApp / எங்கும் பகிரலாம்.', false);
+            showShareStatus('✅ ஆப் இணைப்பு நகலெடுக்கப்பட்டது! WhatsApp / எங்கும் பகிரலாம்.', false);
         } catch (e) {
             showShareStatus('⚠️ லிங்க் காப்பி செய்ய முடியவில்லை: ' + ESEVA_SHARE_URL, true);
         }

@@ -163,10 +163,27 @@
 
     window.getExpressHomeMode = function () { return activeHomeMode; };
 
+    // Clicking top Home icon ALWAYS returns cleanly to the Home Service Picker list!
+    window.goExpressHomeToPicker = async function () {
+        selectedSchema = null;
+        pickerSearchQuery = '';
+        labState = createEmptyLabState();
+        await window.toggleExpressVsClassicChat('express');
+    };
+
+    function getVisiblePickerServices() {
+        const showPhase2Revenue = window.ESEVA_ENABLE_PHASE2_REVENUE === true;
+        return showPhase2Revenue
+            ? supportedServices
+            : supportedServices.filter(s => s.portal !== 'TNEGA');
+    }
+
     function getFilteredPickerServices() {
+        const visibleList = getVisiblePickerServices();
+        const portals = Array.from(new Set(visibleList.map(s => s.portal).filter(Boolean)));
         const q = String(pickerSearchQuery || '').trim().toLowerCase();
         if (q) {
-            return supportedServices.filter(s => {
+            return visibleList.filter(s => {
                 const hay = [
                     s.id, s.subService, s.portal, s.titleTam, s.shortDescTam, s.serviceTam,
                     SERVICE_SEARCH_ALIASES[s.id] || ''
@@ -174,14 +191,16 @@
                 return hay.includes(q);
             });
         }
+        // Single active department (Phase 1 Ration Card focus): show all Ration Card services cleanly!
+        if (portals.length <= 1) return visibleList;
         if (pickerActiveTab === 'POPULAR') {
             const pop = POPULAR_SERVICE_IDS
-                .map(id => supportedServices.find(s => s.id === id))
+                .map(id => visibleList.find(s => s.id === id))
                 .filter(Boolean);
-            return pop.length > 0 ? pop : supportedServices.slice(0, 6);
+            return pop.length > 0 ? pop : visibleList.slice(0, 6);
         }
-        if (pickerActiveTab === 'ALL') return supportedServices;
-        return supportedServices.filter(s => s.portal === pickerActiveTab);
+        if (pickerActiveTab === 'ALL') return visibleList;
+        return visibleList.filter(s => s.portal === pickerActiveTab);
     }
 
     function renderServicePickerGridOnly() {
@@ -190,25 +209,35 @@
         const clearBtn = document.getElementById('btnExpressLabClearSearch');
         if (clearBtn) clearBtn.style.display = pickerSearchQuery ? 'inline-flex' : 'none';
 
-        const portals = Array.from(new Set(supportedServices.map(s => s.portal).filter(Boolean)));
-        const popCount = POPULAR_SERVICE_IDS.filter(id => supportedServices.some(s => s.id === id)).length;
+        const visibleList = getVisiblePickerServices();
+        const portals = Array.from(new Set(visibleList.map(s => s.portal).filter(Boolean)));
+        const popCount = POPULAR_SERVICE_IDS.filter(id => visibleList.some(s => s.id === id)).length;
 
-        const tabItems = [
-            { id: 'POPULAR', label: 'அதிகம் பயன்படுபவை', icon: 'fa-star', count: popCount, accent: '#059669' },
-            ...portals.map(p => ({
+        // When only 1 department (Ration Card) is live, show ONLY that crisp department pill (hide Popular/Revenue/All)!
+        const tabItems = portals.length <= 1
+            ? portals.map(p => ({
                 id: p,
                 label: (PORTAL_META[p] && PORTAL_META[p].label) || p,
-                icon: (PORTAL_META[p] && PORTAL_META[p].icon) || 'fa-building-columns',
-                count: supportedServices.filter(s => s.portal === p).length,
-                accent: (PORTAL_META[p] && PORTAL_META[p].accent) || '#0284c7'
-            })),
-            { id: 'ALL', label: 'அனைத்தும்', icon: 'fa-border-all', count: supportedServices.length, accent: '#0f172a' }
-        ];
+                icon: (PORTAL_META[p] && PORTAL_META[p].icon) || 'fa-id-card',
+                count: visibleList.length,
+                accent: (PORTAL_META[p] && PORTAL_META[p].accent) || '#059669'
+            }))
+            : [
+                { id: 'POPULAR', label: 'அதிகம் பயன்படுபவை', icon: 'fa-star', count: popCount, accent: '#059669' },
+                ...portals.map(p => ({
+                    id: p,
+                    label: (PORTAL_META[p] && PORTAL_META[p].label) || p,
+                    icon: (PORTAL_META[p] && PORTAL_META[p].icon) || 'fa-building-columns',
+                    count: visibleList.filter(s => s.portal === p).length,
+                    accent: (PORTAL_META[p] && PORTAL_META[p].accent) || '#0284c7'
+                })),
+                { id: 'ALL', label: 'அனைத்தும்', icon: 'fa-border-all', count: visibleList.length, accent: '#0f172a' }
+            ];
 
         if (tabBar) {
             const isSearching = Boolean(String(pickerSearchQuery || '').trim());
             tabBar.innerHTML = tabItems.map(t => {
-                const active = !isSearching && pickerActiveTab === t.id;
+                const active = portals.length <= 1 ? !isSearching : (!isSearching && pickerActiveTab === t.id);
                 const bg = active ? '#0f172a' : '#ffffff';
                 const fg = active ? '#ffffff' : '#334155';
                 const border = active ? '#0f172a' : '#e2e8f0';
@@ -267,11 +296,13 @@
 
         const sectionHeader = isSearching
             ? `🔍 தேடல் முடிவுகள் (${list.length} சேவைகள்)`
-            : (pickerActiveTab === 'POPULAR'
-                ? `⭐ அதிகம் பயன்படும் முக்கிய சேவைகள் (${list.length}) — மற்ற துறைகளை மேலே தேர்வு செய்யலாம்`
-                : (pickerActiveTab === 'ALL'
-                    ? `📋 அனைத்து அரசு சேவைகள் (${list.length})`
-                    : `${(PORTAL_META[pickerActiveTab] && PORTAL_META[pickerActiveTab].label) || pickerActiveTab} சேவைகள் (${list.length})`));
+            : (portals.length <= 1
+                ? `ரேஷன் கார்டு சேவைகள் (${list.length}) — சேவையைத் தேர்ந்தெடுக்கவும்`
+                : (pickerActiveTab === 'POPULAR'
+                    ? `⭐ அதிகம் பயன்படும் முக்கிய சேவைகள் (${list.length}) — மற்ற துறைகளை மேலே தேர்வு செய்யலாம்`
+                    : (pickerActiveTab === 'ALL'
+                        ? `📋 அனைத்து அரசு சேவைகள் (${list.length})`
+                        : `${(PORTAL_META[pickerActiveTab] && PORTAL_META[pickerActiveTab].label) || pickerActiveTab} சேவைகள் (${list.length})`)));
 
         gridWrap.innerHTML = `
             <div style="font-size:12px; font-weight:800; color:#475569; margin-bottom:12px;">${esc(sectionHeader)}</div>
@@ -316,7 +347,7 @@
                 <!-- Instant Bilingual Search Bar (scales cleanly to 100+ services!) -->
                 <div style="position:relative; margin-bottom:14px;">
                     <i class="fa-solid fa-magnifying-glass" style="position:absolute; left:15px; top:50%; transform:translateY(-50%); color:#64748b; font-size:14px;"></i>
-                    <input type="text" id="expressLabSearchInput" value="${esc(pickerSearchQuery)}" placeholder="சேவையைத் தேடுங்கள் (எ.கா: வருமானம், முகவரி, சாதி, வாரிசு, income, ration...)" oninput="window.__expressLabSearch(this.value)" style="width:100%; height:44px; padding:0 40px 0 42px; border:1.5px solid #cbd5e1; border-radius:12px; font-size:13.5px; font-weight:600; color:#0f172a; background:#ffffff; box-sizing:border-box; outline:none; box-shadow:0 2px 6px rgba(15,23,42,0.04);" onfocus="this.style.borderColor='#059669';this.style.boxShadow='0 0 0 3px rgba(5,150,105,0.12)';" onblur="this.style.borderColor='#cbd5e1';this.style.boxShadow='0 2px 6px rgba(15,23,42,0.04)';">
+                    <input type="text" id="expressLabSearchInput" value="${esc(pickerSearchQuery)}" placeholder="${window.ESEVA_ENABLE_PHASE2_REVENUE === true ? 'சேவையைத் தேடுங்கள் (எ.கா: வருமானம், முகவரி, சாதி, வாரிசு, income, ration...)' : 'சேவையைத் தேடுங்கள் (எ.கா: புதிய ரேஷன் கார்டு, உறுப்பினர் சேர்க்கை, முகவரி மாற்றம், மொபைல்...)'}" oninput="window.__expressLabSearch(this.value)" style="width:100%; height:44px; padding:0 40px 0 42px; border:1.5px solid #cbd5e1; border-radius:12px; font-size:13.5px; font-weight:600; color:#0f172a; background:#ffffff; box-sizing:border-box; outline:none; box-shadow:0 2px 6px rgba(15,23,42,0.04);" onfocus="this.style.borderColor='#059669';this.style.boxShadow='0 0 0 3px rgba(5,150,105,0.12)';" onblur="this.style.borderColor='#cbd5e1';this.style.boxShadow='0 2px 6px rgba(15,23,42,0.04)';">
                     <button type="button" id="btnExpressLabClearSearch" onclick="window.__expressLabClearSearch()" style="display:${pickerSearchQuery ? 'inline-flex' : 'none'}; position:absolute; right:10px; top:50%; transform:translateY(-50%); width:28px; height:28px; border-radius:7px; border:none; background:#f1f5f9; color:#475569; cursor:pointer; align-items:center; justify-content:center; font-size:12px;" title="அழி">
                         <i class="fa-solid fa-xmark"></i>
                     </button>

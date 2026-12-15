@@ -733,6 +733,10 @@
                 const sView = document.getElementById('citizenServicesView');
                 if (sView) sView.style.display = 'none';
 
+                if (typeof window.goExpressHomeToPicker === 'function') {
+                    window.goExpressHomeToPicker();
+                    return;
+                }
                 if (typeof window.toggleExpressVsClassicChat === 'function') {
                     window.toggleExpressVsClassicChat('express');
                     return;
