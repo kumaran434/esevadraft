@@ -25,7 +25,7 @@
         'TNPDS_CHANGE_ADDRESS',
         'TNEGA_INCOME',
         'TNEGA_COMMUNITY',
-        'TNEGA_NATIVITY'
+        'TNEGA_RESIDENCE'
     ];
 
     const PORTAL_META = {
@@ -140,33 +140,24 @@
         if (btn) btn.style.display = 'none';
     }
 
-    // Switch between Full-Width Express Home and Classic Chat smoothly without touching any legacy DOM!
+    // Activate Pure Full-Width Express Home (adds body.express-home-active to cleanly override legacy CSS !important)
     window.toggleExpressVsClassicChat = async function (mode) {
         activeHomeMode = mode === 'chat' ? 'chat' : 'express';
         const expressEl = document.getElementById('expressHomeWorkspace');
-        const chatEl = document.getElementById('chatInterfaceArea');
-        const sidebarEl = document.querySelector('#panel-citizen .citizen-sidebar');
-        const btnReturnExpress = document.getElementById('btnReturnToExpressHome');
 
         if (!isOperatorRole()) {
+            document.body.classList.remove('express-home-active');
             if (expressEl) expressEl.style.display = 'none';
-            if (btnReturnExpress) btnReturnExpress.style.display = 'none';
             return;
         }
 
         if (activeHomeMode === 'express') {
-            if (chatEl) chatEl.style.display = 'none';
-            if (sidebarEl) sidebarEl.style.display = 'none';
-            if (expressEl) expressEl.style.display = 'flex';
-            if (btnReturnExpress) btnReturnExpress.style.display = 'none';
+            document.body.classList.add('express-home-active');
             await ensureExpressSchemasLoaded();
             if (selectedSchema) renderActiveServiceView();
             else renderServicePickerView();
         } else {
-            if (expressEl) expressEl.style.display = 'none';
-            if (chatEl) chatEl.style.display = 'flex';
-            if (sidebarEl) sidebarEl.style.display = '';
-            if (btnReturnExpress) btnReturnExpress.style.display = 'inline-flex';
+            document.body.classList.remove('express-home-active');
         }
     };
 
@@ -330,7 +321,7 @@
                 <!-- Instant Bilingual Search Bar (scales cleanly to 100+ services!) -->
                 <div style="position:relative; margin-bottom:14px;">
                     <i class="fa-solid fa-magnifying-glass" style="position:absolute; left:15px; top:50%; transform:translateY(-50%); color:#64748b; font-size:14px;"></i>
-                    <input type="text" id="expressLabSearchInput" value="${esc(pickerSearchQuery)}" placeholder="🔍 சேவையைத் தேடுங்கள் (எ.கா: வருமானம், முகவரி, சாதி, வாரிசு, income, ration...)" oninput="window.__expressLabSearch(this.value)" style="width:100%; height:44px; padding:0 40px 0 42px; border:1.5px solid #cbd5e1; border-radius:12px; font-size:13.5px; font-weight:600; color:#0f172a; background:#ffffff; box-sizing:border-box; outline:none; box-shadow:0 2px 6px rgba(15,23,42,0.04);" onfocus="this.style.borderColor='#059669';this.style.boxShadow='0 0 0 3px rgba(5,150,105,0.12)';" onblur="this.style.borderColor='#cbd5e1';this.style.boxShadow='0 2px 6px rgba(15,23,42,0.04)';">
+                    <input type="text" id="expressLabSearchInput" value="${esc(pickerSearchQuery)}" placeholder="சேவையைத் தேடுங்கள் (எ.கா: வருமானம், முகவரி, சாதி, வாரிசு, income, ration...)" oninput="window.__expressLabSearch(this.value)" style="width:100%; height:44px; padding:0 40px 0 42px; border:1.5px solid #cbd5e1; border-radius:12px; font-size:13.5px; font-weight:600; color:#0f172a; background:#ffffff; box-sizing:border-box; outline:none; box-shadow:0 2px 6px rgba(15,23,42,0.04);" onfocus="this.style.borderColor='#059669';this.style.boxShadow='0 0 0 3px rgba(5,150,105,0.12)';" onblur="this.style.borderColor='#cbd5e1';this.style.boxShadow='0 2px 6px rgba(15,23,42,0.04)';">
                     <button type="button" id="btnExpressLabClearSearch" onclick="window.__expressLabClearSearch()" style="display:${pickerSearchQuery ? 'inline-flex' : 'none'}; position:absolute; right:10px; top:50%; transform:translateY(-50%); width:28px; height:28px; border-radius:7px; border:none; background:#f1f5f9; color:#475569; cursor:pointer; align-items:center; justify-content:center; font-size:12px;" title="அழி">
                         <i class="fa-solid fa-xmark"></i>
                     </button>
@@ -1246,8 +1237,13 @@
         }
     }
 
+    // Immediately activate Pure Full-Width Express Home on boot (zero flash of legacy chat!)
+    if (isOperatorRole()) {
+        document.body.classList.add('express-home-active');
+    }
+
     setTimeout(() => {
         syncExpressHomeOnBoot();
         setInterval(syncExpressHomeOnBoot, 2500);
-    }, 300);
+    }, 100);
 })();
