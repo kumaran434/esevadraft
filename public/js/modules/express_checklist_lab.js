@@ -227,25 +227,34 @@
         const checklistCardsHtml = (schema.checklist || []).map((slot, i) => {
             const st = labState.checklist[slot.key] || { done: false, count: 0, fileName: '', typeTam: '' };
             const isOk = Boolean(st.done);
-            const borderCol = isOk ? '#10b981' : (slot.required ? '#e2e8f0' : '#e2e8f0');
-            const bgCol = isOk ? '#f0fdf4' : '#ffffff';
+            const isMissingHighlight = Boolean(labState._validationAttempted && slot.required && !isOk);
+            const borderCol = isOk ? '#10b981' : (isMissingHighlight ? '#ef4444' : '#e2e8f0');
+            const bgCol = isOk ? '#f0fdf4' : (isMissingHighlight ? '#fef2f2' : '#ffffff');
             const badge = isOk
                 ? '<span style="width:22px;height:22px;border-radius:999px;background:#059669;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0;"><i class="fa-solid fa-check"></i></span>'
-                : `<span style="width:22px;height:22px;border-radius:999px;background:${slot.required ? '#fffbeb' : '#f1f5f9'};border:1.5px solid ${slot.required ? '#f59e0b' : '#cbd5e1'};color:${slot.required ? '#d97706' : '#64748b'};display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;flex-shrink:0;">${i + 1}</span>`;
+                : `<span style="width:22px;height:22px;border-radius:999px;background:${isMissingHighlight ? '#fee2e2' : (slot.required ? '#fffbeb' : '#f1f5f9')};border:1.5px solid ${isMissingHighlight ? '#ef4444' : (slot.required ? '#f59e0b' : '#cbd5e1')};color:${isMissingHighlight ? '#dc2626' : (slot.required ? '#d97706' : '#64748b')};display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;flex-shrink:0;">${isMissingHighlight ? '!' : (i + 1)}</span>`;
             const statusText = isOk
                 ? (slot.multiple ? `✅ ${st.count} கோப்பு(கள்) கண்டறியப்பட்டன` : `✅ ${st.typeTam || st.fileName}`)
-                : `${slot.required ? 'கட்டாயம் • ' : 'விருப்பம் • '}${slot.hintTam}`;
+                : `${isMissingHighlight ? '⚠️ கட்டாயம் பதிவேற்றவும் • ' : (slot.required ? 'கட்டாயம் • ' : 'விருப்பம் • ')}${slot.hintTam}`;
 
             return `
                 <div style="background:${bgCol}; border:1.5px solid ${borderCol}; border-radius:10px; padding:10px 12px; display:flex; align-items:center; gap:10px;">
                     ${badge}
                     <div style="min-width:0; flex:1;">
                         <div style="font-size:12px; font-weight:800; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(slot.labelTam)}</div>
-                        <div style="font-size:11px; color:${isOk ? '#047857' : '#64748b'}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:1px;">${esc(statusText)}</div>
+                        <div style="font-size:11px; color:${isOk ? '#047857' : (isMissingHighlight ? '#dc2626' : '#64748b')}; font-weight:${isMissingHighlight ? '700' : '500'}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:1px;">${esc(statusText)}</div>
                     </div>
                 </div>
             `;
         }).join('');
+
+        // Validation Alert Banner (lists every missing required document / field clearly in Tamil!)
+        const validationAlertHtml = (Array.isArray(labState._validationErrors) && labState._validationErrors.length > 0)
+            ? `<div style="background:#fef2f2; border:1.5px solid #ef4444; border-radius:10px; padding:10px 13px; margin-bottom:12px; font-size:12px; color:#991b1b;">
+                <div style="font-weight:800; margin-bottom:4px;"><i class="fa-solid fa-circle-exclamation"></i> தொடர முடியவில்லை — கீழ்க்கண்ட கட்டாய விவரங்கள் / ஆவணங்கள் விடுபட்டுள்ளன:</div>
+                ${labState._validationErrors.map(msg => `<div style="margin-top:2px;">• ${esc(msg)}</div>`).join('')}
+               </div>`
+            : '';
 
         // 2. Unrecognized docs warning if any
         const unrecognizedHtml = labState.unrecognizedFiles.length > 0
@@ -290,6 +299,16 @@
                         : `<select onchange="window.__expressLabUpdateMember(${idx}, 'relationshipTam', this.value)" style="height:30px;padding:0 7px;border:1px solid #cbd5e1;border-radius:8px;font-size:11.5px;font-weight:600;background:#fff;">
                             ${REL_OPTIONS.map(o => `<option value="${esc(o.tam)}" ${m.relationshipTam === o.tam ? 'selected' : ''}>${esc(o.tam)} (${esc(o.eng)})</option>`).join('')}
                            </select>`;
+                    const headExtrasHtml = isHead ? `
+                        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(165px, 1fr)); gap:7px; margin-top:7px; padding-top:7px; border-top:1px dashed #a7f3d0;">
+                            <select onchange="window.__expressLabUpdateMember(${idx}, 'headRelationship', this.value)" style="height:32px;padding:0 8px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;font-weight:700;background:#fff;">
+                                <option value="Father" ${m.headRelationship !== 'Husband' ? 'selected' : ''}>தந்தை (Father)</option>
+                                <option value="Husband" ${m.headRelationship === 'Husband' ? 'selected' : ''}>கணவர் (Husband)</option>
+                            </select>
+                            <input type="text" value="${esc(m.fatherOrHusbandNameTam)}" placeholder="தந்தை / கணவர் பெயர் (தமிழ்) *" oninput="window.__expressLabUpdateMember(${idx}, 'fatherOrHusbandNameTam', this.value)" style="height:32px;padding:0 8px;border:1px solid ${m.fatherOrHusbandNameTam ? '#cbd5e1' : '#f59e0b'};border-radius:8px;font-size:12px;font-weight:600;">
+                            <input type="text" value="${esc(m.fatherOrHusbandNameEng)}" placeholder="Father / Husband Name (English) *" oninput="window.__expressLabUpdateMember(${idx}, 'fatherOrHusbandNameEng', this.value)" style="height:32px;padding:0 8px;border:1px solid ${m.fatherOrHusbandNameEng ? '#cbd5e1' : '#f59e0b'};border-radius:8px;font-size:12px;font-weight:600;">
+                        </div>
+                    ` : '';
                     return `
                         <div style="background:${isHead ? '#f0fdf4' : '#ffffff'}; border:1.5px solid ${isHead ? '#10b981' : '#e2e8f0'}; border-radius:10px; padding:10px 12px; margin-bottom:8px;">
                             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
@@ -312,6 +331,7 @@
                                 </select>
                                 <input type="text" value="${esc(m.aadhaarNumber)}" placeholder="12-இலக்க ஆதார்" oninput="window.__expressLabUpdateMember(${idx}, 'aadhaarNumber', this.value)" style="height:32px;padding:0 8px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;font-family:monospace;">
                             </div>
+                            ${headExtrasHtml}
                         </div>
                     `;
                 }).join('');
@@ -376,6 +396,7 @@
                 <div id="expressLabUploadProgress" style="margin-top:6px; font-size:12px; font-weight:700; color:#0284c7;"></div>
             </div>
 
+            ${validationAlertHtml}
             ${unrecognizedHtml}
 
             <!-- Zone 3: Mobile Number + Per-Service Extra Mandatory Fields ONLY -->
@@ -474,6 +495,8 @@
                 }
             }
             labState.unrecognizedFiles = data.unrecognizedFiles || [];
+            labState._validationErrors = [];
+            labState._validationAttempted = false;
             renderActiveServiceView();
             const footer = document.getElementById('expressLabFooterStatus');
             if (footer) footer.textContent = `✅ ${files.length} ஆவணங்கள் படிக்கப்பட்டன — சரிபார்த்து கீழே கிளிக் செய்யவும்!`;
@@ -516,10 +539,39 @@
         if (!selectedSchema) return;
         const footer = document.getElementById('expressLabFooterStatus');
         const btn = document.getElementById('btnExpressLabCreateDraft');
-        if (labState.mobileNumber.length !== 10) {
-            if (footer) footer.innerHTML = '<span style="color:#dc2626;">⚠️ முதலில் வாடிக்கையாளரின் 10-இலக்க மொபைல் எண்ணை உள்ளிடவும்!</span>';
+
+        // Strict Pre-Submit Validation: NEVER allow silent missing documents or missing mandatory fields!
+        const missing = [];
+        for (const slot of (selectedSchema.checklist || [])) {
+            if (slot.required && !labState.checklist[slot.key]?.done) {
+                missing.push(`"${slot.labelTam}" (${slot.hintTam}) இன்னும் பதிவேற்றப்படவில்லை!`);
+            }
+        }
+        if (labState.mobileNumber.length !== 10 || !['6', '7', '8', '9'].includes(labState.mobileNumber[0])) {
+            missing.push('வாடிக்கையாளரின் சரியான 10-இலக்க மொபைல் எண்ணை உள்ளிடவும்.');
+        }
+        for (const f of (selectedSchema.extraFields || [])) {
+            if (f.required && !String(labState.extraValues[f.key] || '').trim()) {
+                missing.push(`"${f.labelTam}" விவரத்தை உள்ளிடவும்.`);
+            }
+        }
+        if (selectedSchema.showFamilyTable && labState.members.length > 0) {
+            const headM = labState.members[labState.headIndex] || labState.members[0];
+            if (!String(headM?.fatherOrHusbandNameTam || '').trim() && !String(headM?.fatherOrHusbandNameEng || '').trim()) {
+                missing.push('குடும்பத் தலைவரின் தந்தை / கணவர் பெயரை உள்ளிடவும்.');
+            }
+        }
+        if (missing.length > 0) {
+            labState._validationAttempted = true;
+            labState._validationErrors = missing;
+            renderActiveServiceView();
+            const scrollEl = document.getElementById('expressLabScrollBody');
+            if (scrollEl) scrollEl.scrollTop = 0;
+            if (footer) footer.innerHTML = `<span style="color:#dc2626;">⚠️ ${missing.length} கட்டாய விவரம்/ஆவணம் விடுபட்டுள்ளது — மேலே சரிபார்க்கவும்!</span>`;
             return;
         }
+        labState._validationAttempted = false;
+        labState._validationErrors = [];
 
         if (btn) btn.disabled = true;
         if (footer) footer.textContent = '⏳ வரைவு சேமிக்கப்படுகிறது...';

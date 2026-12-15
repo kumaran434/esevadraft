@@ -9427,8 +9427,10 @@ async function runTests() {
                     incState124.checklist.smartCard.done === true && incState124.extraValues.smartCardNumber === '332145897210' &&
                     html124.includes('id="btnExpressLabNav"') &&
                     labJs124.includes('selectExpressService') &&
-                    labJs124.includes('#0f172a') && labJs124.includes('#059669'),
-                    'TEST 124.all14IsolatedSchemasAndStudioTheme: All 14 services (6 TNPDS + 8 TNeGA) have strictly isolated checklists & Studio Slate/Emerald UI'
+                    labJs124.includes('#0f172a') && labJs124.includes('#059669') &&
+                    labJs124.includes('fatherOrHusbandNameTam') && labJs124.includes('_validationErrors') &&
+                    labJs124.includes('slot.required && !labState.checklist[slot.key]?.done'),
+                    'TEST 124.all14IsolatedSchemasAndStudioTheme: All 14 services (6 TNPDS + 8 TNeGA) have strictly isolated checklists, Studio UI, Head Father/Husband inputs & required-doc validation alerts'
                 );
 
                 passedCount += 3;

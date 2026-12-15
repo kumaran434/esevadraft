@@ -149,8 +149,10 @@ function assembleExpressServiceState(serviceIdOrSub = 'TNPDS_NEW_CARD', extracte
                 const fixedNameTam = (nameEng && rawNameTam)
                     ? normalizeTamilInitialsFromEnglish(nameEng, rawNameTam)
                     : (rawNameTam || ensureBilingualPair(nameEng, '').tam);
-                const fEng = String(ext.fatherOrHusbandNameEng || ext.fatherNameEng || '').trim();
-                const fTam = String(ext.fatherOrHusbandNameTam || ext.fatherNameTam || '').trim() || (fEng ? ensureBilingualPair(fEng, '').tam : '');
+                const fEng = String(ext.fatherOrHusbandNameEng || ext.fatherNameEng || ext.careOfEng || '').trim();
+                const fTam = String(ext.fatherOrHusbandNameTam || ext.fatherNameTam || ext.careOfTam || '').trim() || (fEng ? ensureBilingualPair(fEng, '').tam : '');
+                const headRelRaw = String(ext.headRelationship || ext.fatherOrHusbandRelation || ext.careOfType || '').trim();
+                const headRelationship = /husband|w\/o|கணவர்/i.test(headRelRaw) ? 'Husband' : 'Father';
                 const gender = /female|பெண்/i.test(String(ext.gender || '')) ? 'Female' : 'Male';
                 const docType = dType === 'BIRTH_CERTIFICATE' ? 'BIRTH_CERTIFICATE' : 'AADHAAR_CARD';
 
@@ -159,6 +161,7 @@ function assembleExpressServiceState(serviceIdOrSub = 'TNPDS_NEW_CARD', extracte
                     hasAadhaar: docType !== 'BIRTH_CERTIFICATE',
                     nameEng: nameEng || ensureBilingualPair('', fixedNameTam).eng,
                     nameTam: fixedNameTam,
+                    headRelationship,
                     fatherOrHusbandNameEng: fEng,
                     fatherOrHusbandNameTam: fTam,
                     dob: String(ext.dob || '').trim(),
@@ -445,8 +448,11 @@ router.post('/api/express-lab/create-draft', async (req, res) => {
             pluginId: schema.id,
             fullNameEng: head.nameEng || extra.memberNameTam || extra.newHeadNameTam || '',
             fullNameTam: head.nameTam || extra.memberNameTam || extra.newHeadNameTam || '',
+            headRelationship: head.headRelationship || 'Father',
             fatherNameEng: head.fatherOrHusbandNameEng || '',
             fatherNameTam: head.fatherOrHusbandNameTam || '',
+            fatherOrHusbandNameEng: head.fatherOrHusbandNameEng || '',
+            fatherOrHusbandNameTam: head.fatherOrHusbandNameTam || '',
             motherNameTam: extra.motherNameTam || '',
             headDob: head.dob || '',
             dob: head.dob || '',
