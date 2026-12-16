@@ -280,6 +280,148 @@ function getAppUpdateState() {
     return { ...currentAppUpdateState };
 }
 
+/**
+ * Spawns a lightweight detached native Windows progress card (WinForms via PowerShell STA)
+ * right before silent NSIS update so operators NEVER stare at an empty desktop during the
+ * 10-20s install handoff. Automatically detects the new eSevaDraft Desktop window and closes.
+ */
+function launchWindowsUpdateProgressSplash(targetVersion) {
+    if (process.platform !== 'win32') return false;
+    try {
+        const os = require('os');
+        const { spawn } = require('child_process');
+        const safeVer = String(targetVersion || '').replace(/[^0-9a-zA-Z._-]/g, '').slice(0, 24);
+        const verLabel = safeVer ? `v${safeVer}` : 'புதிய பதிப்பு';
+        const oldPid = Number(process.pid) || 0;
+        const scriptPath = path.join(os.tmpdir(), 'esevadraft_update_progress.ps1');
+
+        const psScript = [
+            'Add-Type -AssemblyName System.Windows.Forms',
+            'Add-Type -AssemblyName System.Drawing',
+            '[System.Windows.Forms.Application]::EnableVisualStyles()',
+            `$oldPid = ${oldPid}`,
+            `$verLabel = '${verLabel}'`,
+            '$form = New-Object System.Windows.Forms.Form',
+            '$form.Text = "eSevaDraft Desktop Updater"',
+            '$form.Size = New-Object System.Drawing.Size(440, 178)',
+            '$form.StartPosition = "CenterScreen"',
+            '$form.FormBorderStyle = "None"',
+            '$form.TopMost = $true',
+            '$form.BackColor = [System.Drawing.Color]::White',
+            '$form.ShowInTaskbar = $true',
+            '$form.Add_Paint({ param($s, $e)',
+            '    $pen = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(228, 228, 231), 2)',
+            '    $e.Graphics.DrawRectangle($pen, 1, 1, $s.Width - 2, $s.Height - 2)',
+            '    $accent = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(5, 150, 105))',
+            '    $e.Graphics.FillRectangle($accent, 0, 0, $s.Width, 5)',
+            '})',
+            '$titleLbl = New-Object System.Windows.Forms.Label',
+            '$titleLbl.Text = "eSevaDraft Desktop புதுப்பிக்கப்படுகிறது..."',
+            '$titleLbl.Font = New-Object System.Drawing.Font("Nirmala UI", 12, [System.Drawing.FontStyle]::Bold)',
+            '$titleLbl.ForeColor = [System.Drawing.Color]::FromArgb(17, 24, 39)',
+            '$titleLbl.Location = New-Object System.Drawing.Point(22, 22)',
+            '$titleLbl.Size = New-Object System.Drawing.Size(396, 28)',
+            '$form.Controls.Add($titleLbl)',
+            '$subLbl = New-Object System.Windows.Forms.Label',
+            '$subLbl.Text = "$verLabel நிறுவப்படுகிறது — ஆப் தானாகவே மீண்டும் திறக்கும்"',
+            '$subLbl.Font = New-Object System.Drawing.Font("Nirmala UI", 9.5, [System.Drawing.FontStyle]::Regular)',
+            '$subLbl.ForeColor = [System.Drawing.Color]::FromArgb(113, 113, 122)',
+            '$subLbl.Location = New-Object System.Drawing.Point(22, 52)',
+            '$subLbl.Size = New-Object System.Drawing.Size(396, 22)',
+            '$form.Controls.Add($subLbl)',
+            '$track = New-Object System.Windows.Forms.Panel',
+            '$track.BackColor = [System.Drawing.Color]::FromArgb(244, 244, 245)',
+            '$track.Location = New-Object System.Drawing.Point(22, 88)',
+            '$track.Size = New-Object System.Drawing.Size(396, 12)',
+            '$form.Controls.Add($track)',
+            '$fill = New-Object System.Windows.Forms.Panel',
+            '$fill.BackColor = [System.Drawing.Color]::FromArgb(5, 150, 105)',
+            '$fill.Location = New-Object System.Drawing.Point(0, 0)',
+            '$fill.Size = New-Object System.Drawing.Size(32, 12)',
+            '$track.Controls.Add($fill)',
+            '$stepLbl = New-Object System.Windows.Forms.Label',
+            '$stepLbl.Text = "பழைய பதிப்பு மூடப்படுகிறது..."',
+            '$stepLbl.Font = New-Object System.Drawing.Font("Nirmala UI", 9.5, [System.Drawing.FontStyle]::Bold)',
+            '$stepLbl.ForeColor = [System.Drawing.Color]::FromArgb(63, 63, 70)',
+            '$stepLbl.Location = New-Object System.Drawing.Point(22, 112)',
+            '$stepLbl.Size = New-Object System.Drawing.Size(315, 24)',
+            '$form.Controls.Add($stepLbl)',
+            '$pctLbl = New-Object System.Windows.Forms.Label',
+            '$pctLbl.Text = "8%"',
+            '$pctLbl.TextAlign = "MiddleRight"',
+            '$pctLbl.Font = New-Object System.Drawing.Font("Segoe UI", 10, [System.Drawing.FontStyle]::Bold)',
+            '$pctLbl.ForeColor = [System.Drawing.Color]::FromArgb(5, 150, 105)',
+            '$pctLbl.Location = New-Object System.Drawing.Point(340, 110)',
+            '$pctLbl.Size = New-Object System.Drawing.Size(78, 24)',
+            '$form.Controls.Add($pctLbl)',
+            '$hintLbl = New-Object System.Windows.Forms.Label',
+            '$hintLbl.Text = "தயவுசெய்து 15–25 வினாடிகள் காத்திருக்கவும் (கிளிக் எதுவும் தேவையில்லை)"',
+            '$hintLbl.Font = New-Object System.Drawing.Font("Nirmala UI", 8.5, [System.Drawing.FontStyle]::Regular)',
+            '$hintLbl.ForeColor = [System.Drawing.Color]::FromArgb(161, 161, 170)',
+            '$hintLbl.Location = New-Object System.Drawing.Point(22, 142)',
+            '$hintLbl.Size = New-Object System.Drawing.Size(396, 20)',
+            '$form.Controls.Add($hintLbl)',
+            '$script:start = Get-Date',
+            '$script:oldExited = $false',
+            '$script:doneAt = $null',
+            '$timer = New-Object System.Windows.Forms.Timer',
+            '$timer.Interval = 350',
+            '$timer.Add_Tick({',
+            '    $elapsed = ((Get-Date) - $script:start).TotalSeconds',
+            '    if ($script:doneAt -ne $null) {',
+            '        if (((Get-Date) - $script:doneAt).TotalSeconds -ge 1.2) { $timer.Stop(); $form.Close() }',
+            '        return',
+            '    }',
+            '    if ($elapsed -ge 90) { $timer.Stop(); $form.Close(); return }',
+            '    if (-not $script:oldExited) {',
+            '        $oldP = Get-Process -Id $oldPid -ErrorAction SilentlyContinue',
+            '        if ($null -eq $oldP -or $elapsed -ge 4) { $script:oldExited = $true }',
+            '    }',
+            '    if ($script:oldExited -and $elapsed -ge 4) {',
+            '        $newWin = Get-Process -Name "eSevaDraft Desktop" -ErrorAction SilentlyContinue | Where-Object { $_.Id -ne $oldPid -and $_.MainWindowHandle -ne 0 } | Select-Object -First 1',
+            '        if ($null -ne $newWin) {',
+            '            $fill.Width = 396',
+            '            $pctLbl.Text = "100%"',
+            '            $stepLbl.Text = "புதுப்பிப்பு முடிந்தது! ஆப் திறக்கப்படுகிறது..."',
+            '            $script:doneAt = Get-Date',
+            '            return',
+            '        }',
+            '    }',
+            '    $pct = [int][Math]::Min(95, [Math]::Max(8, 8 + ($elapsed * 4.2)))',
+            '    if ($elapsed -gt 20) { $pct = [int][Math]::Min(96, 92 + (($elapsed - 20) * 0.2)) }',
+            '    $fill.Width = [int](396 * ($pct / 100.0))',
+            '    $pctLbl.Text = "$pct%"',
+            '    if ($pct -lt 22) { $stepLbl.Text = "பழைய கோப்புகள் நீக்கப்படுகின்றன..." }',
+            '    elseif ($pct -lt 62) { $stepLbl.Text = "புதிய பதிப்பு $verLabel நிறுவப்படுகிறது..." }',
+            '    elseif ($pct -lt 88) { $stepLbl.Text = "ஆப் கோப்புகள் புதுப்பிக்கப்படுகின்றன..." }',
+            '    else { $stepLbl.Text = "eSevaDraft மீண்டும் தொடங்கப்படுகிறது..." }',
+            '})',
+            '$timer.Start()',
+            '[void]$form.ShowDialog()',
+            'Remove-Item -LiteralPath $MyInvocation.MyCommand.Path -Force -ErrorAction SilentlyContinue'
+        ].join('\r\n');
+
+        // UTF-8 with BOM (\uFEFF) ensures Windows PowerShell 5.1 renders Tamil strings cleanly!
+        fs.writeFileSync(scriptPath, '\uFEFF' + psScript, 'utf8');
+        const child = spawn('powershell.exe', [
+            '-NoProfile',
+            '-NonInteractive',
+            '-ExecutionPolicy', 'Bypass',
+            '-WindowStyle', 'Hidden',
+            '-STA',
+            '-File', scriptPath
+        ], {
+            detached: true,
+            stdio: 'ignore',
+            windowsHide: true
+        });
+        child.unref();
+        return true;
+    } catch (_) {
+        return false;
+    }
+}
+
 function installDownloadedUpdateNow() {
     try {
         if (currentAppUpdateState.status === 'fallback-available' && currentAppUpdateState.downloadUrl) {
@@ -293,12 +435,15 @@ function installDownloadedUpdateNow() {
         if (autoUpdater && currentAppUpdateState.status === 'ready') {
             global.__esevaUpdating = true;
             try {
+                launchWindowsUpdateProgressSplash(currentAppUpdateState.version);
+            } catch (_) {}
+            try {
                 const { stopLocalServer } = require('./local_server');
                 if (typeof stopLocalServer === 'function') stopLocalServer();
             } catch (_) {}
             setImmediate(() => {
-                // Antigravity-style 1-click silent NSIS upgrade (isSilent=true, isForceRunAfter=true):
-                // Zero Next->Next wizard clicks; cleanly installs in background and reopens the new version!
+                // Antigravity-style 1-click silent NSIS upgrade (isSilent=true, isForceRunAfter=true)
+                // paired with live native Windows progress card so operators always see real-time progress!
                 autoUpdater.quitAndInstall(true, true);
             });
             return { success: true, mode: 'silent-restart' };

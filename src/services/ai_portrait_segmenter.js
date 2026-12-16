@@ -203,13 +203,17 @@ async function cleanPortraitBackgroundToWhite(rgbBuffer, width, height, options 
         };
     }
 
-    try {
-        const aiRes = await runModnetSegmentation(rgbBuffer, width, height);
-        if (aiRes && aiRes.bgApplied && Buffer.isBuffer(aiRes.buffer)) {
-            return aiRes;
+    if (resolveModnetModelPath()) {
+        try {
+            const aiRes = await runModnetSegmentation(rgbBuffer, width, height);
+            if (aiRes && aiRes.bgApplied && Buffer.isBuffer(aiRes.buffer)) {
+                return aiRes;
+            }
+        } catch (err) {
+            if (!/Cannot find module 'onnxruntime-web'/i.test(String(err && err.message || ''))) {
+                console.warn('⚠️ [Portrait Segmenter] MODNet fallback to deterministic cleaner:', err.message);
+            }
         }
-    } catch (err) {
-        console.warn('⚠️ [Portrait Segmenter] MODNet fallback to deterministic cleaner:', err.message);
     }
 
     const fbRes = replacePortraitBackgroundWithWhite(rgbBuffer, width, height, options);

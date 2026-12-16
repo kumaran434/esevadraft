@@ -4759,7 +4759,7 @@ async function runTests() {
             assert(desktopPkg69.build?.nsis?.include === 'build/installer.nsh' && desktopPkg69.build?.nsis?.runAfterFinish === true, 'desktop/package.json wires build/installer.nsh and runAfterFinish');
             assert(installerNsh69.includes('!macro customCheckAppRunning') && installerNsh69.includes('taskkill.exe') && installerNsh69.includes('${APP_EXECUTABLE_FILENAME}'), 'installer.nsh cleanly closes running eSevaDraft Desktop instances before file replacement');
             assert(localSrvSrc69.includes('function stopLocalServer()') && localSrvSrc69.includes('closeAllConnections') && localSrvSrc69.includes('stopLocalServer,'), 'desktop/local_server.js exports stopLocalServer closing keep-alive HTTP connections');
-            assert(deskSvcSrc69.includes('disableWebInstaller = true') && deskSvcSrc69.includes('disableDifferentialDownload = true') && deskSvcSrc69.includes("autoUpdater.on('download-progress'") && deskSvcSrc69.includes('global.__esevaUpdating = true') && deskSvcSrc69.includes('autoUpdater.quitAndInstall(true, true)'), 'desktop_services.js enforces full non-differential installer download, progress bar, stall watchdog, stopLocalServer, and silent 1-click quitAndInstall(true, true)');
+            assert(deskSvcSrc69.includes('disableWebInstaller = true') && deskSvcSrc69.includes('disableDifferentialDownload = true') && deskSvcSrc69.includes("autoUpdater.on('download-progress'") && deskSvcSrc69.includes('global.__esevaUpdating = true') && deskSvcSrc69.includes('launchWindowsUpdateProgressSplash(') && deskSvcSrc69.includes('autoUpdater.quitAndInstall(true, true)'), 'desktop_services.js enforces full non-differential installer download, progress bar, stall watchdog, stopLocalServer, live Windows progress splash, and silent 1-click quitAndInstall(true, true)');
             assert(deskMainSrc69.includes('!global.__esevaUpdating') && deskMainSrc69.includes('stopLocalServer()'), 'desktop/main.js stops local server and skips 1200ms hard process.exit during active updater handoff');
             assert(firebaseCfg69.includes(`eSevaDraft-Desktop-Setup-${rootPkg69.version}.exe`), 'firebase.json redirect points to current hyphenated installer release');
 
@@ -8227,13 +8227,15 @@ async function runTests() {
                     `TEST 108.tnegaDimensions: TNeGA passport photo resized to 200x230 <= 46KB (${(tnegaSz108 / 1024).toFixed(1)}KB)`
                 );
 
-                // 3. On-device MODNet AI segmenter handles colored backdrops & skips already-white passport photos
+                // 3. Lightweight zero-ONNX portrait cleaner handles colored backdrops & desktop bundle excludes 168MB ONNX bloat
                 const { cleanPortraitBackgroundToWhite } = require('../src/services/ai_portrait_segmenter');
                 const blueRaw108 = await sharp108(sampleBluePhoto108).resize(400, 460, { fit: 'cover' }).removeAlpha().raw().toBuffer();
                 const aiRes108 = await cleanPortraitBackgroundToWhite(blueRaw108, 400, 460, { forceAi: true });
+                const desktopPkg108 = fs.readFileSync(path.join(__dirname, '..', 'desktop', 'package.json'), 'utf8');
                 assert(
-                    aiRes108 && aiRes108.engine === 'onnx_modnet' && aiRes108.bgApplied === true && aiRes108.buffer[0] >= 248,
-                    `TEST 108.onnxModnet: On-device MODNet AI segments colored backdrop to pure white (engine=${aiRes108?.engine})`
+                    aiRes108 && aiRes108.bgApplied === true && aiRes108.buffer[0] >= 248 &&
+                    desktopPkg108.includes('!**/onnxruntime-web/**') && !desktopPkg108.includes('**/models/*.onnx'),
+                    `TEST 108.lightweightPortraitAndNoOnnxBloat: Zero-ONNX cleaner works cleanly (engine=${aiRes108?.engine}) and desktop installer excludes 168MB ONNX bloat`
                 );
 
                 const w108 = 200, h108 = 230;

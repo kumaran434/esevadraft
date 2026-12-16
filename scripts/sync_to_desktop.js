@@ -111,19 +111,10 @@ async function syncAllToDesktop() {
                                 try { fs.copyFileSync(sPath, dPath); } catch (_) {}
                             }
                         }
-                        // Sync offline AI portrait segmentation ONNX model (only when missing or size differs)
-                        const srcModel = path.join(srcFolder, 'models', 'modnet_portrait.onnx');
-                        if (fs.existsSync(srcModel)) {
-                            const destModelsDir = path.join(destFolder, 'models');
-                            const destModel = path.join(destModelsDir, 'modnet_portrait.onnx');
-                            try {
-                                if (!fs.existsSync(destModelsDir)) fs.mkdirSync(destModelsDir, { recursive: true });
-                                const srcSz = fs.statSync(srcModel).size;
-                                const destSz = fs.existsSync(destModel) ? fs.statSync(destModel).size : -1;
-                                if (srcSz !== destSz) {
-                                    fs.copyFileSync(srcModel, destModel);
-                                }
-                            } catch (_) {}
+                        // Remove legacy unused MODNet ONNX model from installed Desktop App to keep footprint light
+                        const legacyDestModel = path.join(destFolder, 'models', 'modnet_portrait.onnx');
+                        if (fs.existsSync(legacyDestModel)) {
+                            try { fs.unlinkSync(legacyDestModel); } catch (_) {}
                         }
                     } else if (folder === 'uploads') {
                         // Never overwrite operator uploads with test uploads

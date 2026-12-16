@@ -79,7 +79,7 @@
           "**/tn_pincode_taluk_map.*",
           "**/tn_village_lexicon*",
           "**/services_registry_data.json",
-          "**/models/*.onnx",
+          "!**/models/**",
           "!**/drafts/**",
           "!**/citizens/**",
           "!**/applications/**",
@@ -121,6 +121,7 @@
         "to": "node_modules",
         "filter": [
           "!**/.bin/**",
+          "!**/onnxruntime-web/**",
           "!**/*.md",
           "!**/*.markdown",
           "!**/*.ts",
