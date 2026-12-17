@@ -372,6 +372,91 @@ function normalizeTamilInitialsFromEnglish(engText, tamText) {
 }
 
 /**
+ * Extracts the exact 1st orthographic Tamil syllable (Uyir or Uyirmei) of a Tamil given name.
+ * Skips any leading single-letter initial token (e.g., "க. வெங்கடேசன்" -> "வெ", "வெங்கடேசன்" -> "வெ").
+ */
+function extractFirstTamilSyllable(tamilName) {
+    const raw = String(tamilName || '').trim();
+    if (!raw || !containsTamil(raw)) return '';
+    const tokens = raw.replace(/\./g, ' ').split(/\s+/).filter(Boolean);
+    if (tokens.length === 0) return '';
+    const syllableRe = /^(?:[\u0B85-\u0B94]|[\u0B95-\u0BB9](?:[\u0BBE-\u0BCD\u0BD7])?)/;
+    // Pick the first substantive Tamil word (skip leading 1-syllable initial like "க" in "க வெங்கடேசன்")
+    let targetWord = tokens.find(tok => {
+        if (!containsTamil(tok)) return false;
+        const m = tok.match(syllableRe);
+        return Boolean(m && tok.length > m[0].length);
+    });
+    if (!targetWord) targetWord = tokens.find(tok => containsTamil(tok)) || '';
+    if (!targetWord) return '';
+    const m = targetWord.match(syllableRe);
+    return m ? m[0] : '';
+}
+
+/**
+ * Father-Name-Derived Tamil Initial Alignment (Exact Vowel-Length Lock):
+ * When Father's Tamil name is known (e.g. "வெங்கடேசன்" / "Venkatesan") and the child/member
+ * has a matching English initial ("V. Kavin" or "Kavin V"), lock the child's Tamil initial
+ * strictly to Father's exact 1st Tamil orthographic syllable ("வெ", NEVER "வே" or "வி")!
+ */
+function alignTamilInitialWithFatherName(personEng, personTam, fatherEng, fatherTam) {
+    const baseTam = normalizeTamilInitialsFromEnglish(personEng, personTam);
+    if (!baseTam || !fatherTam || !containsTamil(fatherTam)) return baseTam;
+
+    const fatherSyllable = extractFirstTamilSyllable(fatherTam);
+    if (!fatherSyllable) return baseTam;
+
+    // Derive Father's English starting letter (skipping any leading 1-letter initial like "K. Venkatesan")
+    const fEngTokens = String(fatherEng || '').replace(/\./g, ' ').trim().split(/\s+/).filter(Boolean);
+    const fatherMainEng = fEngTokens.find(t => /^[A-Za-z]{2,}$/.test(t)) || fEngTokens[0] || '';
+    let fatherEngChar = fatherMainEng ? fatherMainEng[0].toLowerCase() : '';
+
+    // If fatherEng is missing, infer matching English letter from VALID_TAMIL_INITIALS_BY_ENG
+    if (!fatherEngChar) {
+        for (const [ch, list] of Object.entries(VALID_TAMIL_INITIALS_BY_ENG)) {
+            if (list.includes(fatherSyllable)) {
+                fatherEngChar = ch;
+                break;
+            }
+        }
+    }
+    if (!fatherEngChar) return baseTam;
+
+    const validSet = VALID_TAMIL_INITIALS_BY_ENG[fatherEngChar] || [];
+    if (validSet.length > 0 && !validSet.includes(fatherSyllable)) {
+        return baseTam;
+    }
+
+    const engTokens = tokenizeNameWithInitials(personEng);
+    const tamTokens = baseTam.replace(/\./g, ' ').trim().split(/\s+/).filter(Boolean);
+    if (tamTokens.length < 2) return baseTam;
+
+    const isShortInitToken = (tok) => {
+        if (!tok) return false;
+        if (/^[A-Za-z]$/.test(tok)) return true;
+        if (validSet.includes(tok)) return true;
+        return tok.length <= 3 && containsTamil(tok);
+    };
+
+    const engFirstMatch = engTokens.length >= 2 && engTokens[0].toLowerCase() === fatherEngChar;
+    const engLastMatch = engTokens.length >= 2 && engTokens[engTokens.length - 1].toLowerCase() === fatherEngChar;
+
+    if (engFirstMatch && isShortInitToken(tamTokens[0])) {
+        tamTokens[0] = fatherSyllable;
+    }
+    if (engLastMatch && isShortInitToken(tamTokens[tamTokens.length - 1])) {
+        tamTokens[tamTokens.length - 1] = fatherSyllable;
+    }
+    // Fallback if personEng omitted the initial or swapped position, but tamTokens has a matching vowel variant initial
+    if (!engFirstMatch && !engLastMatch && validSet.length > 0) {
+        if (validSet.includes(tamTokens[0])) tamTokens[0] = fatherSyllable;
+        else if (validSet.includes(tamTokens[tamTokens.length - 1])) tamTokens[tamTokens.length - 1] = fatherSyllable;
+    }
+
+    return tamTokens.join(' ');
+}
+
+/**
  * Phonetic English Word -> Tamil Unicode Transliterator
  */
 function phoneticEngWordToTam(word) {
@@ -720,6 +805,8 @@ module.exports = {
     ensureBilingualPair,
     normalizeSubServiceBilingualNames,
     normalizeTamilInitialsFromEnglish,
+    extractFirstTamilSyllable,
+    alignTamilInitialWithFatherName,
     tokenizeNameWithInitials,
     formatStreetWithHamlet
 };

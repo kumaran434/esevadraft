@@ -197,16 +197,21 @@ async function convertPdfToJpeg(inputPdfPath, maxKb = 850) {
 
         let finalBuf = pageBufs[0];
         if (pageBufs.length >= 2) {
-            const m1 = await sharp(pageBufs[0]).metadata();
-            const m2 = await sharp(pageBufs[1]).metadata();
-            const w = Math.max(m1.width || 800, m2.width || 800);
-            const h = (m1.height || 600) + (m2.height || 600) + 20;
+            // Compose 2-page PDFs LEFT-RIGHT side-by-side (never vertical top-bottom!) so dual-sided cards read naturally.
+            const slotW = 860;
+            const slotH = 1100;
+            const p1 = await sharp(pageBufs[0]).resize({ width: slotW, height: slotH, fit: 'inside', withoutEnlargement: true }).toBuffer({ resolveWithObject: true });
+            const p2 = await sharp(pageBufs[1]).resize({ width: slotW, height: slotH, fit: 'inside', withoutEnlargement: true }).toBuffer({ resolveWithObject: true });
+            const gap = 24;
+            const pad = 24;
+            const canvasW = p1.info.width + p2.info.width + gap + pad * 2;
+            const canvasH = Math.max(p1.info.height, p2.info.height) + pad * 2;
             finalBuf = await sharp({
-                create: { width: w, height: h, channels: 3, background: { r: 255, g: 255, b: 255 } }
+                create: { width: canvasW, height: canvasH, channels: 3, background: { r: 255, g: 255, b: 255 } }
             })
             .composite([
-                { input: pageBufs[0], top: 0, left: 0 },
-                { input: pageBufs[1], top: (m1.height || 600) + 20, left: 0 }
+                { input: p1.data, top: Math.round((canvasH - p1.info.height) / 2), left: pad },
+                { input: p2.data, top: Math.round((canvasH - p2.info.height) / 2), left: pad + p1.info.width + gap }
             ])
             .jpeg({ quality: 92 })
             .toBuffer();

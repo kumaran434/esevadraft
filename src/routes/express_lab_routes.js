@@ -23,7 +23,7 @@ const { getOrCreateSession, persistSessions } = require('../services/storage_ser
 const { resolveTnDistrict } = require('../../tn_district_mapper');
 const { ensureBilingualPair, normalizeTamilInitialsFromEnglish } = require('../utils/bilingual_helper');
 const { getExpressServiceSchema, listExpressServiceSchemas } = require('../services/express_service_schemas');
-const { produceCompliantDocument, produceDualSidedDocument, produceCompliantPassportPhoto } = require('../../photo_studio');
+const { produceCompliantDocument, produceDualSidedDocument, produceCompliantPassportPhoto, convertPdfToJpeg } = require('../../photo_studio');
 const { resolveServiceDocumentPolicy } = require('../services/govt_document_policy');
 
 let _expressSharp = null;
@@ -54,23 +54,43 @@ function resolveExpressDiskPath(urlOrPath) {
 async function normalizeSingleExpressFile(filePath, extracted, schema) {
     if (!filePath || !fs.existsSync(filePath)) return null;
     const extLow = path.extname(filePath).toLowerCase();
-    if (extLow === '.pdf') return publishToExpressUploads(filePath);
-
     const dType = String(extracted?.documentType || '').toUpperCase();
+    const policy = resolveServiceDocumentPolicy({ service: schema.id, portal: schema.portal });
+
+    // Universal PDF -> JPEG Conversion (AFTER AI OCR completes!):
+    // For TNPDS (forceJpegOnly) or ANY Passport Photo uploaded as PDF (single-page or 2-page),
+    // convert cleanly to crisp JPEG right away so everything is image-ready!
+    let workingPath = filePath;
+    if (extLow === '.pdf') {
+        if (policy.forceJpegOnly === true || dType === 'PASSPORT_PHOTO') {
+            try {
+                const convertedJpg = await convertPdfToJpeg(filePath, policy.maxSizeKB || 850);
+                if (convertedJpg && fs.existsSync(convertedJpg) && !convertedJpg.toLowerCase().endsWith('.pdf')) {
+                    workingPath = convertedJpg;
+                } else {
+                    return publishToExpressUploads(filePath);
+                }
+            } catch (_) {
+                return publishToExpressUploads(filePath);
+            }
+        } else {
+            return publishToExpressUploads(filePath);
+        }
+    }
+
     const rotDeg = [0, 90, 180, 270].includes(Number(extracted?.rotationDegrees)) ? Number(extracted.rotationDegrees) : 0;
     const docBox = Array.isArray(extracted?.documentBoundingBox) && extracted.documentBoundingBox.length === 4 ? extracted.documentBoundingBox : null;
     const faceBox = Array.isArray(extracted?.faceBoundingBox) && extracted.faceBoundingBox.length === 4 ? extracted.faceBoundingBox : null;
-    const policy = resolveServiceDocumentPolicy({ service: schema.id, portal: schema.portal });
-    const fileSizeBytes = fs.statSync(filePath).size;
+    const fileSizeBytes = fs.statSync(workingPath).size;
     const sharp = getExpressSharp();
 
     try {
         if (dType === 'PASSPORT_PHOTO') {
             // ALWAYS upright-rotate & face-crop Passport Photos cleanly (keep original background, zero blur/upscale!)
-            let uprightSrc = filePath;
+            let uprightSrc = workingPath;
             if (sharp && rotDeg !== 0) {
                 const rotOut = path.join(EXPRESS_UPLOAD_DIR, `UprightPhoto${Date.now()}${Math.floor(Math.random() * 1000)}.jpg`);
-                await sharp(filePath).rotate().rotate(rotDeg).jpeg({ quality: 96, mozjpeg: true }).toFile(rotOut);
+                await sharp(workingPath).rotate().rotate(rotDeg).jpeg({ quality: 96, mozjpeg: true }).toFile(rotOut);
                 uprightSrc = rotOut;
             }
             const out = await produceCompliantPassportPhoto(uprightSrc, {
@@ -87,16 +107,16 @@ async function normalizeSingleExpressFile(filePath, extracted, schema) {
         const safeDocMaxBytes = policy.maxSizeBytes || (schema.portal === 'TNPDS' ? 850 * 1024 : 185 * 1024);
         let exifOrient = 1;
         if (sharp) {
-            try { exifOrient = (await sharp(filePath).metadata())?.orientation || 1; } catch (_) {}
+            try { exifOrient = (await sharp(workingPath).metadata())?.orientation || 1; } catch (_) {}
         }
 
         if (fileSizeBytes <= safeDocMaxBytes && rotDeg === 0 && exifOrient <= 1) {
-            return publishToExpressUploads(filePath);
+            return publishToExpressUploads(workingPath);
         }
         if (fileSizeBytes <= safeDocMaxBytes && sharp) {
             // Only straighten upright at high quality 94 — zero unnecessary downscaling!
             const rotOut = path.join(EXPRESS_UPLOAD_DIR, `UprightDoc${Date.now()}${Math.floor(Math.random() * 1000)}.jpg`);
-            let p = sharp(filePath).rotate();
+            let p = sharp(workingPath).rotate();
             if (rotDeg !== 0) p = p.rotate(rotDeg);
             await p.jpeg({ quality: 94, mozjpeg: true }).toFile(rotOut);
             if (fs.statSync(rotOut).size <= safeDocMaxBytes) {
@@ -111,23 +131,23 @@ async function normalizeSingleExpressFile(filePath, extracted, schema) {
             'VOTER_ID', 'PAN_CARD'
         ].includes(dType);
 
-        const out = await produceCompliantDocument(filePath, {
+        const out = await produceCompliantDocument(workingPath, {
             service: schema.id,
             portal: schema.portal,
             rotationDegrees: rotDeg,
             boundingBox: docBox,
             forceHorizontalCard: isHorizontalCard
         });
-        return publishToExpressUploads(out || filePath);
+        return publishToExpressUploads(out || workingPath);
     } catch (_) {
         try {
             if (sharp && rotDeg !== 0) {
                 const rotOut = path.join(EXPRESS_UPLOAD_DIR, `UprightDoc${Date.now()}${Math.floor(Math.random() * 1000)}.jpg`);
-                await sharp(filePath).rotate().rotate(rotDeg).jpeg({ quality: 92 }).toFile(rotOut);
+                await sharp(workingPath).rotate().rotate(rotDeg).jpeg({ quality: 92 }).toFile(rotOut);
                 return publishToExpressUploads(rotOut);
             }
         } catch (__) {}
-        return publishToExpressUploads(filePath);
+        return publishToExpressUploads(workingPath);
     }
 }
 
@@ -355,8 +375,14 @@ function assembleExpressServiceState(serviceIdOrSub = 'TNPDS_NEW_CARD', extracte
             st.webUrl = webUrl;
             st.files.push({ fileName, filePath, webUrl, docType: dType });
 
-            if (matchedSlot.key === 'residenceProof' && RESIDENCE_PROOF_MAP[dType]) {
-                const info = RESIDENCE_PROOF_MAP[dType];
+            const isGasProofSlot = matchedSlot.key === 'residenceProof' && (
+                RESIDENCE_PROOF_MAP[dType]?.type === 'GAS_BOOK' ||
+                String(ext.residenceProofCategory || '').toUpperCase() === 'GAS_BOOK' ||
+                ext.gasDetails?.hasGas === true ||
+                Boolean(ext.gasDetails?.consumerNumber || ext.gasDetails?.consumerNo || ext.gasConsumerNumber)
+            );
+            if (matchedSlot.key === 'residenceProof' && (RESIDENCE_PROOF_MAP[dType] || isGasProofSlot)) {
+                const info = isGasProofSlot ? RESIDENCE_PROOF_MAP.GAS_BOOK : RESIDENCE_PROOF_MAP[dType];
                 if (info.type === 'GAS_BOOK') {
                     const g = ext.gasDetails || {};
                     const oilCode = g.oilCompany || ext.oilCompany || 'IOC';
@@ -367,8 +393,8 @@ function assembleExpressServiceState(serviceIdOrSub = 'TNPDS_NEW_CARD', extracte
                         hasGas: true,
                         oilCompany: oilCode,
                         oilCompanyDisplay: oilDisplay,
-                        consumerNumber: g.consumerNumber || ext.gasConsumerNumber || ext.consumerNumber || '',
-                        consumerName: g.consumerName || g.consumerNameEng || ext.gasConsumerName || ext.fullNameEng || '',
+                        consumerNumber: g.consumerNumber || g.consumerNo || g.lpgConsumerNo || g.svNumber || ext.gasConsumerNumber || ext.consumerNumber || '',
+                        consumerName: g.consumerName || g.consumerNameTam || g.consumerNameEng || ext.gasConsumerName || ext.fullNameTam || ext.fullNameEng || '',
                         agencyName: g.agencyName || ext.gasAgencyName || ext.agencyName || '',
                         cylinders: String(g.cylinders || ext.cylinders || '1'),
                         gasBookPath: webUrl || filePath
@@ -441,22 +467,25 @@ function assembleExpressServiceState(serviceIdOrSub = 'TNPDS_NEW_CARD', extracte
             let headRel = m.headRelationship || 'Father';
             let fEng = m.fatherOrHusbandNameEng || '';
             let fTam = m.fatherOrHusbandNameTam || '';
+            const aadhaarFatherEng = fEng;
+            const aadhaarFatherTam = fTam;
             if (m.gender === 'Female' && spouseOfFemaleHead) {
-                const spFirst = String(spouseOfFemaleHead.nameEng || '').trim().toLowerCase().split(/\s+/)[0] || '';
-                const fEngLow = fEng.toLowerCase();
-                if (spFirst && spFirst.length >= 3 && fEngLow.includes(spFirst)) {
-                    headRel = 'Husband';
-                } else if (!fEng && !fTam) {
-                    headRel = 'Husband';
-                    fEng = spouseOfFemaleHead.nameEng || '';
-                    fTam = spouseOfFemaleHead.nameTam || '';
-                }
+                // On TNPDS New Ration Card, when Wife is Female Head and Husband is an active member
+                // of the same family application, TNPDS expects Husband's name (even if Wife's older
+                // Aadhaar card still prints her Father's name!). Backup original Father name for 1-click toggle.
+                headRel = 'Husband';
+                const spEng = String(spouseOfFemaleHead.nameEng || '').trim();
+                const spTam = String(spouseOfFemaleHead.nameTam || '').trim();
+                if (spEng) fEng = spEng;
+                if (spTam) fTam = spTam;
             }
             return {
                 ...m,
                 headRelationship: headRel,
                 fatherOrHusbandNameEng: fEng,
                 fatherOrHusbandNameTam: fTam,
+                _aadhaarFatherNameEng: aadhaarFatherEng,
+                _aadhaarFatherNameTam: aadhaarFatherTam,
                 isHead: true,
                 relationshipTam: 'குடும்பத் தலைவர்',
                 relationshipEng: 'Head'
@@ -482,6 +511,38 @@ function assembleExpressServiceState(serviceIdOrSub = 'TNPDS_NEW_CARD', extracte
         }
         return { ...m, isHead: false, relationshipTam: relTam, relationshipEng: relEng };
     });
+
+    // Cross-Family Father-Name Tamil Initial Alignment:
+    // Derive exact Tamil initial vowel length from Father's Tamil name across all family members!
+    // Example: Father "வெங்கடேசன்" (Venkatesan) + Child "V. Kavin" / "வே கவின்" -> "வெ கவின்" (NEVER long "வே"!).
+    try {
+        const { alignTamilInitialWithFatherName } = require('../utils/bilingual_helper');
+        const headMem = members[suggestedHeadIdx] || members[0];
+        const maleParent = (headMem && headMem.gender === 'Male')
+            ? headMem
+            : members.find(x => x && x.gender === 'Male' && (x.relationshipEng === 'Husband' || x.relationshipTam === 'கணவர்')) || null;
+        for (const mem of members) {
+            if (!mem || !mem.nameTam) continue;
+            // 1) Align using this member's own extracted father/husband name first
+            if (mem.fatherOrHusbandNameTam) {
+                mem.nameTam = alignTamilInitialWithFatherName(
+                    mem.nameEng || '',
+                    mem.nameTam,
+                    mem.fatherOrHusbandNameEng || '',
+                    mem.fatherOrHusbandNameTam
+                );
+            }
+            // 2) For children (Son/Daughter) & spouse, align using the Family's Male Parent's Tamil name!
+            if (maleParent && mem !== maleParent && (mem.relationshipEng === 'Son' || mem.relationshipEng === 'Daughter' || mem.relationshipEng === 'Wife' || mem.isHead)) {
+                mem.nameTam = alignTamilInitialWithFatherName(
+                    mem.nameEng || '',
+                    mem.nameTam,
+                    maleParent.nameEng || '',
+                    maleParent.nameTam || ''
+                );
+            }
+        }
+    } catch (_) {}
 
     if (slotStates.aadhaarMembers) {
         slotStates.aadhaarMembers.done = members.length > 0;
@@ -629,8 +690,21 @@ async function handleExpressAnalyzeBulk(req, res) {
                 if (m.docPath && m.aadhaarBackPath) {
                     const fMeta = fileMetaByUrl.get(m.docPath);
                     const bMeta = fileMetaByUrl.get(m.aadhaarBackPath);
-                    const frontDisk = fMeta?.rawFilePath || resolveExpressDiskPath(m.docPath);
-                    const backDisk = bMeta?.rawFilePath || resolveExpressDiskPath(m.aadhaarBackPath);
+                    let frontDisk = fMeta?.rawFilePath || resolveExpressDiskPath(m.docPath);
+                    let backDisk = bMeta?.rawFilePath || resolveExpressDiskPath(m.aadhaarBackPath);
+                    // Convert any half-card PDF to crisp JPEG before Left-Right 2-in-1 merge!
+                    if (frontDisk && frontDisk.toLowerCase().endsWith('.pdf')) {
+                        try {
+                            const fJpg = await convertPdfToJpeg(frontDisk, 850);
+                            if (fJpg && fs.existsSync(fJpg)) frontDisk = fJpg;
+                        } catch (_) {}
+                    }
+                    if (backDisk && backDisk.toLowerCase().endsWith('.pdf')) {
+                        try {
+                            const bJpg = await convertPdfToJpeg(backDisk, 850);
+                            if (bJpg && fs.existsSync(bJpg)) backDisk = bJpg;
+                        } catch (_) {}
+                    }
                     if (frontDisk && backDisk) {
                         try {
                             const mergedDisk = await produceDualSidedDocument(frontDisk, backDisk, undefined, {
@@ -687,8 +761,14 @@ async function handleExpressAnalyzeBulk(req, res) {
             if (scFront && scBack) {
                 const fMeta = fileMetaByUrl.get(scFront.webUrl);
                 const bMeta = fileMetaByUrl.get(scBack.webUrl);
-                const frontDisk = fMeta?.rawFilePath || resolveExpressDiskPath(scFront.webUrl);
-                const backDisk = bMeta?.rawFilePath || resolveExpressDiskPath(scBack.webUrl);
+                let frontDisk = fMeta?.rawFilePath || resolveExpressDiskPath(scFront.webUrl);
+                let backDisk = bMeta?.rawFilePath || resolveExpressDiskPath(scBack.webUrl);
+                if (frontDisk && frontDisk.toLowerCase().endsWith('.pdf')) {
+                    try { const fJpg = await convertPdfToJpeg(frontDisk, 850); if (fJpg && fs.existsSync(fJpg)) frontDisk = fJpg; } catch (_) {}
+                }
+                if (backDisk && backDisk.toLowerCase().endsWith('.pdf')) {
+                    try { const bJpg = await convertPdfToJpeg(backDisk, 850); if (bJpg && fs.existsSync(bJpg)) backDisk = bJpg; } catch (_) {}
+                }
                 if (frontDisk && backDisk) {
                     try {
                         const mergedSc = await produceDualSidedDocument(frontDisk, backDisk, undefined, {
@@ -753,6 +833,32 @@ async function handleExpressCreateDraft(req, res) {
 
         const headIdx = rawMembers.length > 0 ? Math.max(0, Math.min(rawMembers.length - 1, Number(body.headIndex) || 0)) : 0;
         const head = rawMembers[headIdx] || {};
+        // Authoritative Bilingual Sync for Head's Father/Husband Name:
+        // If operator edited ONLY the Tamil field (or ONLY the English field) in Express Home,
+        // deterministically sync the paired field so stale Father's English name can NEVER overwrite Husband's name!
+        const resolvedHeadRel = head.headRelationship === 'Husband' ? 'Husband' : 'Father';
+        let resolvedHeadFatherEng = String(head.fatherOrHusbandNameEng || '').trim();
+        let resolvedHeadFatherTam = String(head.fatherOrHusbandNameTam || '').trim();
+        try {
+            const { ensureBilingualPair } = require('../utils/bilingual_helper');
+            if (head._fatherEngNeedsAutoSync && resolvedHeadFatherTam) {
+                const synced = ensureBilingualPair('', resolvedHeadFatherTam);
+                if (synced.eng) resolvedHeadFatherEng = synced.eng;
+            } else if (head._fatherTamNeedsAutoSync && resolvedHeadFatherEng) {
+                const synced = ensureBilingualPair(resolvedHeadFatherEng, '');
+                if (synced.tam) resolvedHeadFatherTam = synced.tam;
+            } else if (resolvedHeadFatherTam && !resolvedHeadFatherEng) {
+                resolvedHeadFatherEng = ensureBilingualPair('', resolvedHeadFatherTam).eng || resolvedHeadFatherTam;
+            } else if (resolvedHeadFatherEng && !resolvedHeadFatherTam) {
+                resolvedHeadFatherTam = ensureBilingualPair(resolvedHeadFatherEng, '').tam || resolvedHeadFatherEng;
+            }
+        } catch (_) {}
+        head.headRelationship = resolvedHeadRel;
+        head.fatherOrHusbandNameEng = resolvedHeadFatherEng;
+        head.fatherOrHusbandNameTam = resolvedHeadFatherTam;
+        delete head._fatherEngNeedsAutoSync;
+        delete head._fatherTamNeedsAutoSync;
+
         const resolveDiskUpload = (p) => {
             if (!p) return '';
             const str = String(p).trim();
@@ -860,11 +966,18 @@ async function handleExpressCreateDraft(req, res) {
             pluginId: schema.id,
             fullNameEng: head.nameEng || extra.memberNameTam || extra.newHeadNameTam || '',
             fullNameTam: head.nameTam || extra.memberNameTam || extra.newHeadNameTam || '',
-            headRelationship: head.headRelationship || 'Father',
-            fatherNameEng: head.fatherOrHusbandNameEng || '',
-            fatherNameTam: head.fatherOrHusbandNameTam || '',
-            fatherOrHusbandNameEng: head.fatherOrHusbandNameEng || '',
-            fatherOrHusbandNameTam: head.fatherOrHusbandNameTam || '',
+            headRelationship: resolvedHeadRel,
+            relationship: resolvedHeadRel,
+            _relationshipEditedByOperator: true,
+            fatherNameEng: resolvedHeadFatherEng,
+            fatherNameTam: resolvedHeadFatherTam,
+            fatherOrHusbandNameEng: resolvedHeadFatherEng,
+            fatherOrHusbandNameTam: resolvedHeadFatherTam,
+            spouseNameEng: resolvedHeadRel === 'Husband' ? resolvedHeadFatherEng : '',
+            spouseNameTam: resolvedHeadRel === 'Husband' ? resolvedHeadFatherTam : '',
+            spouseName: resolvedHeadRel === 'Husband' ? resolvedHeadFatherEng : '',
+            husbandNameEng: resolvedHeadRel === 'Husband' ? resolvedHeadFatherEng : '',
+            husbandNameTam: resolvedHeadRel === 'Husband' ? resolvedHeadFatherTam : '',
             motherNameTam: extra.motherNameTam || '',
             headDob: head.dob || '',
             dob: head.dob || '',
@@ -930,6 +1043,21 @@ async function handleExpressCreateDraft(req, res) {
             ...(Object.keys(subServiceData).length > 0 ? { subServiceData } : {})
         });
         try { persistSessions(); } catch (_) {}
+
+        // Report Express Home Operator Edit-Diffs to Admin Radar so Founder can audit every edit!
+        if (Array.isArray(body.operatorEdits) && body.operatorEdits.length > 0) {
+            try {
+                const { reportExpressEditDiffs } = require('../services/admin_radar_service');
+                reportExpressEditDiffs({
+                    serviceName: schema.id || schema.subService || 'EXPRESS_HOME',
+                    customerMobile: mobile,
+                    operatorUid: opUid,
+                    operatorName: String(body.operatorName || req.headers['x-operator-name'] || '').trim(),
+                    operatorMobile: String(body.operatorMobile || '').trim(),
+                    diffs: body.operatorEdits
+                }).catch(() => {});
+            } catch (_) {}
+        }
 
         return res.json({
             success: true,

@@ -200,6 +200,48 @@ if (!gotTheLock) {
             } catch (_) {}
         }, 8000);
 
+        // Silent 1-time-per-version APP_FIRST_LAUNCH ping for Download-to-Install Funnel analytics
+        setTimeout(() => {
+            try {
+                const isTestEnv = process.env.REGRESSION_TEST === 'true' || process.env.NODE_ENV === 'test';
+                if (isTestEnv) return;
+                const userData = (typeof app !== 'undefined' && app.getPath) ? app.getPath('userData') : '';
+                const curVer = (typeof app !== 'undefined' && app.getVersion) ? app.getVersion() : '1.1.70';
+                const markerPath = userData ? path.join(userData, 'first_launch_reported.json') : '';
+                let marker = {};
+                if (markerPath && fs.existsSync(markerPath)) {
+                    try { marker = JSON.parse(fs.readFileSync(markerPath, 'utf8')) || {}; } catch (_) {}
+                }
+                if (marker.lastReportedVersion === curVer) return;
+                const httpsMod = require('https');
+                const bodyStr = JSON.stringify({
+                    eventType: 'APP_FIRST_LAUNCH',
+                    os: process.platform === 'win32' ? 'Windows' : process.platform,
+                    arch: process.arch === 'x64' ? '64-bit' : process.arch,
+                    appVersion: curVer,
+                    source: 'desktop_app'
+                });
+                const req = httpsMod.request({
+                    hostname: 'esevadraft.in',
+                    path: '/api/download/telemetry',
+                    method: 'POST',
+                    timeout: 5000,
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Content-Length': Buffer.byteLength(bodyStr)
+                    }
+                }, () => {
+                    try {
+                        if (markerPath) fs.writeFileSync(markerPath, JSON.stringify({ lastReportedVersion: curVer, at: new Date().toISOString() }), 'utf8');
+                    } catch (_) {}
+                });
+                req.on('error', () => {});
+                req.on('timeout', () => { try { req.destroy(); } catch (_) {} });
+                req.write(bodyStr);
+                req.end();
+            } catch (_) {}
+        }, 12000);
+
         setTimeout(() => {
             try {
                 const { startAssetSyncService } = getAssetSyncService();

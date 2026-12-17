@@ -1,7 +1,7 @@
 // =========================================================================
 // eSevaDraft Desktop App — Window Manager & Anti-Tamper Shield
 // =========================================================================
-const { app, BrowserWindow, shell } = require('electron');
+const { app, BrowserWindow, shell, screen } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const localServer = require('./local_server');
@@ -48,21 +48,35 @@ function applyAntiTamperShield(win) {
         }
         const allowedOrigins = ['https://esevadraft.in', 'https://gen-lang-client-0792225149.web.app', 'http://localhost:3000', 'http://127.0.0.1:3000'];
         const isAllowed = allowedOrigins.some(origin => url.startsWith(origin)) || /^http:\/\/(127\.0\.0\.1|localhost):300\d/.test(url);
-        const isGovtPortal = url.includes('tnpds.gov.in') || url.includes('esevai.elcot.in') || url.includes('tnreginet.gov.in');
+        const isExternalAllowed =
+            url.includes('tnpds.gov.in') ||
+            url.includes('esevai.elcot.in') ||
+            url.includes('tnreginet.gov.in') ||
+            url.includes('wa.me/') ||
+            url.includes('api.whatsapp.com') ||
+            url.includes('web.whatsapp.com') ||
+            url.startsWith('whatsapp://');
         if (!isAllowed) {
             event.preventDefault();
-            if (isGovtPortal) {
-                shell.openExternal(url);
+            if (isExternalAllowed) {
+                shell.openExternal(url).catch(() => {});
             }
         }
     });
 
-    // 4. window.open() calls (target="_blank") — open govt portals in system browser, open documents in clean viewer
+    // 4. window.open() calls (target="_blank") — open govt portals & WhatsApp in system browser/app, open documents in clean viewer
     win.webContents.setWindowOpenHandler(({ url }) => {
-        const isGovtPortal = url.includes('tnpds.gov.in') || url.includes('esevai.elcot.in') || url.includes('tnreginet.gov.in');
+        const isExternalAllowed =
+            url.includes('tnpds.gov.in') ||
+            url.includes('esevai.elcot.in') ||
+            url.includes('tnreginet.gov.in') ||
+            url.includes('wa.me/') ||
+            url.includes('api.whatsapp.com') ||
+            url.includes('web.whatsapp.com') ||
+            url.startsWith('whatsapp://');
         const isEsevaDraft = url.includes('esevadraft.in') || url.includes('localhost') || url.includes('127.0.0.1');
-        if (isGovtPortal) {
-            shell.openExternal(url);
+        if (isExternalAllowed) {
+            shell.openExternal(url).catch(() => {});
             return { action: 'deny' };
         }
         if (isEsevaDraft) {
@@ -84,16 +98,36 @@ function applyAntiTamperShield(win) {
 
 function createMainWindow() {
     const appIcon = resolveAppIconPath();
+    let restoreW = 1040;
+    let restoreH = 640;
+    try {
+        const wa = screen.getPrimaryDisplay()?.workAreaSize;
+        if (wa && wa.width && wa.height) {
+            restoreW = Math.max(760, Math.min(1140, Math.round(wa.width * 0.78)));
+            restoreH = Math.max(540, Math.min(720, Math.round(wa.height * 0.82)));
+        }
+    } catch (_) {}
+
     mainWindow = new BrowserWindow({
-        width: 1366,
-        height: 850,
-        minWidth: 1024,
-        minHeight: 700,
+        width: restoreW,
+        height: restoreH,
+        minWidth: 720,
+        minHeight: 520,
+        center: true,
+        resizable: true,
+        maximizable: true,
+        minimizable: true,
         show: false,
         title: 'eSevaDraft — தமிழ்நாடு அரசு சேவைகள் ஏஐ',
         icon: appIcon,
-        backgroundColor: '#0f172a',
+        backgroundColor: '#ffffff',
         autoHideMenuBar: true,
+        titleBarStyle: 'hidden',
+        titleBarOverlay: {
+            color: '#ffffff',
+            symbolColor: '#334155',
+            height: 55
+        },
         webPreferences: {
             preload: path.join(__dirname, 'preload.js'),
             contextIsolation: true,
@@ -167,6 +201,7 @@ function createMainWindow() {
     const revealOncePainted = () => {
         if (windowRevealed) return;
         windowRevealed = true;
+        try { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.maximize(); } catch (_) {}
         forceVisibleForeground();
     };
 

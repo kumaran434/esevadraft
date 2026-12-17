@@ -2667,7 +2667,7 @@ async function runTests() {
         assert(updatedIndexHtml.includes('triggerWindowClose'), 'triggerWindowClose defined');
 
         const windowManagerJs = fs.readFileSync(path.join(__dirname, '../desktop/window_manager.js'), 'utf8');
-        assert(!windowManagerJs.includes("titleBarStyle: 'hidden'"), 'Native Windows titlebar restored (zero hidden titlebar glitch)');
+        assert(windowManagerJs.includes("titleBarStyle: 'hidden'") && windowManagerJs.includes('titleBarOverlay') && windowManagerJs.includes('resizable: true'), 'Unified native Windows titleBarOverlay enabled (single clean header + responsive restore/resize)');
 
         const localServerJs = fs.readFileSync(path.join(__dirname, '../desktop/local_server.js'), 'utf8');
         assert(localServerJs.includes('/api/desktop/window-action'), 'local_server handles /api/desktop/window-action');
@@ -9443,6 +9443,270 @@ async function runTests() {
                 );
 
                 passedCount += 3;
+            }
+
+            // =========================================================================
+            // TEST 125: 🛡️ Suman Live Field Fixes (Submit Overlay, Gas High-Res,
+            //           Zero-Double-Crop Photo Clarity, Husband/Father Sync,
+            //           Father-Derived Tamil Initial & Express Edit-Diff Telemetry)
+            // =========================================================================
+            console.log('\n[TEST 125] 🛡️ Verifying All 6 Live Field Fixes (Submit Overlay, Gas, Photo Clarity, Husband/Father Sync, Child Initial & Edit-Diff Radar)...');
+            {
+                const labJs125 = fs.readFileSync(path.join(__dirname, '../public/js/modules/express_checklist_lab.js'), 'utf8');
+                const opDrafts125 = fs.readFileSync(path.join(__dirname, '../public/js/modules/operator_drafts.js'), 'utf8');
+                const indexHtml125 = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+                const subEng125 = fs.readFileSync(path.join(__dirname, '../public/js/modules/submission_engine.js'), 'utf8');
+                const aiExt125 = fs.readFileSync(path.join(__dirname, '../ai_document_extractor.js'), 'utf8');
+
+                // 1. Submit button overlay fix + 1-click auto-save submit
+                assert(
+                    labJs125.includes('bottom:84px; right:26px; z-index:10040; pointer-events:none;') &&
+                    !labJs125.includes('if (!allowPartial && labState._isSaved !== true)') &&
+                    opDrafts125.includes('bottom:84px;right:24px;z-index:100099;pointer-events:none;') &&
+                    indexHtml125.includes('id="expressHomeFooterBar" style="display: none; position: relative; z-index: 25;'),
+                    'TEST 125.submitClickOverlayFix: Both floating toasts have pointer-events:none at bottom:84px, footer has z-index:25, and Submit auto-saves seamlessly in 1 click'
+                );
+
+                // 2. Gas Book high-res 2048px escalation + multi-key extraction
+                const { assembleExpressRationCardState } = require('../src/routes/express_lab_routes');
+                const gasAssembled125 = assembleExpressRationCardState([
+                    { originalName: 'gas.jpg', webUrl: '/uploads/gas.jpg', extracted: { documentType: 'GAS_BOOK', gasDetails: { hasGas: true, consumerNo: '622601', agencyName: 'SRI MURUGAN GAS', oilCompany: 'HPC', cylinders: '1' } } }
+                ]);
+                assert(
+                    gasAssembled125.gasDetails.hasGas === true &&
+                    gasAssembled125.gasDetails.consumerNumber === '622601' &&
+                    aiExt125.includes('HIGH-PRIORITY RE-SCAN NOTICE') &&
+                    aiExt125.includes('width: 2048, height: 2048'),
+                    `TEST 125.gasHighResAndExtraction: Gas Book multi-key consumerNo extracted (${gasAssembled125.gasDetails.consumerNumber}) & 2048px gemini-2.5-flash re-scan wired`
+                );
+
+                // 3. Zero-Double-Processing Passport Photo Clarity Lock
+                const { produceCompliantPassportPhoto } = require('../photo_studio');
+                const samplePhoto125 = path.join(__dirname, '..', 'data', 'golden_samples', 'kumaran_gallery', '16_new_head_photo_suman.jpg');
+                const pass1Photo125 = await produceCompliantPassportPhoto(samplePhoto125, {
+                    service: 'TNPDS_NEW_CARD',
+                    portal: 'TNPDS',
+                    skipFaceExtraction: true,
+                    keepOriginalBackground: true
+                });
+                const pass2Photo125 = await produceCompliantPassportPhoto(pass1Photo125, {
+                    service: 'TNPDS_NEW_CARD',
+                    portal: 'TNPDS'
+                });
+                const samePath125 = pass2Photo125 === pass1Photo125;
+                try { if (pass1Photo125 !== samplePhoto125 && fs.existsSync(pass1Photo125)) fs.unlinkSync(pass1Photo125); } catch (_) {}
+                assert(
+                    samePath125,
+                    'TEST 125.zeroDoubleCropPhotoClarity: Already-cropped PassportPhoto*.jpeg returns directly on Pass 2 (ZERO double-crop, ZERO double-JPEG compression)'
+                );
+
+                // 4. Husband vs Father Name auto-promotion + single-language edit sync + submission_engine priority
+                const family125 = assembleExpressRationCardState([
+                    { originalName: 'p.jpg', webUrl: '/uploads/p.jpg', extracted: { documentType: 'PASSPORT_PHOTO', gender: 'Female' } },
+                    { originalName: 'wife.jpg', webUrl: '/uploads/w.jpg', extracted: { documentType: 'AADHAAR_FULL', fullNameEng: 'Lakshmi V', fullNameTam: 'லட்சுமி வே', fatherNameEng: 'Murugan', fatherNameTam: 'முருகன்', dob: '12/04/1992', gender: 'Female', aadhaarNumber: '551122334455' } },
+                    { originalName: 'husb.jpg', webUrl: '/uploads/h.jpg', extracted: { documentType: 'AADHAAR_FULL', fullNameEng: 'Venkatesan', fullNameTam: 'வெங்கடேசன்', dob: '05/03/1989', gender: 'Male', aadhaarNumber: '661122334455' } },
+                    { originalName: 'child.jpg', webUrl: '/uploads/c.jpg', extracted: { documentType: 'AADHAAR_FULL', fullNameEng: 'V. Kavin', fullNameTam: 'வே கவின்', dob: '18/07/2018', gender: 'Male', aadhaarNumber: '771122334455' } }
+                ]);
+                const head125 = family125.members[family125.suggestedHeadIdx];
+                const child125 = family125.members.find(m => m.aadhaarNumber === '771122334455');
+                const draftSave125 = await request('POST', '/api/express/create-draft', {
+                    serviceId: 'TNPDS_NEW_CARD',
+                    subService: 'NEW_CARD',
+                    mobileNumber: '9876500125',
+                    headIndex: 0,
+                    members: [{
+                        nameEng: 'Lakshmi V',
+                        nameTam: 'லட்சுமி வெ',
+                        headRelationship: 'Husband',
+                        fatherOrHusbandNameTam: 'வெங்கடேசன்',
+                        fatherOrHusbandNameEng: 'Murugan',
+                        _fatherEngNeedsAutoSync: true,
+                        dob: '12/04/1992',
+                        gender: 'Female',
+                        aadhaarNumber: '551122334455'
+                    }],
+                    address: { doorNo: '12', streetTam: 'மேட்டு தெரு', streetEng: 'Mettu Street', district: 'Ranipet', taluk: 'Arakkonam', village: 'Minnal', pincode: '632510' },
+                    allowPartial: true
+                }, { 'x-operator-uid': 'local_op_dev' });
+                const savedCp125 = draftSave125.body?.citizenProfile || {};
+                assert(
+                    head125.headRelationship === 'Husband' &&
+                    head125.fatherOrHusbandNameTam === 'வெங்கடேசன்' &&
+                    head125._aadhaarFatherNameTam === 'முருகன்' &&
+                    savedCp125.headRelationship === 'Husband' &&
+                    savedCp125.relationship === 'Husband' &&
+                    savedCp125._relationshipEditedByOperator === true &&
+                    savedCp125.fatherNameTam === 'வெங்கடேசன்' &&
+                    !String(savedCp125.fatherNameEng || '').toLowerCase().includes('murugan') &&
+                    savedCp125.spouseNameTam === 'வெங்கடேசன்' &&
+                    subEng125.includes('freshTriggerProf'),
+                    `TEST 125.husbandFatherSync: Female Head auto-promotes Husband (${head125.fatherOrHusbandNameTam}), edits never revert to old Father (${savedCp125.fatherNameEng}/${savedCp125.fatherNameTam})`
+                );
+
+                // 5. Father-Derived Child Tamil Initial (வெங்கடேசன் -> வெ, NOT வே!)
+                const { extractFirstTamilSyllable, alignTamilInitialWithFatherName } = require('../src/utils/bilingual_helper');
+                const alignedChild125 = alignTamilInitialWithFatherName('V. Kavin', 'வே கவின்', 'Venkatesan', 'வெங்கடேசன்');
+                const alignedLong125 = alignTamilInitialWithFatherName('V. Kavin', 'வெ கவின்', 'Velan', 'வேலன்');
+                assert(
+                    extractFirstTamilSyllable('வெங்கடேசன்') === 'வெ' &&
+                    extractFirstTamilSyllable('க. வெங்கடேசன்') === 'வெ' &&
+                    alignedChild125 === 'வெ கவின்' &&
+                    alignedLong125 === 'வே கவின்' &&
+                    child125 && child125.nameTam === 'வெ கவின்',
+                    `TEST 125.fatherDerivedTamilInitial: Father வெங்கடேசன் locks child V. Kavin -> "${alignedChild125}" (family="${child125?.nameTam}"), Velan -> "${alignedLong125}"`
+                );
+
+                // 6. Express Home Edit-Diff Telemetry to Admin Radar
+                const { reportExpressEditDiffs } = require('../src/services/admin_radar_service');
+                const editDiffRes125 = await reportExpressEditDiffs({
+                    serviceName: 'TNPDS_NEW_CARD',
+                    customerMobile: '9876500125',
+                    operatorUid: 'test_op_125',
+                    operatorName: 'Suman',
+                    diffs: [
+                        { field: 'headRelationship', label: 'தலைவர் உறவு', before: 'Father', after: 'Husband' },
+                        { field: 'gasDetails.consumerNumber', label: 'கேஸ் நுகர்வோர் எண்', before: '', after: '622601' }
+                    ],
+                    allowInTest: false
+                });
+                assert(
+                    editDiffRes125.triggered === true &&
+                    editDiffRes125.editCount === 2 &&
+                    String(editDiffRes125.message || '').includes('Father') &&
+                    String(editDiffRes125.message || '').includes('Husband') &&
+                    labJs125.includes('computeExpressOperatorEdits'),
+                    'TEST 125.expressEditDiffTelemetry: Express Home captures exact before->after operator edit diffs and reports them to Admin Radar'
+                );
+
+                // 7. Universal PDF -> JPEG for TNPDS + Left-Right 2-page PDF + 1600px OCR before crop/compress
+                const expressRoutesSrc125 = fs.readFileSync(path.join(__dirname, '../src/routes/express_lab_routes.js'), 'utf8');
+                const pdfGenSrc125 = fs.readFileSync(path.join(__dirname, '../src/services/document_pdf_generator.js'), 'utf8');
+                assert(
+                    expressRoutesSrc125.includes('convertPdfToJpeg(filePath, policy.maxSizeKB || 850)') &&
+                    expressRoutesSrc125.includes("policy.forceJpegOnly === true || dType === 'PASSPORT_PHOTO'") &&
+                    pdfGenSrc125.includes('Compose 2-page PDFs LEFT-RIGHT side-by-side') &&
+                    aiExt125.includes('width: 1600, height: 1600'),
+                    'TEST 125.pdfToJpegAndSharperOcr: TNPDS & Passport Photo PDFs auto-convert to crisp JPEG (Left-Right 2-page) AFTER 1600px OCR extraction'
+                );
+
+                // 8. Jagir Thandalam & Veliyanallur village matching (NEVER hijacked by shorter "Thandalam"!)
+                const { resolveTnDistrict: resolveTn125 } = require('../tn_district_mapper');
+                const jtRes125 = resolveTn125('Ranipet', 'Nemili', 'Jagir Thandalam', '631052');
+                const jtTamRes125 = resolveTn125('Ranipet', '', 'ஜாகிர் தண்டலம்', '631052');
+                const vnRes125 = resolveTn125('Ranipet', 'Nemili', 'வெளிய நல்லூர்', '631052');
+                assert(
+                    jtRes125.village === 'Jagirthandalam' &&
+                    jtTamRes125.village === 'Jagirthandalam' &&
+                    vnRes125.village === 'Veliyanallur' &&
+                    vnRes125.villageTam === 'வெளியநல்லூர்',
+                    `TEST 125.jagirThandalamAndVeliyanallur: Jagir Thandalam -> "${jtRes125.village}" / "${jtTamRes125.village}", வெளிய நல்லூர் -> "${vnRes125.village}" (${vnRes125.villageTam})`
+                );
+
+                // 9. Digital Signature tool uses unified emerald green (zero purple) + Customer Desk Accounts & 1-click Completed API + Desktop WhatsApp external handler
+                const toolsJs125 = fs.readFileSync(path.join(__dirname, '../public/js/modules/eseva_tools.js'), 'utf8');
+                const accountsJs125 = fs.readFileSync(path.join(__dirname, '../public/js/modules/operator_accounts.js'), 'utf8');
+                const winMgrJs125 = fs.readFileSync(path.join(__dirname, '../desktop/window_manager.js'), 'utf8');
+                const preloadJs125 = fs.readFileSync(path.join(__dirname, '../desktop/preload.js'), 'utf8');
+                const ipcHandlersJs125 = fs.readFileSync(path.join(__dirname, '../desktop/ipc_handlers.js'), 'utf8');
+                const tool4Slice125 = indexHtml125.slice(indexHtml125.indexOf('id="toolPane-digital-sign"'), indexHtml125.indexOf('id="panel-field-lab"'));
+                const deskUpdateRes125 = draftSave125.body?.draftId
+                    ? await request('POST', `/api/drafts/${encodeURIComponent(draftSave125.body.draftId)}/desk-update`, {
+                        status: 'COMPLETED',
+                        billing: { chargedAmount: 150, govtCost: 60 }
+                    }, { 'x-operator-uid': 'local_op_dev' })
+                    : { status: 0, body: {} };
+                assert(
+                    !tool4Slice125.includes('#7e22ce') && !tool4Slice125.includes('#a855f7') &&
+                    !toolsJs125.includes('#7e22ce') &&
+                    winMgrJs125.includes("url.includes('wa.me/')") &&
+                    winMgrJs125.includes('shell.openExternal(url)') &&
+                    preloadJs125.includes('copyFileToClipboard') &&
+                    ipcHandlersJs125.includes("ipcMain.handle('copy-file-to-clipboard'") &&
+                    ipcHandlersJs125.includes('SetFileDropList') &&
+                    opDrafts125.includes('${hasDedicatedPdfBtn ? `<button onclick="sendCustomerWhatsappUpdate') &&
+                    opDrafts125.includes('copyFileToClipboard') &&
+                    indexHtml125.includes('id="operatorAccountsSummaryBar"') &&
+                    accountsJs125.includes('renderOperatorAccountsBar') &&
+                    deskUpdateRes125.status === 200 &&
+                    deskUpdateRes125.body?.status === 'COMPLETED' &&
+                    deskUpdateRes125.body?.billing?.chargedAmount === 150 &&
+                    deskUpdateRes125.body?.billing?.govtCost === 60,
+                    'TEST 125.tool4GreenAndDeskAccounts: Digital Signature Green, WhatsApp Submitted/Completed-only + PDF Auto-Copy Clipboard & Desk Accounts + 1-click Completed verified'
+                );
+
+                // 10. Download-to-First-Launch Funnel Telemetry, Smart Pre-Check & Admin Radar Downloads Tab
+                const { aggregateFunnelEvents } = require('../src/services/download_funnel_service');
+                const dlAssistSrc125 = fs.readFileSync(path.join(__dirname, '../public/js/modules/download_assistant.js'), 'utf8');
+                const landingHtml125 = fs.readFileSync(path.join(__dirname, '../public/landing.html'), 'utf8');
+                const mainDesktopSrc125 = fs.readFileSync(path.join(__dirname, '../desktop/main.js'), 'utf8');
+                const dlTelRes125 = await request('POST', '/api/download/telemetry', {
+                    eventType: 'DOWNLOAD_CLICKED',
+                    os: 'Windows 11',
+                    arch: '64-bit',
+                    browser: 'Chrome'
+                });
+                const dlSumRes125 = await request('GET', '/api/download/funnel-summary');
+                const agg125 = aggregateFunnelEvents([
+                    { id: '1', eventType: 'DOWNLOAD_CLICKED', os: 'Windows 11', arch: '64-bit' },
+                    { id: '2', eventType: 'DOWNLOAD_CLICKED', os: 'Windows 10', arch: '64-bit' },
+                    { id: '3', eventType: 'APP_FIRST_LAUNCH', os: 'Windows 11', arch: '64-bit' },
+                    { id: '4', eventType: 'DOWNLOAD_BLOCKED_INCOMPATIBLE', os: 'Windows 7', arch: '32-bit' },
+                    { id: '5', eventType: 'INSTALL_HELP_REPORTED', os: 'Windows 10', arch: '64-bit', reasonCode: 'SMARTSCREEN_ANTIVIRUS', reasonLabel: 'Windows நீல திரை / Antivirus தடுக்கிறது', contactMobile: '9876543210' }
+                ]);
+                assert(
+                    dlTelRes125.status === 200 && dlTelRes125.body?.success === true &&
+                    dlSumRes125.status === 200 && dlSumRes125.body?.success === true &&
+                    agg125.counts.clicked === 2 && agg125.counts.firstLaunch === 1 && agg125.conversionPct === 50 &&
+                    agg125.counts.incompatible === 1 && agg125.counts.helpReported === 1 && agg125.recentReports.length === 2 &&
+                    dlAssistSrc125.includes('DOWNLOAD_BLOCKED_INCOMPATIBLE') && dlAssistSrc125.includes('INSTALL_HELP_REPORTED') &&
+                    landingHtml125.includes('download_assistant.js') &&
+                    indexHtml125.includes('adminRadarStatDownloads') &&
+                    mainDesktopSrc125.includes('APP_FIRST_LAUNCH'),
+                    'TEST 125.downloadFunnelAndInstallHelp: Download Pre-Check, 3-Step Guide, Help Reporter, Desktop First-Launch Ping & Admin Radar Downloads Tab verified'
+                );
+
+                // 11. UIDAI Verhoeff Aadhaar Checksum Auto 2048px Re-Scan & Express Home Live Warning/Submit Gate
+                const { isValidAadhaarVerhoeff: checkVerhoeff125 } = require('../src/services/profile_helpers');
+                const aiExtSrc125 = fs.readFileSync(path.join(__dirname, '../ai_document_extractor.js'), 'utf8');
+                const expLabSrc125 = fs.readFileSync(path.join(__dirname, '../public/js/modules/express_checklist_lab.js'), 'utf8');
+                assert(
+                    checkVerhoeff125('807665269665') === false &&
+                    checkVerhoeff125('807665269664') === true &&
+                    aiExtSrc125.includes('hasInvalidAadhaarChecksum') &&
+                    aiExtSrc125.includes('HIGH-PRIORITY AADHAAR VERHOEFF RE-SCAN NOTICE') &&
+                    expLabSrc125.includes('function isValidAadhaarVerhoeff(') &&
+                    expLabSrc125.includes('expressAadhaarWarn_') &&
+                    expLabSrc125.includes('getExpressAadhaarState'),
+                    'TEST 125.aadhaarVerhoeffAutoRescanAndExpressGate: UIDAI Verhoeff 2048px gemini-2.5-flash re-scan & Express Home live warning + Submit block verified'
+                );
+
+                // 12. TNPDS Print/Status Auto-Tamil Toggle & Zero False 120s Stuck Alarm During OTP Waits
+                const postReceipt125 = require('../src/portal/tnpds/helpers/tnpds_post_submit_receipt');
+                const postReceiptSrc125 = fs.readFileSync(path.join(__dirname, '../src/portal/tnpds/helpers/tnpds_post_submit_receipt.js'), 'utf8');
+                const autoRunnerSrc125 = fs.readFileSync(path.join(__dirname, '../desktop/automation_runner.js'), 'utf8');
+                let tamilToggleClicked125 = false;
+                const mockTamilPage125 = {
+                    isClosed: () => false,
+                    evaluate: async () => { tamilToggleClicked125 = true; return true; },
+                    waitForTimeout: async () => {}
+                };
+                const didSwitchTamil125 = await postReceipt125.ensureTnpdsTamilLanguage(mockTamilPage125);
+                assert(
+                    typeof postReceipt125.ensureTnpdsTamilLanguage === 'function' &&
+                    didSwitchTamil125 === true && tamilToggleClicked125 === true &&
+                    postReceiptSrc125.includes('ensureTnpdsTamilLanguage(popupPage') &&
+                    postReceiptSrc125.includes('ensureTnpdsTamilLanguage(page, { allowNavigation: true })') &&
+                    autoRunnerSrc125.includes('idleMs >= 120000 && !isExpectedHumanWaitStep(runCtx.lastProgressMsg)') &&
+                    autoRunnerSrc125.includes('கைபேசிக்கு அனுப்பப்பட்டுள்ளது'),
+                    'TEST 125.tamilReceiptToggleAndOtpWatchdog: TNPDS Print/Status auto-Tamil toggle & OTP 120s false-alarm suppression verified'
+                );
+
+                // Clean up synthetic test draft 9876500125
+                if (draftSave125.body?.draftId) {
+                    await request('DELETE', `/api/drafts/${encodeURIComponent(draftSave125.body.draftId)}`, null, { 'x-operator-uid': 'local_op_dev' }).catch(() => {});
+                }
+
+                passedCount += 12;
             }
 
             passedCount += cartridgeDirs81.length + 25;

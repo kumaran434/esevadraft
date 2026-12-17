@@ -406,32 +406,47 @@ function lookupTnVillage(villageName = '', fullAddress = '', districtHint = '', 
         }
     }
 
-    // 1. Direct match on villageName (non-hamlet curated entries)
+    // 1. Direct match on villageName (non-hamlet curated entries):
+    //    ALWAYS prioritize exact full match first, then LONGEST matching name so
+    //    "Jagir Thandalam" / "jagirthandalam" NEVER loses to shorter "thandalam"!
     if (vClean) {
+        let bestPartial = null;
+        let bestPartialLen = 0;
         for (const item of list) {
             if (item.isHamlet) continue;
             if (!isItemCompatible(item)) continue;
-            if (item.names.some(n => {
+            for (const n of (item.names || [])) {
                 const nClean = cleanStr(n);
-                return vClean === nClean || (nClean.length >= 4 && vClean.includes(nClean));
-            })) {
-                return { item, matchedDirect: true };
+                if (!nClean) continue;
+                if (vClean === nClean) {
+                    return { item, matchedDirect: true };
+                }
+                if (nClean.length >= 4 && vClean.includes(nClean) && nClean.length > bestPartialLen) {
+                    bestPartial = item;
+                    bestPartialLen = nClean.length;
+                }
             }
         }
+        if (bestPartial) return { item: bestPartial, matchedDirect: true };
     }
 
     // 2. Scan fullAddress string for non-hamlet entries ONLY when villageName was NOT already supplied
+    //    Pick LONGEST matching village token so "Jagir Thandalam" beats "Thandalam"!
     if (addrClean && !vClean) {
+        let bestAddrItem = null;
+        let bestAddrLen = 0;
         for (const item of list) {
             if (item.isHamlet) continue;
             if (!isItemCompatible(item)) continue;
-            if (item.names.some(n => {
+            for (const n of (item.names || [])) {
                 const nClean = cleanStr(n);
-                return nClean.length >= 4 && addrClean.includes(nClean);
-            })) {
-                return { item, matchedDirect: false };
+                if (nClean.length >= 4 && addrClean.includes(nClean) && nClean.length > bestAddrLen) {
+                    bestAddrItem = item;
+                    bestAddrLen = nClean.length;
+                }
             }
         }
+        if (bestAddrItem) return { item: bestAddrItem, matchedDirect: false };
     }
 
     return null;

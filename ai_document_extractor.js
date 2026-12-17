@@ -55,22 +55,23 @@ async function inspectAndExtractDocument(filePath, options = {}) {
     }
 
     try {
-        let imageBuffer = fs.readFileSync(filePath);
+        const rawOriginalBuffer = fs.readFileSync(filePath);
+        let imageBuffer = rawOriginalBuffer;
         const ext = path.extname(filePath).toLowerCase();
         let mimeType = 'image/jpeg';
         if (ext === '.png') mimeType = 'image/png';
         if (ext === '.pdf') mimeType = 'application/pdf';
 
-        // Cost Optimization: Downscale oversized phone photos (>1280px) before OCR to cut input tokens 5x-10x with 100% crisp readability
-        if (ext !== '.pdf' && imageBuffer.length > 220 * 1024) {
+        // OCR Clarity First: Read original crisp image up to 1600px (q=88) in memory — NEVER degrade disk file before extraction!
+        if (ext !== '.pdf' && imageBuffer.length > 450 * 1024) {
             try {
                 const sharp = require('sharp');
                 const meta = await sharp(imageBuffer).metadata();
-                if ((meta.width && meta.width > 1280) || (meta.height && meta.height > 1280) || imageBuffer.length > 450 * 1024) {
+                if ((meta.width && meta.width > 1600) || (meta.height && meta.height > 1600) || imageBuffer.length > 900 * 1024) {
                     imageBuffer = await sharp(imageBuffer)
                         .rotate()
-                        .resize({ width: 1280, height: 1280, fit: 'inside', withoutEnlargement: true })
-                        .jpeg({ quality: 82 })
+                        .resize({ width: 1600, height: 1600, fit: 'inside', withoutEnlargement: true })
+                        .jpeg({ quality: 88 })
                         .toBuffer();
                     mimeType = 'image/jpeg';
                 }
@@ -163,7 +164,8 @@ Extract ONLY the fields actually visible on the uploaded image and classify the 
   * Set "documentType": "GAS_BOOK", "residenceProofCategory": "GAS_BOOK", and "gasDetails.hasGas": true ALWAYS when ANY Gas / LPG document is detected.
   * Extract the EXACT Registered Consumer Name printed on the Gas Book / LPG Bill into "gasDetails.consumerNameEng" and "gasDetails.consumerNameTam" (and also "gasDetails.consumerName"). Strip prefixes like "Mr.", "Mrs.", "Smt.", "Shri", "M/s", "A/C", "TNCS". Do NOT substitute another person's name — extract the exact person named on the Gas Book!
   * CONSUMER NUMBER RULE ("gasDetails.consumerNumber") — CRITICAL:
-    - Extract ONLY the short Consumer Number (typically 6 digits on HP Gas such as "622601", or 6–10 digits on Indane/Bharat Gas such as "7214495961").
+    - Extract ONLY the short Consumer Number (typically 6 digits on HP Gas such as "622601", or 6–10 digits on Indane/Bharat Gas such as "7214495961" or "7000012345", or printed next to "Consumer No", "Cons. No", "Cust. No", "A/C No", "SV No", "Book No", "நுகர்வோர் எண்", "கணக்கு எண்", including handwritten or blue-ink passbook entries!).
+    - Scan BOTH the cover/front page AND inside/stamp/table pages carefully — Gas Consumer Numbers are often printed in small dot-matrix font, inside a rubber stamp box, or handwritten near "Consumer No" / "நுகர்வோர் எண்".
     - NEVER put a 16-digit or 17-digit LPG ID (e.g. "2 9111 0049 0010 4487", "7200000014495961") into "gasDetails.consumerNumber"!
     - Indane "Cons No/ID" slash format: When printed as "7214495961/7200000014495961", extract ONLY the left-side Consumer Number before "/" ("7214495961").
     - HP Gas dot-matrix misalignment: On Indian HP Gas receipts, printed values often shift vertically from pre-printed labels ("CONSUMER NO.", "NAME", "ADDRESS", "ORDER NO/DATE"). The real 6-digit Consumer Number (e.g. "622601") is printed directly ABOVE the Consumer Name line (even if it sits beside "ADDRESS:").
@@ -262,9 +264,10 @@ Respond strictly in JSON format (use null for fields not present in the image):
         const isSuspiciousUtilityExtraction = (resObj) => {
             if (!resObj || typeof resObj !== 'object') return false;
             const dt = String(resObj.documentType || '').toUpperCase();
-            const isGasDoc = dt === 'GAS_BOOK' || resObj.gasDetails?.hasGas === true;
+            const resCat = String(resObj.residenceProofCategory || '').toUpperCase();
+            const isGasDoc = dt === 'GAS_BOOK' || resCat === 'GAS_BOOK' || resObj.gasDetails?.hasGas === true;
             if (isGasDoc) {
-                const cNo = String(resObj.gasDetails?.consumerNumber || '').trim();
+                const cNo = String(resObj.gasDetails?.consumerNumber || resObj.gasDetails?.consumerNo || resObj.gasConsumerNumber || '').trim();
                 const cDigits = cNo.replace(/\D/g, '');
                 const pinDigits = String(resObj.pincode || '').replace(/\D/g, '');
                 const ag = String(resObj.gasDetails?.agencyName || '').trim();
@@ -286,10 +289,48 @@ Respond strictly in JSON format (use null for fields not present in the image):
             const badStreet = !st || /\b(tncs|a\/c|consumer|agency|distributor)\b/i.test(st);
             return badDoor || badStreet;
         };
+        const { isValidAadhaarVerhoeff } = require('./src/services/profile_helpers');
+        const hasInvalidAadhaarChecksum = (resObj) => {
+            if (!resObj || typeof resObj !== 'object') return false;
+            const dt = String(resObj.documentType || '').toUpperCase();
+            const cleanAadhaar = String(resObj.aadhaarNumber || '').replace(/\D/g, '');
+            if (!cleanAadhaar) return false;
+            if (cleanAadhaar.length === 12) return !isValidAadhaarVerhoeff(cleanAadhaar);
+            if (dt.includes('AADHAAR') && cleanAadhaar.length >= 8 && cleanAadhaar.length < 12) return true;
+            return false;
+        };
         let result = null;
         let lastModelErr = null;
+        let escalatedGasHint = false;
+        let escalatedAadhaarHint = false;
+        let prevInvalidAadhaar = '';
         for (const modelName of candidateModels) {
             try {
+                let modelBase64 = base64Image;
+                let modelMime = mimeType;
+                let modelPrompt = prompt;
+                // When escalating to gemini-2.5-flash on an ambiguous Gas Book / utility doc OR invalid UIDAI Verhoeff Aadhaar checksum,
+                // send a sharper 2048px image (instead of 1280px) so tiny digits read 100% accurately!
+                if (modelName === 'gemini-2.5-flash' && (escalatedGasHint || escalatedAadhaarHint)) {
+                    if (ext !== '.pdf') {
+                        try {
+                            const sharp = require('sharp');
+                            const hiResBuf = await sharp(rawOriginalBuffer)
+                                .rotate()
+                                .resize({ width: 2048, height: 2048, fit: 'inside', withoutEnlargement: true })
+                                .jpeg({ quality: 92 })
+                                .toBuffer();
+                            modelBase64 = hiResBuf.toString('base64');
+                            modelMime = 'image/jpeg';
+                        } catch (_) {}
+                    }
+                    if (escalatedAadhaarHint) {
+                        modelPrompt = `${modelPrompt}\n\nHIGH-PRIORITY AADHAAR VERHOEFF RE-SCAN NOTICE: The previous fast scan read an INVALID Aadhaar number (${prevInvalidAadhaar}) that FAILED the official UIDAI Verhoeff mathematical checksum (typically 1 misread digit like 5 vs 4, 3 vs 8, 6 vs 8, 0 vs 6, or 1 vs 7). Zoom closely into the 12-digit Aadhaar number (printed in XXXX XXXX XXXX format on the front card and bottom/back section if visible), verify EVERY single digit carefully with zero guessing, and output the exact 12-digit number in aadhaarNumber!`;
+                    }
+                    if (escalatedGasHint) {
+                        modelPrompt = `${modelPrompt}\n\nHIGH-PRIORITY RE-SCAN NOTICE: The previous fast scan missed or misread the LPG Gas Consumer Number or Agency Name. Zoom carefully into EVERY printed/handwritten/dot-matrix/stamped line (including "Consumer No", "Cons. No", "Cust No", "A/C No", "SV No", "நுகர்வோர் எண்") and extract the exact 5-12 digit Consumer Number into gasDetails.consumerNumber!`;
+                    }
+                }
                 const response = await ai.models.generateContent({
                     model: modelName,
                     contents: [
@@ -298,12 +339,12 @@ Respond strictly in JSON format (use null for fields not present in the image):
                             parts: [
                                 {
                                     inlineData: {
-                                        mimeType: mimeType,
-                                        data: base64Image
+                                        mimeType: modelMime,
+                                        data: modelBase64
                                     }
                                 },
                                 {
-                                    text: prompt
+                                    text: modelPrompt
                                 }
                             ]
                         }
@@ -317,9 +358,24 @@ Respond strictly in JSON format (use null for fields not present in the image):
                 const parsed = JSON.parse(response.text);
                 if (parsed && typeof parsed === 'object') {
                     result = parsed;
-                    if (modelName === 'gemini-flash-lite-latest' && isSuspiciousUtilityExtraction(parsed)) {
-                        console.warn('⚠️ [AI Extractor] Utility/Gas Book address looks ambiguous with Flash Lite — escalating to gemini-2.5-flash for higher accuracy...');
-                        continue;
+                    if (modelName === 'gemini-flash-lite-latest') {
+                        const badAadhaar = hasInvalidAadhaarChecksum(parsed);
+                        const badUtility = isSuspiciousUtilityExtraction(parsed);
+                        if (badAadhaar || badUtility) {
+                            if (badAadhaar) {
+                                escalatedAadhaarHint = true;
+                                prevInvalidAadhaar = String(parsed.aadhaarNumber || '').replace(/\D/g, '');
+                                console.warn(`⚠️ [AI Extractor] Aadhaar "${prevInvalidAadhaar}" FAILED UIDAI Verhoeff checksum on Flash Lite — escalating to 2048px gemini-2.5-flash re-scan...`);
+                            }
+                            if (badUtility) {
+                                const dtCheck = String(parsed.documentType || '').toUpperCase();
+                                if (dtCheck === 'GAS_BOOK' || String(parsed.residenceProofCategory || '').toUpperCase() === 'GAS_BOOK' || parsed.gasDetails?.hasGas === true) {
+                                    escalatedGasHint = true;
+                                }
+                                console.warn('⚠️ [AI Extractor] Utility/Gas Book consumer/address looks ambiguous with Flash Lite — escalating to high-res gemini-2.5-flash...');
+                            }
+                            continue;
+                        }
                     }
                     break;
                 }
@@ -333,7 +389,7 @@ Respond strictly in JSON format (use null for fields not present in the image):
         sanitizeGasDetails(result);
         sanitizeAadhaarAddressFields(result);
         try {
-            const { normalizeTamilInitialsFromEnglish, ensureBilingualPair } = require('./src/utils/bilingual_helper');
+            const { normalizeTamilInitialsFromEnglish, alignTamilInitialWithFatherName, ensureBilingualPair } = require('./src/utils/bilingual_helper');
             if (result.fullNameEng && result.fullNameTam) {
                 result.fullNameTam = normalizeTamilInitialsFromEnglish(result.fullNameEng, result.fullNameTam);
             } else if (result.fullNameEng && !result.fullNameTam) {
@@ -348,6 +404,13 @@ Respond strictly in JSON format (use null for fields not present in the image):
                 result.spouseNameTam = normalizeTamilInitialsFromEnglish(result.spouseNameEng, result.spouseNameTam);
             } else if (result.spouseNameEng && !result.spouseNameTam) {
                 result.spouseNameTam = ensureBilingualPair(result.spouseNameEng, '').tam;
+            }
+            // Align person's Tamil initial vowel length strictly with Father/Husband's 1st Tamil syllable
+            // (e.g., Father "வெங்கடேசன்" + Child "V. Kavin" -> "வெ கவின்", NEVER "வே கவின்"!)
+            const guardianEng = result.fatherNameEng || result.spouseNameEng || result.birthFatherNameEng || '';
+            const guardianTam = result.fatherNameTam || result.spouseNameTam || result.birthFatherNameTam || '';
+            if (result.fullNameTam && guardianTam) {
+                result.fullNameTam = alignTamilInitialWithFatherName(result.fullNameEng || '', result.fullNameTam, guardianEng, guardianTam);
             }
             if (result.gasDetails && typeof result.gasDetails === 'object') {
                 const rawGasNameEng = String(result.gasDetails.consumerNameEng || result.gasDetails.consumerName || result.fullNameEng || '').trim();
@@ -462,7 +525,9 @@ Respond strictly in JSON format (use null for fields not present in the image):
 function sanitizeGasDetails(result) {
     if (!result || typeof result !== 'object') return result;
     const dt = String(result.documentType || '').toUpperCase();
-    if (!result.gasDetails && dt !== 'GAS_BOOK') return result;
+    const resCat = String(result.residenceProofCategory || '').toUpperCase();
+    const isGasDoc = dt === 'GAS_BOOK' || resCat === 'GAS_BOOK' || result.gasDetails?.hasGas === true;
+    if (!result.gasDetails && !isGasDoc) return result;
 
     const {
         normalizeGasConsumerNumber,
@@ -472,12 +537,16 @@ function sanitizeGasDetails(result) {
 
     result.gasDetails = result.gasDetails && typeof result.gasDetails === 'object' ? result.gasDetails : {};
     const gd = result.gasDetails;
-    gd.consumerNumber = normalizeGasConsumerNumber(gd.consumerNumber || gd.consumerNo || '', result.pincode || '');
-    gd.agencyName = normalizeGasAgencyName(gd.agencyName || '');
+    const rawCandidate = gd.consumerNumber || gd.consumerNo || gd.lpgConsumerNo || gd.svNumber || result.gasConsumerNumber || result.consumerNumber || '';
+    gd.consumerNumber = normalizeGasConsumerNumber(rawCandidate, result.pincode || '');
+    gd.agencyName = normalizeGasAgencyName(gd.agencyName || result.gasAgencyName || '');
     const normCo = normalizeOilCompanyCode(gd.oilCompany || '', gd.oilCompanyDisplay || '', gd.agencyName || '');
     gd.oilCompany = normCo.code;
     gd.oilCompanyDisplay = normCo.display;
-    if (dt === 'GAS_BOOK') gd.hasGas = true;
+    if (isGasDoc) {
+        gd.hasGas = true;
+        if (dt === 'DOCUMENT' || dt === 'UNKNOWN') result.documentType = 'GAS_BOOK';
+    }
     return result;
 }
 

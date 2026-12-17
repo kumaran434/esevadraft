@@ -809,4 +809,46 @@ router.post('/api/drafts/delete-document', async (req, res) => {
     }
 });
 
+// 11. POST /api/drafts/:mobileNumber/desk-update — Update Completed Status & Billing Fee cleanly from Customer Desk
+router.post('/api/drafts/:mobileNumber/desk-update', async (req, res) => {
+    try {
+        const key = String(req.params.mobileNumber || '').trim();
+        const opUid = normalizeOperatorUid(req.headers['x-operator-uid'] || req.body?.operatorUid || req.query?.operatorUid);
+        if (!key) return res.status(400).json({ success: false, error: 'Missing draft key' });
+
+        const existing = await getCitizenDraft(key, opUid);
+        if (!existing) return res.status(404).json({ success: false, error: 'Draft not found' });
+
+        const updates = {
+            operatorUid: existing.operatorUid || opUid || null,
+            mobileNumber: existing.mobileNumber || key
+        };
+
+        if (req.body?.status && ['SUBMITTED', 'COMPLETED', 'DRAFT_SAVED'].includes(String(req.body.status).toUpperCase())) {
+            const nextStatus = String(req.body.status).toUpperCase();
+            updates.status = nextStatus;
+            updates.certificateReady = nextStatus === 'COMPLETED';
+        }
+
+        if (req.body?.billing && typeof req.body.billing === 'object') {
+            updates.billing = {
+                chargedAmount: Math.max(0, Number(req.body.billing.chargedAmount) || 0),
+                govtCost: Math.max(0, Number(req.body.billing.govtCost) || 0),
+                updatedAt: new Date().toISOString()
+            };
+        }
+
+        const saved = await saveCitizenDraft(existing.draftId || key, updates, { syncCloud: true });
+        return res.json({
+            success: true,
+            draftId: saved?.draftId || existing.draftId || key,
+            status: saved?.status || updates.status || existing.status,
+            certificateReady: Boolean(saved?.certificateReady || updates.certificateReady),
+            billing: saved?.billing || updates.billing || existing.billing || null
+        });
+    } catch (e) {
+        return res.status(500).json({ success: false, error: e.message });
+    }
+});
+
 module.exports = router;

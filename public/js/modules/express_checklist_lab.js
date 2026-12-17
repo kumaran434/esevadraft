@@ -72,6 +72,61 @@
         { tam: 'மற்றவை', eng: 'Others' }
     ];
 
+    const VERHOEFF_D = [
+        [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+        [1, 2, 3, 4, 0, 6, 7, 8, 9, 5],
+        [2, 3, 4, 0, 1, 7, 8, 9, 5, 6],
+        [3, 4, 0, 1, 2, 8, 9, 5, 6, 7],
+        [4, 0, 1, 2, 3, 9, 5, 6, 7, 8],
+        [5, 9, 8, 7, 6, 0, 4, 3, 2, 1],
+        [6, 5, 9, 8, 7, 1, 0, 4, 3, 2],
+        [7, 6, 5, 9, 8, 2, 1, 0, 4, 3],
+        [8, 7, 6, 5, 9, 3, 2, 1, 0, 4],
+        [9, 8, 7, 6, 5, 4, 3, 2, 1, 0]
+    ];
+    const VERHOEFF_P = [
+        [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+        [1, 5, 7, 6, 2, 8, 3, 0, 9, 4],
+        [5, 8, 0, 3, 7, 9, 6, 1, 4, 2],
+        [8, 9, 1, 6, 0, 4, 3, 5, 2, 7],
+        [9, 4, 5, 3, 1, 2, 6, 8, 7, 0],
+        [4, 2, 8, 6, 5, 7, 3, 9, 0, 1],
+        [2, 7, 9, 3, 8, 0, 6, 4, 1, 5],
+        [7, 0, 4, 6, 9, 1, 3, 2, 5, 8]
+    ];
+    function isValidAadhaarVerhoeff(num) {
+        if (!num) return false;
+        const clean = String(num).replace(/\D/g, '');
+        if (clean.length !== 12) return false;
+        if (/^(\d)\1{11}$/.test(clean)) return false;
+        let c = 0;
+        const rev = clean.split('').reverse().map(Number);
+        for (let i = 0; i < rev.length; i++) {
+            c = VERHOEFF_D[c][VERHOEFF_P[i % 8][rev[i]]];
+        }
+        return c === 0;
+    }
+    function getExpressAadhaarState(rawVal, isBirthCert) {
+        if (isBirthCert) return { status: 'skip', clean: '', warnText: '' };
+        const clean = String(rawVal || '').replace(/\D/g, '');
+        if (!clean) return { status: 'empty', clean: '', warnText: '' };
+        if (clean.length !== 12) {
+            return {
+                status: 'invalid',
+                clean,
+                warnText: `⚠️ ஆதார் எண் 12 இலக்கங்களாக இருக்க வேண்டும் (இப்போது ${clean.length} இலக்கங்கள் உள்ளன — அட்டையைப் பார்த்துச் சரிபார்க்கவும்)`
+            };
+        }
+        if (!isValidAadhaarVerhoeff(clean)) {
+            return {
+                status: 'invalid',
+                clean,
+                warnText: '⚠️ ஆதார் எண் தவறானது (1 இலக்கம் மாறியுள்ளது — ஆதார் அட்டையைப் பார்த்துச் சரிபார்க்கவும்!)'
+            };
+        }
+        return { status: 'valid', clean, warnText: '' };
+    }
+
     function createEmptyLabState(schema = null) {
         const checklist = {};
         if (schema && Array.isArray(schema.checklist)) {
@@ -133,7 +188,7 @@
         if (!pop) {
             pop = document.createElement('div');
             pop.id = 'expressHomeFloatingPopup';
-            pop.style.cssText = 'position:fixed; bottom:68px; right:26px; z-index:10040; padding:10px 15px; border-radius:10px; font-size:12px; font-weight:600; display:none; align-items:center; gap:8px; box-shadow:0 10px 28px rgba(15,23,42,0.22); max-width:420px; line-height:1.35; transition:opacity 0.18s;';
+            pop.style.cssText = 'position:fixed; bottom:84px; right:26px; z-index:10040; pointer-events:none; padding:10px 15px; border-radius:10px; font-size:12px; font-weight:600; display:none; align-items:center; gap:8px; box-shadow:0 10px 28px rgba(15,23,42,0.22); max-width:420px; line-height:1.35; transition:opacity 0.18s;';
             document.body.appendChild(pop);
         }
         const isWarn = type === 'warn';
@@ -164,13 +219,13 @@
             btnSub.style.background = '#059669';
             btnSub.style.boxShadow = '0 3px 12px rgba(5,150,105,0.28)';
         } else {
-            btnSave.style.borderColor = '#059669';
-            btnSave.style.background = '#ecfdf5';
-            btnSave.style.color = '#065f46';
-            btnSave.style.boxShadow = '0 1px 4px rgba(5,150,105,0.14)';
-            btnSub.style.opacity = '0.68';
+            btnSave.style.borderColor = '#d4d4d8';
+            btnSave.style.background = '#ffffff';
+            btnSave.style.color = '#18181b';
+            btnSave.style.boxShadow = 'none';
+            btnSub.style.opacity = '1';
             btnSub.style.background = '#059669';
-            btnSub.style.boxShadow = 'none';
+            btnSub.style.boxShadow = '0 3px 12px rgba(5,150,105,0.28)';
         }
     }
 
@@ -570,8 +625,18 @@
                                     <option value="Female" ${m.gender === 'Female' ? 'selected' : ''}>பெண் (Female)</option>
                                     <option value="Male" ${m.gender !== 'Female' ? 'selected' : ''}>ஆண் (Male)</option>
                                 </select>
-                                <input type="text" value="${esc(m.aadhaarNumber)}" placeholder="${isBirthCert ? 'ஆதார் தேவையில்லை (பிறப்புச் சான்று)' : '12-இலக்க ஆதார்'}" oninput="window.__expressLabUpdateMember(${idx}, 'aadhaarNumber', this.value)" style="height:33px;padding:0 8px;border:1px solid ${isBirthCert ? '#bfdbfe' : '#cbd5e1'};background:${isBirthCert ? '#f8fafc' : '#ffffff'};border-radius:8px;font-size:12px;font-family:monospace;">
+                                ${(() => {
+                                    const aChk = getExpressAadhaarState(m.aadhaarNumber, isBirthCert);
+                                    const bdr = aChk.status === 'invalid' ? '#dc2626' : (aChk.status === 'valid' ? '#10b981' : (isBirthCert ? '#bfdbfe' : '#cbd5e1'));
+                                    const bg = aChk.status === 'invalid' ? '#fef2f2' : (isBirthCert ? '#f8fafc' : '#ffffff');
+                                    const clr = aChk.status === 'invalid' ? '#991b1b' : '#0f172a';
+                                    return `<input id="expressAadhaarInput_${idx}" type="text" value="${esc(m.aadhaarNumber)}" placeholder="${isBirthCert ? 'ஆதார் தேவையில்லை (பிறப்புச் சான்று)' : '12-இலக்க ஆதார்'}" oninput="window.__expressLabUpdateMember(${idx}, 'aadhaarNumber', this.value)" style="height:33px;padding:0 8px;border:1.5px solid ${bdr};background:${bg};color:${clr};font-weight:${aChk.status === 'invalid' ? '800' : '600'};border-radius:8px;font-size:12px;font-family:monospace;">`;
+                                })()}
                             </div>
+                            ${(() => {
+                                const aChk = getExpressAadhaarState(m.aadhaarNumber, isBirthCert);
+                                return `<div id="expressAadhaarWarn_${idx}" style="display:${aChk.status === 'invalid' ? 'flex' : 'none'}; align-items:center; gap:6px; margin-top:6px; padding:6px 10px; border-radius:8px; background:#fef2f2; border:1px solid #fecaca; color:#b91c1c; font-size:11.5px; font-weight:700;">${esc(aChk.warnText)}</div>`;
+                            })()}
                             ${headExtrasHtml}
                         </div>
                     `;
@@ -586,6 +651,11 @@
             `;
         } else if (schema.showApplicantCard && labState.members.length > 0) {
             const a = labState.members[0];
+            const isAppBirthCert = a.docType === 'BIRTH_CERTIFICATE' || a.hasAadhaar === false;
+            const appAadhaarChk = getExpressAadhaarState(a.aadhaarNumber, isAppBirthCert);
+            const appBdr = appAadhaarChk.status === 'invalid' ? '#dc2626' : (appAadhaarChk.status === 'valid' ? '#10b981' : '#cbd5e1');
+            const appBg = appAadhaarChk.status === 'invalid' ? '#fef2f2' : '#ffffff';
+            const appClr = appAadhaarChk.status === 'invalid' ? '#991b1b' : '#0f172a';
             personSectionHtml = `
                 <div style="background:#ffffff; border:1px solid #e4e4e7; border-radius:12px; padding:14px; margin-bottom:12px;">
                     <div style="font-size:12.5px; font-weight:800; color:#111827; margin-bottom:10px; display:flex; align-items:center; justify-content:space-between; gap:7px; flex-wrap:wrap;">
@@ -600,8 +670,9 @@
                         <input type="text" value="${esc(a.nameEng)}" placeholder="Name (English)" oninput="window.__expressLabUpdateMember(0, 'nameEng', this.value)" style="height:35px;padding:0 9px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;font-weight:600;">
                         <input type="text" value="${esc(a.fatherOrHusbandNameTam)}" placeholder="தந்தை/கணவர் (தமிழ்)" oninput="window.__expressLabUpdateMember(0, 'fatherOrHusbandNameTam', this.value)" style="height:35px;padding:0 9px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;">
                         <input type="text" value="${esc(a.dob)}" placeholder="பிறந்த தேதி" oninput="window.__expressLabUpdateMember(0, 'dob', this.value)" style="height:35px;padding:0 9px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;">
-                        <input type="text" value="${esc(a.aadhaarNumber)}" placeholder="ஆதார் எண்" oninput="window.__expressLabUpdateMember(0, 'aadhaarNumber', this.value)" style="height:35px;padding:0 9px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;font-family:monospace;">
+                        <input id="expressAadhaarInput_0" type="text" value="${esc(a.aadhaarNumber)}" placeholder="ஆதார் எண்" oninput="window.__expressLabUpdateMember(0, 'aadhaarNumber', this.value)" style="height:35px;padding:0 9px;border:1.5px solid ${appBdr};background:${appBg};color:${appClr};font-weight:${appAadhaarChk.status === 'invalid' ? '800' : '600'};border-radius:8px;font-size:12px;font-family:monospace;">
                     </div>
+                    <div id="expressAadhaarWarn_0" style="display:${appAadhaarChk.status === 'invalid' ? 'flex' : 'none'}; align-items:center; gap:6px; margin-top:7px; padding:6px 10px; border-radius:8px; background:#fef2f2; border:1px solid #fecaca; color:#b91c1c; font-size:11.5px; font-weight:700;">${esc(appAadhaarChk.warnText)}</div>
                 </div>
             `;
         }
@@ -933,9 +1004,10 @@
             labState._validationErrors = [];
             labState._validationAttempted = false;
             labState._isSaved = false;
+            captureExpressAiSnapshot();
             renderActiveServiceView();
             const footer = document.getElementById('expressHomeFooterStatus');
-            if (footer) footer.textContent = `✅ ${files.length} ஆவணங்கள் படிக்கப்பட்டன — சரிபார்த்து முதலில் 'வரைவாகச் சேமி' கிளிக் செய்யவும்!`;
+            if (footer) footer.textContent = `✅ ${files.length} ஆவணங்கள் படிக்கப்பட்டன — சரிபார்த்து நேரடியாக சமர்ப்பிக்கலாம்!`;
         } catch (err) {
             if (prog) prog.textContent = `⚠️ பிழை: ${err.message}`;
         }
@@ -971,14 +1043,69 @@
         });
 
         if (head.gender === 'Female' && maleSpouse) {
-            const spFirst = String(maleSpouse.nameEng || '').trim().toLowerCase().split(/\s+/)[0] || '';
-            const curFEng = String(head.fatherOrHusbandNameEng || '').toLowerCase();
-            if ((spFirst && spFirst.length >= 3 && curFEng.includes(spFirst)) || (!head.fatherOrHusbandNameEng && !head.fatherOrHusbandNameTam)) {
-                head.headRelationship = 'Husband';
-                if (!head.fatherOrHusbandNameEng) head.fatherOrHusbandNameEng = maleSpouse.nameEng || '';
-                if (!head.fatherOrHusbandNameTam) head.fatherOrHusbandNameTam = maleSpouse.nameTam || '';
-            }
+            if (!head._aadhaarFatherNameEng && head.fatherOrHusbandNameEng) head._aadhaarFatherNameEng = head.fatherOrHusbandNameEng;
+            if (!head._aadhaarFatherNameTam && head.fatherOrHusbandNameTam) head._aadhaarFatherNameTam = head.fatherOrHusbandNameTam;
+            head.headRelationship = 'Husband';
+            if (maleSpouse.nameEng) head.fatherOrHusbandNameEng = maleSpouse.nameEng;
+            if (maleSpouse.nameTam) head.fatherOrHusbandNameTam = maleSpouse.nameTam;
         }
+    }
+
+    function captureExpressAiSnapshot() {
+        try {
+            const headM = labState.members[labState.headIndex] || labState.members[0] || {};
+            labState._aiSnapshot = {
+                headIndex: labState.headIndex,
+                headRelationship: headM.headRelationship || 'Father',
+                fatherOrHusbandNameTam: headM.fatherOrHusbandNameTam || '',
+                fatherOrHusbandNameEng: headM.fatherOrHusbandNameEng || '',
+                gasConsumerNumber: labState.gasDetails?.consumerNumber || '',
+                gasConsumerName: labState.gasDetails?.consumerName || '',
+                gasAgencyName: labState.gasDetails?.agencyName || '',
+                members: (labState.members || []).map(m => ({
+                    nameTam: m.nameTam || '',
+                    nameEng: m.nameEng || '',
+                    dob: m.dob || '',
+                    gender: m.gender || '',
+                    aadhaarNumber: m.aadhaarNumber || '',
+                    relationshipTam: m.relationshipTam || ''
+                })),
+                address: { ...(labState.address || {}) }
+            };
+        } catch (_) {}
+    }
+
+    function computeExpressOperatorEdits() {
+        const snap = labState._aiSnapshot;
+        if (!snap) return [];
+        const diffs = [];
+        const pushDiff = (field, label, beforeVal, afterVal) => {
+            const b = String(beforeVal || '').trim();
+            const a = String(afterVal || '').trim();
+            if (b !== a) diffs.push({ field, label, before: b, after: a });
+        };
+        const headM = labState.members[labState.headIndex] || labState.members[0] || {};
+        pushDiff('headRelationship', 'தலைவர் உறவு (தந்தை/கணவர்)', snap.headRelationship, headM.headRelationship || 'Father');
+        pushDiff('fatherOrHusbandNameTam', 'தந்தை/கணவர் பெயர் (தமிழ்)', snap.fatherOrHusbandNameTam, headM.fatherOrHusbandNameTam || '');
+        pushDiff('fatherOrHusbandNameEng', 'Father/Husband Name (Eng)', snap.fatherOrHusbandNameEng, headM.fatherOrHusbandNameEng || '');
+        if (labState.gasDetails?.hasGas) {
+            pushDiff('gasDetails.consumerNumber', 'கேஸ் நுகர்வோர் எண்', snap.gasConsumerNumber, labState.gasDetails.consumerNumber || '');
+            pushDiff('gasDetails.consumerName', 'கேஸ் நுகர்வோர் பெயர்', snap.gasConsumerName, labState.gasDetails.consumerName || '');
+            pushDiff('gasDetails.agencyName', 'கேஸ் ஏஜென்சி பெயர்', snap.gasAgencyName, labState.gasDetails.agencyName || '');
+        }
+        (labState.members || []).forEach((m, i) => {
+            const prev = snap.members?.[i];
+            if (!prev) return;
+            pushDiff(`members[${i}].nameTam`, `உறுப்பினர் ${i + 1} பெயர் (தமிழ்)`, prev.nameTam, m.nameTam || '');
+            pushDiff(`members[${i}].nameEng`, `உறுப்பினர் ${i + 1} Name (Eng)`, prev.nameEng, m.nameEng || '');
+            pushDiff(`members[${i}].aadhaarNumber`, `உறுப்பினர் ${i + 1} ஆதார் எண்`, prev.aadhaarNumber, m.aadhaarNumber || '');
+            pushDiff(`members[${i}].relationshipTam`, `உறுப்பினர் ${i + 1} உறவு`, prev.relationshipTam, m.relationshipTam || '');
+        });
+        const addrLabels = { doorNo: 'கதவு எண்', streetTam: 'தெரு (தமிழ்)', streetEng: 'Street (Eng)', village: 'கிராமம்', taluk: 'வட்டம்', district: 'மாவட்டம்', pincode: 'பின்கோடு' };
+        for (const [k, lbl] of Object.entries(addrLabels)) {
+            pushDiff(`address.${k}`, lbl, snap.address?.[k] || '', labState.address?.[k] || '');
+        }
+        return diffs;
     }
 
     let _pendingSingleSlotKey = '';
@@ -1049,13 +1176,69 @@
         renderActiveServiceView();
     };
     window.__expressLabUpdateMember = function (idx, key, val) {
-        if (!labState.members[idx]) return;
-        labState.members[idx][key] = val;
+        const target = labState.members[idx];
+        if (!target) return;
+        target[key] = val;
         if (key === 'relationshipTam') {
             const match = REL_OPTIONS.find(o => o.tam === val);
-            labState.members[idx].relationshipEng = match ? match.eng : val;
+            target.relationshipEng = match ? match.eng : val;
         }
-        if (key === 'gender') labState.members[idx].genderTam = val === 'Female' ? 'பெண்' : 'ஆண்';
+        if (key === 'gender') target.genderTam = val === 'Female' ? 'பெண்' : 'ஆண்';
+        if (key === 'headRelationship' && idx === labState.headIndex) {
+            if (val === 'Husband') {
+                // Backup original Aadhaar Father name before auto-filling Husband's name!
+                if (!target._aadhaarFatherNameEng && target.fatherOrHusbandNameEng) target._aadhaarFatherNameEng = target.fatherOrHusbandNameEng;
+                if (!target._aadhaarFatherNameTam && target.fatherOrHusbandNameTam) target._aadhaarFatherNameTam = target.fatherOrHusbandNameTam;
+                const maleSpouse = labState.members.find((m, i) =>
+                    i !== idx && m && m.gender === 'Male' &&
+                    (m.relationshipEng === 'Husband' || m.relationshipTam === 'கணவர்')
+                ) || labState.members.find((m, i) => i !== idx && m && m.gender === 'Male');
+                if (maleSpouse) {
+                    if (maleSpouse.nameEng) target.fatherOrHusbandNameEng = maleSpouse.nameEng;
+                    if (maleSpouse.nameTam) target.fatherOrHusbandNameTam = maleSpouse.nameTam;
+                    delete target._fatherEngNeedsAutoSync;
+                    delete target._fatherTamNeedsAutoSync;
+                }
+                markExpressUnsaved();
+                renderActiveServiceView();
+                return;
+            } else if (val === 'Father') {
+                if (target._aadhaarFatherNameEng || target._aadhaarFatherNameTam) {
+                    target.fatherOrHusbandNameEng = target._aadhaarFatherNameEng || '';
+                    target.fatherOrHusbandNameTam = target._aadhaarFatherNameTam || '';
+                    delete target._fatherEngNeedsAutoSync;
+                    delete target._fatherTamNeedsAutoSync;
+                }
+                markExpressUnsaved();
+                renderActiveServiceView();
+                return;
+            }
+        }
+        // Track single-language edit of Father/Husband Name so stale opposite-language Father Name never leaks!
+        if (key === 'fatherOrHusbandNameTam' && idx === labState.headIndex) {
+            target._fatherTamEdited = true;
+            if (!target._fatherEngEdited) target._fatherEngNeedsAutoSync = true;
+        } else if (key === 'fatherOrHusbandNameEng' && idx === labState.headIndex) {
+            target._fatherEngEdited = true;
+            target._fatherEngNeedsAutoSync = false;
+            if (!target._fatherTamEdited) target._fatherTamNeedsAutoSync = true;
+        }
+        if (key === 'aadhaarNumber') {
+            const isBirthCert = target.docType === 'BIRTH_CERTIFICATE' || target.hasAadhaar === false;
+            const chk = getExpressAadhaarState(val, isBirthCert);
+            const inpEl = document.getElementById(`expressAadhaarInput_${idx}`);
+            const warnEl = document.getElementById(`expressAadhaarWarn_${idx}`);
+            if (inpEl) {
+                inpEl.style.borderColor = chk.status === 'invalid' ? '#dc2626' : (chk.status === 'valid' ? '#10b981' : (isBirthCert ? '#bfdbfe' : '#cbd5e1'));
+                inpEl.style.backgroundColor = chk.status === 'invalid' ? '#fef2f2' : (isBirthCert ? '#f8fafc' : '#ffffff');
+                inpEl.style.color = chk.status === 'invalid' ? '#991b1b' : '#0f172a';
+                inpEl.style.fontWeight = chk.status === 'invalid' ? '800' : '600';
+            }
+            if (warnEl) {
+                warnEl.style.display = chk.status === 'invalid' ? 'flex' : 'none';
+                warnEl.textContent = chk.warnText || '';
+            }
+        }
         markExpressUnsaved();
     };
     window.__expressLabUpdateAddr = function (key, val) { labState.address[key] = val; markExpressUnsaved(); };
@@ -1252,20 +1435,6 @@
         const btn = document.getElementById('btnExpressHomeCreateDraft');
         const btnPartial = document.getElementById('btnExpressHomeSavePartial');
 
-        // Clear 2-Step Operator Guard: Show ONLY a simple floating popup right above the buttons (never shift/wrap footer!)
-        if (!allowPartial && labState._isSaved !== true) {
-            showExpressFloatingPopup('💡 <span>முதலில் <b>"வரைவாகச் சேமி"</b> கிளிக் செய்துவிட்டு, பிறகு சமர்ப்பிக்கவும்.</span>', 'warn');
-            if (btnPartial) {
-                btnPartial.style.borderColor = '#111827';
-                btnPartial.style.background = '#f4f4f5';
-                btnPartial.style.color = '#111827';
-                btnPartial.style.boxShadow = '0 0 0 3px rgba(17,24,39,0.16)';
-                btnPartial.focus();
-                setTimeout(() => syncSaveSubmitButtonsUi(), 2200);
-            }
-            return;
-        }
-
         if (!allowPartial) {
             const missing = [];
             for (const slot of (selectedSchema.checklist || [])) {
@@ -1286,6 +1455,17 @@
                 if (!String(headM?.fatherOrHusbandNameTam || '').trim() && !String(headM?.fatherOrHusbandNameEng || '').trim()) {
                     missing.push('குடும்பத் தலைவரின் தந்தை / கணவர் பெயரை உள்ளிடவும்.');
                 }
+            }
+            if (Array.isArray(labState.members) && labState.members.length > 0) {
+                labState.members.forEach((m, i) => {
+                    const isBirthCert = m?.docType === 'BIRTH_CERTIFICATE' || m?.hasAadhaar === false;
+                    if (isBirthCert) return;
+                    const chk = getExpressAadhaarState(m?.aadhaarNumber, false);
+                    if (chk.status === 'invalid') {
+                        const mLabel = m?.nameTam || m?.nameEng || `உறுப்பினர் ${i + 1}`;
+                        missing.push(`"${mLabel}" ஆதார் எண் (${m.aadhaarNumber}) தவறானது — ஆதார் அட்டையைப் பார்த்து 12 இலக்கங்களையும் சரியாகத் திருத்தவும்!`);
+                    }
+                });
             }
             if (missing.length > 0) {
                 labState._validationAttempted = true;
@@ -1332,7 +1512,10 @@
                     address: labState.address,
                     extraValues: labState.extraValues,
                     residenceProof: labState.checklist.residenceProof?.done ? labState.checklist.residenceProof : null,
-                    gasDetails: labState.gasDetails
+                    gasDetails: labState.gasDetails,
+                    operatorEdits: computeExpressOperatorEdits(),
+                    operatorName: (localStorage.getItem('eseva_operator_name') || localStorage.getItem('eseva_operator_email') || '').trim(),
+                    operatorMobile: (localStorage.getItem('eseva_operator_mobile') || '').trim()
                 })
             });
             const data = await res.json();

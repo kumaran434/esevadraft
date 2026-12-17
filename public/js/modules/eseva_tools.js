@@ -1921,11 +1921,11 @@
             if (panes[k]) panes[k].style.display = (k === mode) ? 'block' : 'none';
             if (btns[k]) {
                 if (k === mode) {
-                    btns[k].style.background = '#7e22ce';
+                    btns[k].style.background = '#059669';
                     btns[k].style.color = '#ffffff';
                 } else {
                     btns[k].style.background = 'transparent';
-                    btns[k].style.color = '#475569';
+                    btns[k].style.color = '#3f3f46';
                 }
             }
         });
@@ -1979,7 +1979,7 @@
             const isSelected = (idx === tool4State.selectedTypedStyleIdx);
 
             const card = document.createElement('div');
-            card.style.cssText = `background:white; border:2px solid ${isSelected ? '#7e22ce' : '#cbd5e1'}; border-radius:10px; padding:8px; cursor:pointer; text-align:center; transition:all 0.15s; box-shadow:${isSelected ? '0 3px 10px rgba(126,34,206,0.18)' : 'none'};`;
+            card.style.cssText = `background:white; border:2px solid ${isSelected ? '#059669' : '#e4e4e7'}; border-radius:10px; padding:8px; cursor:pointer; text-align:center; transition:all 0.15s; box-shadow:${isSelected ? '0 3px 10px rgba(5,150,105,0.18)' : 'none'};`;
             card.onclick = () => {
                 tool4State.selectedTypedStyleIdx = idx;
                 tool4State.activeSignatureDataUrl = dataUrl;
@@ -1993,7 +1993,7 @@
             card.appendChild(img);
 
             const lbl = document.createElement('div');
-            lbl.style.cssText = `font-size:10.5px; font-weight:800; color:${isSelected ? '#7e22ce' : '#64748b'}; margin-top:2px;`;
+            lbl.style.cssText = `font-size:10.5px; font-weight:800; color:${isSelected ? '#059669' : '#64748b'}; margin-top:2px;`;
             lbl.innerText = isSelected ? `✓ ${st.label}` : st.label;
             card.appendChild(lbl);
 
@@ -2429,7 +2429,7 @@
         wrap.innerHTML = tool4State.docPages.map((pg, i) => {
             const active = (i === tool4State.activePageIndex);
             const hasSig = pg.placements && pg.placements.length > 0;
-            return `<button type="button" onclick="selectTool4DocPage(${i})" style="height:26px; padding:0 9px; border-radius:6px; border:1.5px solid ${active ? '#7e22ce' : (hasSig ? '#10b981' : '#cbd5e1')}; background:${active ? '#7e22ce' : (hasSig ? '#ecfdf5' : '#f8fafc')}; color:${active ? '#ffffff' : (hasSig ? '#065f46' : '#334155')}; font-size:11px; font-weight:800; cursor:pointer;">
+            return `<button type="button" onclick="selectTool4DocPage(${i})" style="height:26px; padding:0 9px; border-radius:6px; border:1.5px solid ${active ? '#059669' : (hasSig ? '#10b981' : '#d4d4d8')}; background:${active ? '#059669' : (hasSig ? '#ecfdf5' : '#fafafa')}; color:${active ? '#ffffff' : (hasSig ? '#065f46' : '#3f3f46')}; font-size:11px; font-weight:800; cursor:pointer;">
                 பக்கம் ${i + 1} ${hasSig ? '✍️' : ''}
             </button>`;
         }).join('');
@@ -2519,9 +2519,9 @@
             if (sigImg) {
                 ctx.drawImage(sigImg, pl.x, pl.y, pl.w, pl.h);
             } else if (!hideGuides) {
-                ctx.fillStyle = 'rgba(126, 34, 206, 0.08)';
+                ctx.fillStyle = 'rgba(5, 150, 105, 0.08)';
                 ctx.fillRect(pl.x, pl.y, pl.w, pl.h);
-                ctx.fillStyle = '#7e22ce';
+                ctx.fillStyle = '#059669';
                 ctx.font = 'bold 12px sans-serif';
                 ctx.textAlign = 'center';
                 ctx.fillText('✍️ கையொப்பம் இங்கே (படி 1-ல் வரைக)', pl.x + pl.w / 2, pl.y + pl.h / 2 + 4);
@@ -2530,7 +2530,7 @@
             if (!hideGuides) {
                 const isSelected = (idx === pageObj.selectedPlacementIdx || placements.length === 1);
                 ctx.save();
-                ctx.strokeStyle = isSelected ? '#7e22ce' : '#10b981';
+                ctx.strokeStyle = isSelected ? '#059669' : '#10b981';
                 ctx.lineWidth = isSelected ? 2 : 1.5;
                 ctx.setLineDash([5, 3]);
                 ctx.strokeRect(pl.x, pl.y, pl.w, pl.h);
@@ -2538,7 +2538,7 @@
 
                 if (isSelected) {
                     const hs = 9;
-                    ctx.fillStyle = '#7e22ce';
+                    ctx.fillStyle = '#059669';
                     ctx.strokeStyle = '#ffffff';
                     ctx.lineWidth = 1.5;
                     const handles = [

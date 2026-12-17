@@ -135,7 +135,9 @@
                 const isSubmitted = (d.status === 'SUBMITTED' || !!d.applicationNumber);
                 const isCompleted = d.status === 'COMPLETED' || d.certificateReady === true || (isSubmitted && !!d.certificateUrl);
 
-                if (currentDraftFilter === 'SUBMITTED') {
+                if (currentDraftFilter === 'DRAFTS') {
+                    matchFilter = !isSubmitted && !isCompleted;
+                } else if (currentDraftFilter === 'SUBMITTED') {
                     matchFilter = isSubmitted && !isCompleted;
                 } else if (currentDraftFilter === 'COMPLETED') {
                     matchFilter = isCompleted;
@@ -149,6 +151,11 @@
             const trashedDrafts = allOperatorDrafts.filter(d => !!(d.isDeleted || d.status === 'TRASHED'));
 
             const countAll = nonTrashedDrafts.length;
+            const countDrafts = nonTrashedDrafts.filter(d => {
+                const isSub = (d.status === 'SUBMITTED' || !!d.applicationNumber);
+                const isComp = d.status === 'COMPLETED' || d.certificateReady === true || (isSub && !!d.certificateUrl);
+                return !isSub && !isComp;
+            }).length;
             const countSubmitted = nonTrashedDrafts.filter(d => {
                 const isSub = (d.status === 'SUBMITTED' || !!d.applicationNumber);
                 const isComp = d.status === 'COMPLETED' || d.certificateReady === true || (isSub && !!d.certificateUrl);
@@ -157,22 +164,29 @@
             const countCompleted = nonTrashedDrafts.filter(d => d.status === 'COMPLETED' || d.certificateReady === true || ((d.status === 'SUBMITTED' || !!d.applicationNumber) && !!d.certificateUrl)).length;
             const countTrash = trashedDrafts.length;
 
+            const countDraftsEl = document.getElementById('countDrafts');
             const countAllEl = document.getElementById('countAll');
             const countSubEl = document.getElementById('countSubmitted');
             const countCompEl = document.getElementById('countCompleted');
             const countTrashEl = document.getElementById('countTrash');
             const opDraftCountBadge = document.getElementById('opDraftCountBadge');
 
+            if (countDraftsEl) countDraftsEl.innerText = countDrafts;
             if (countAllEl) countAllEl.innerText = countAll;
             if (countSubEl) countSubEl.innerText = countSubmitted;
             if (countCompEl) countCompEl.innerText = countCompleted;
             if (countTrashEl) countTrashEl.innerText = countTrash;
             if (opDraftCountBadge) opDraftCountBadge.innerText = countAll;
 
+            document.querySelectorAll('.countDraftsSpan').forEach(el => el.innerText = countDrafts);
             document.querySelectorAll('.countAllSpan').forEach(el => el.innerText = countAll);
             document.querySelectorAll('.countSubmittedSpan').forEach(el => el.innerText = countSubmitted);
             document.querySelectorAll('.countCompletedSpan').forEach(el => el.innerText = countCompleted);
             document.querySelectorAll('.countTrashSpan').forEach(el => el.innerText = countTrash);
+
+            if (typeof window.renderOperatorAccountsBar === 'function') {
+                window.renderOperatorAccountsBar(allOperatorDrafts);
+            }
 
             if (filtered.length === 0) {
                 const emptyMsg = isTrashView 
@@ -237,16 +251,32 @@
                         </button>
                     `;
 
+                    const effectiveBill = typeof window.getEffectiveDraftBilling === 'function'
+                        ? window.getEffectiveDraftBilling(d)
+                        : { chargedAmount: 100, govtCost: 0 };
+                    const feePillBtn = `
+                        <button onclick="window.openDraftBillingModal && window.openDraftBillingModal('${safeCardKey}')"
+                                title="₹ கட்டணத்தை மாற்று (Edit Collected / Govt Fee)"
+                                style="height: 34px; padding: 0 9px; background: #fafafa; color: #18181b; border: 1px solid #d4d4d8; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 3px;"
+                                onmouseover="this.style.borderColor='#059669';this.style.color='#047857';"
+                                onmouseout="this.style.borderColor='#d4d4d8';this.style.color='#18181b';">
+                            ₹${effectiveBill.chargedAmount}
+                        </button>
+                    `;
+
                     if (isCompleted) {
                         statusBadge = `<span style="background: #ecfdf5; color: #047857; border: 1px solid #d1fae5; padding: 3px 8px; border-radius: 7px; font-size: 11px; font-weight: 700;">முடிந்தது</span>`;
                         actionBtn = `
                             ${unifiedOpenBtn}
+                            ${feePillBtn}
                             <button onclick="downloadCustomerApplicationForm('${safeCardKey}', '${d.applicationNumber || ''}')" title="📥 சேமித்த சான்றிதழ் / இறுதி விண்ணப்ப PDF பதிவிறக்கு" style="height: 34px; padding: 0 12px; background: #111827; color: #ffffff; border: none; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px;"><i class="fa-solid fa-download"></i> சான்றிதழ்</button>
                         `;
                     } else if (d.status === 'SUBMITTED' || d.applicationNumber) {
                         statusBadge = `<span style="background: #ecfdf5; color: #047857; border: 1px solid #d1fae5; padding: 3px 8px; border-radius: 7px; font-size: 11px; font-weight: 700;">சமர்ப்பிக்கப்பட்டது</span>`;
                         actionBtn = `
                             ${unifiedOpenBtn}
+                            ${feePillBtn}
+                            <button onclick="window.markCustomerDraftCompleted && window.markCustomerDraftCompleted('${safeCardKey}', '${(d.name || 'வாடிக்கையாளர்').replace(/'/g, "\\'")}')" title="✅ கார்டு / சான்றிதழ் வந்ததும் 'முடிந்தது' எனக் குறிக்கவும்" style="height: 34px; padding: 0 10px; background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;" onmouseover="this.style.background='#d1fae5';" onmouseout="this.style.background='#ecfdf5';"><i class="fa-solid fa-check"></i> முடிந்தது</button>
                             <button onclick="downloadCustomerApplicationForm('${safeCardKey}', '${d.applicationNumber || ''}')" title="📥 சமர்ப்பித்த விண்ணப்ப ரசீது PDF பதிவிறக்கு (Download Application PDF)" style="height: 34px; padding: 0 12px; background: #111827; color: #ffffff; border: none; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px;"><i class="fa-solid fa-file-pdf"></i> ரசீது PDF</button>
                         `;
                     } else if (d.status === 'WAITING_FOR_OTP_CALL') {
@@ -310,20 +340,13 @@
                     ? '📥 சேமித்த இறுதி விண்ணப்ப PDF / சான்றிதழைப் பதிவிறக்கு'
                     : '📥 வாடிக்கையாளர் விவர சுருக்க PDF பதிவிறக்கு (Application Summary PDF)';
                 const trailingBtns = !isItemTrashed ? `
-                    <button onclick="sendCustomerWhatsappUpdate('${safeCardKey}')"
-                            title="📲 வாடிக்கையாளருக்கு WhatsApp-ல் தகவல் / ரசீது எண் அனுப்பு"
+                    ${hasDedicatedPdfBtn ? `<button onclick="sendCustomerWhatsappUpdate('${safeCardKey}')"
+                            title="📲 PDF-ஐ தானாக Copy செய்து வாடிக்கையாளர் WhatsApp-ல் அனுப்பு (Ctrl+V)"
                             aria-label="WhatsApp"
                             style="height: 34px; width: 34px; padding: 0; background: #ffffff; color: #16a34a; border: 1px solid #d4d4d8; border-radius: 8px; font-size: 15px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: all 0.16s ease;"
                             onmouseover="this.style.background='#f0fdf4'; this.style.borderColor='#22c55e';"
                             onmouseout="this.style.background='#ffffff'; this.style.borderColor='#d4d4d8';">
                         <i class="fa-brands fa-whatsapp"></i>
-                    </button>
-                    ${!hasDedicatedPdfBtn ? `<button onclick="downloadCustomerApplicationForm('${safeCardKey}', '${d.applicationNumber || ''}')" 
-                            title="${dlBtnTitle}" 
-                            style="height: 34px; width: 34px; padding: 0; background: ${dlBtnBg}; color: ${dlBtnColor}; border: 1px solid ${dlBtnBorder}; border-radius: 8px; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: all 0.16s ease;" 
-                            onmouseover="this.style.borderColor='#111827';" 
-                            onmouseout="this.style.borderColor='${dlBtnBorder}';">
-                        <i class="fa-solid fa-download"></i>
                     </button>` : ''}
                     <button onclick="trashCustomerDraft('${safeCardKey}', '${(d.name || 'வாடிக்கையாளர்').replace(/'/g, "\\'")}', '${safeDisplayMob}')" 
                             title="🗑️ நிரந்தரமாக நீக்கு (Delete Draft)" 
@@ -424,7 +447,7 @@
             if (!toast) {
                 toast = document.createElement('div');
                 toast.id = 'esevaInAppToast';
-                toast.style.cssText = 'position:fixed;bottom:24px;right:24px;z-index:100099;padding:12px 18px;border-radius:10px;font-size:13px;font-weight:700;color:#fff;box-shadow:0 10px 25px rgba(0,0,0,0.25);transition:opacity 0.2s,transform 0.2s;display:flex;align-items:center;gap:8px;max-width:420px;';
+                toast.style.cssText = 'position:fixed;bottom:84px;right:24px;z-index:100099;pointer-events:none;padding:12px 18px;border-radius:10px;font-size:13px;font-weight:700;color:#fff;box-shadow:0 10px 25px rgba(0,0,0,0.25);transition:opacity 0.2s,transform 0.2s;display:flex;align-items:center;gap:8px;max-width:420px;';
                 document.body.appendChild(toast);
             }
             toast.style.background = isError ? '#dc2626' : '#059669';
@@ -976,7 +999,7 @@
         }
         window.downloadCustomerApplicationForm = downloadCustomerApplicationForm;
 
-        function sendCustomerWhatsappUpdate(draftKeyOrMob) {
+        async function sendCustomerWhatsappUpdate(draftKeyOrMob) {
             const rawKey = String(draftKeyOrMob || '').trim();
             const d = (allOperatorDrafts || []).find(item => (item.draftId || item.mobileNumber) === rawKey)
                 || (allOperatorDrafts || []).find(item => item.mobileNumber === rawKey);
@@ -989,11 +1012,46 @@
             const serviceLabel = d?.serviceName || d?.service || 'அரசு சேவை';
             const appNo = String(d?.applicationNumber || '').trim();
             const shopName = (localStorage.getItem('eseva_operator_name') || 'eSevaDraft இ-சேவை மையம்').trim();
-            const isSubmitted = Boolean(appNo || d?.status === 'SUBMITTED' || d?.status === 'COMPLETED');
+            const isCompleted = Boolean(d?.status === 'COMPLETED' || d?.certificateReady === true);
 
-            const message = isSubmitted
-                ? `வணக்கம் ${custName} அவர்களே,\n\nஉங்கள் *${serviceLabel}* விண்ணப்பம் வெற்றிகரமாகச் சமர்ப்பிக்கப்பட்டுவிட்டது ✅${appNo ? `\n📌 பதிவு எண் (Ref No): *${appNo}*` : ''}\n\nரசீது PDF அல்லது கூடுதல் தகவலுக்கு எங்களைத் தொடர்பு கொள்ளவும்.\n— *${shopName}*`
-                : `வணக்கம் ${custName} அவர்களே,\n\nஉங்கள் *${serviceLabel}* விண்ணப்பம் எங்கள் மையத்தில் தயாராக உள்ளது. விடுபட்ட ஆவணம் / OTP உறுதிப்படுத்தலுக்கு எங்களைத் தொடர்பு கொள்ளவும்.\n\n— *${shopName}*`;
+            // Auto-copy the customer's Official Application / Certificate PDF directly to Windows Clipboard
+            // so the operator can simply press Ctrl+V inside WhatsApp to send the PDF file (zero manual download/search)!
+            let copiedPdf = false;
+            try {
+                if (window.esevaDesktopBridge && typeof window.esevaDesktopBridge.copyFileToClipboard === 'function') {
+                    const opUid = localStorage.getItem('eseva_operator_uid') || '';
+                    const opQuery = opUid ? `?operatorUid=${encodeURIComponent(opUid)}` : '';
+                    const pdfUrl = `/api/drafts/${encodeURIComponent(rawKey || cleanMob)}/application-pdf${opQuery}`;
+                    const pdfRes = await fetch(pdfUrl, { headers: opUid ? { 'x-operator-uid': opUid } : {} });
+                    if (pdfRes.ok) {
+                        const blob = await pdfRes.blob();
+                        if (blob && blob.size > 100) {
+                            const b64 = await new Promise((resolve, reject) => {
+                                const reader = new FileReader();
+                                reader.onloadend = () => resolve(String(reader.result || ''));
+                                reader.onerror = reject;
+                                reader.readAsDataURL(blob);
+                            });
+                            const safePrefix = isCompleted ? 'Certificate' : 'Application';
+                            const clipRes = await window.esevaDesktopBridge.copyFileToClipboard({
+                                base64Data: b64,
+                                filename: `${safePrefix}_${appNo || cleanMob}.pdf`
+                            });
+                            copiedPdf = Boolean(clipRes && clipRes.success);
+                        }
+                    }
+                }
+            } catch (e) {
+                console.warn('WhatsApp PDF clipboard copy notice:', e);
+            }
+
+            if (copiedPdf && typeof showInAppToast === 'function') {
+                showInAppToast('📎 PDF கோப்பு Copy ஆகிவிட்டது — WhatsApp-ல் Ctrl + V அழுத்தி அனுப்புங்கள்!');
+            }
+
+            const message = isCompleted
+                ? `வணக்கம் ${custName} அவர்களே,\n\nஉங்கள் *${serviceLabel}* சான்றிதழ் / அட்டை தயாராகிவிட்டது ✅${appNo ? `\n📌 பதிவு எண்: *${appNo}*` : ''}\n\n— *${shopName}*`
+                : `வணக்கம் ${custName} அவர்களே,\n\nஉங்கள் *${serviceLabel}* விண்ணப்பம் வெற்றிகரமாகச் சமர்ப்பிக்கப்பட்டுவிட்டது ✅${appNo ? `\n📌 பதிவு எண்: *${appNo}*` : ''}\n\n— *${shopName}*`;
 
             const waUrl = `https://wa.me/91${cleanMob}?text=${encodeURIComponent(message)}`;
             window.open(waUrl, '_blank', 'noopener');

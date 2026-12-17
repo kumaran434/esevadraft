@@ -186,9 +186,12 @@ function buildMasterCloudPayload(payload) {
         tempMember: payload.tempMember !== undefined ? payload.tempMember : (cleanProfile.tempMember || null),
         tempUploads: payload.tempUploads || cleanDocs || null,
         step: payload.step || 'draft',
-        status: payload.applicationNumber ? 'SUBMITTED' : (payload.status || 'DRAFT_SAVED'),
+        status: payload.status === 'COMPLETED' ? 'COMPLETED' : (payload.applicationNumber ? 'SUBMITTED' : (payload.status || 'DRAFT_SAVED')),
+        certificateReady: Boolean(payload.certificateReady || payload.status === 'COMPLETED'),
         applicationNumber: payload.applicationNumber || null,
         applicationPdfUrl: payload.applicationPdfUrl || null,
+        submittedAt: payload.submittedAt || null,
+        billing: payload.billing || null,
         storageUrls: cleanUrls,
         lastUpdated: payload.lastUpdated
     };
@@ -442,6 +445,14 @@ async function saveApp(keyOrMobile, draftData = {}, options = {}) {
         applicationNumber: draftData.applicationNumber !== undefined ? (draftData.applicationNumber || null) : (existing?.applicationNumber || null),
         applicationPdfUrl: draftData.applicationPdfUrl !== undefined ? (draftData.applicationPdfUrl || null) : (existing?.applicationPdfUrl || null),
         certificateUrl: draftData.certificateUrl !== undefined ? (draftData.certificateUrl || null) : (existing?.certificateUrl || null),
+        submittedAt: draftData.submittedAt || existing?.submittedAt || ((draftData.status === 'SUBMITTED' || draftData.applicationNumber) ? new Date().toISOString() : null),
+        billing: (draftData.billing && typeof draftData.billing === 'object')
+            ? {
+                chargedAmount: Math.max(0, Number(draftData.billing.chargedAmount) || 0),
+                govtCost: Math.max(0, Number(draftData.billing.govtCost) || 0),
+                updatedAt: draftData.billing.updatedAt || new Date().toISOString()
+            }
+            : (existing?.billing || null),
         storageUrls: mergedStorageUrls,
         base64Docs: mergedBase64Docs,
         lastUpdated: new Date().toISOString()
@@ -737,6 +748,8 @@ function toCardSummary(draftId, d) {
         ),
         canNumber: prof.canNumber || d.canNumber || null,
         headAadhaar: prof.headAadhaar || d.headAadhaar || null,
+        submittedAt: d.submittedAt || null,
+        billing: d.billing || null,
         lastUpdated: d.lastUpdated
     };
 }

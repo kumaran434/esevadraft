@@ -22,7 +22,7 @@
                 <span class="brand-text-wrap">
                     <span class="brand-title-row">
                         <span class="brand-name">eSeva<span class="accent">Draft</span></span>
-                        <span class="version-pill js-version-badge">v1.1.69</span>
+                        <span class="version-pill js-version-badge">v1.1.70</span>
                     </span>
                     <span class="brand-sub">தமிழ்நாடு அரசு சேவைகள் AI • Desktop Suite</span>
                 </span>
@@ -68,7 +68,7 @@
                             <i class="fa-brands fa-windows"></i>
                             <span class="btn-download-meta">
                                 <span class="btn-download-title">Windows-க்கு பதிவிறக்கம் செய்க</span>
-                                <span class="btn-download-sub">eSevaDraft Desktop Setup (<span class="js-version-text">v1.1.69</span>) • 64-bit .exe</span>
+                                <span class="btn-download-sub">eSevaDraft Desktop Setup (<span class="js-version-text">v1.1.70</span>) • 64-bit .exe</span>
                             </span>
                         </a>
 
@@ -306,6 +306,7 @@
                     <p>
                         <strong>Windows SmartScreen குறிப்பு:</strong> முதல் முறை நிறுவும்போது <em>"Windows protected your PC"</em> என்ற நீலத் திரை தோன்றினால்,
                         அதில் உள்ள <strong>"More info"</strong> என்பதை கிளிக் செய்து <strong>"Run anyway"</strong> பொத்தானை அழுத்தினால் மென்பொருள் பாதுகாப்பாக நிறுவப்படும்.
+                        <button type="button" onclick="window.openEsevaInstallHelpModal && window.openEsevaInstallHelpModal()" style="margin-left:8px; padding:3px 10px; border-radius:6px; border:1px solid #d97706; background:#ffffff; color:#92400e; font-size:11.5px; font-weight:700; cursor:pointer;">⚠️ இன்ஸ்டால் ஆகலையா? உதவி கேளுங்கள்</button>
                     </p>
                 </div>
             </div>
@@ -321,7 +322,7 @@
                         <i class="fa-brands fa-windows"></i>
                         <span class="btn-download-meta">
                             <span class="btn-download-title">eSevaDraft Desktop பதிவிறக்கம் (.exe)</span>
-                            <span class="btn-download-sub">பதிப்பு <span class="js-version-text">v1.1.69</span> • Windows 10 / 11 (64-bit)</span>
+                            <span class="btn-download-sub">பதிப்பு <span class="js-version-text">v1.1.70</span> • Windows 10 / 11 (64-bit)</span>
                         </span>
                     </a>
                 </div>
@@ -338,7 +339,7 @@
             <div class="footer-meta">
                 <span><i class="fa-brands fa-windows"></i> Windows Desktop App</span>
                 <span>•</span>
-                <span>பதிப்பு: <strong class="js-version-text" style="color:#e2e8f0;">v1.1.69</strong></span>
+                <span>பதிப்பு: <strong class="js-version-text" style="color:#e2e8f0;">v1.1.70</strong></span>
                 <span>•</span>
                 <span>&copy; <span id="footerYear">2026</span> eSevaDraft</span>
             </div>
@@ -364,7 +365,7 @@
                 const m = String(v || '').match(/(\d+)\.(\d+)\.(\d+)/);
                 return m ? (parseInt(m[1], 10) * 10000 + parseInt(m[2], 10) * 100 + parseInt(m[3], 10)) : 0;
             }
-            const EMBEDDED_VER = '1.1.69';
+            const EMBEDDED_VER = '1.1.70';
             fetch('/api/download/version', { cache: 'no-store' })
                 .then(function (r) { return r.ok ? r.json() : null; })
                 .then(function (data) {
@@ -392,5 +393,6 @@
             });
         })();
     </script>
+    <script src="/js/modules/download_assistant.js?v=1169d"></script>
 </body>
 </html>

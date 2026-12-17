@@ -299,6 +299,86 @@
         return html;
     }
 
+    function renderDownloadFunnelTab(funnel) {
+        const f = funnel || { counts: {}, conversionPct: 0, reasonBreakdown: {}, osBreakdown: {}, recentReports: [] };
+        const c = f.counts || {};
+        const issuesTotal = (c.linkFailed || 0) + (c.helpReported || 0) + (c.incompatible || 0);
+
+        let html = `
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(145px, 1fr)); gap:10px; margin-bottom:14px;">
+                <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:10px 12px;">
+                    <div style="font-size:11px; font-weight:700; color:#475569;">📥 டவுன்லோட் கிளிக்</div>
+                    <div style="font-size:20px; font-weight:900; color:#0f172a; margin-top:2px;">${c.clicked || 0}</div>
+                </div>
+                <div style="background:#ecfdf5; border:1px solid #a7f3d0; border-radius:10px; padding:10px 12px;">
+                    <div style="font-size:11px; font-weight:700; color:#065f46;">🚀 முதல் முறை திறப்பு</div>
+                    <div style="font-size:20px; font-weight:900; color:#059669; margin-top:2px;">${c.firstLaunch || 0} <span style="font-size:11px; font-weight:700; color:#047857;">(${f.conversionPct || 0}%)</span></div>
+                </div>
+                <div style="background:#fffbeb; border:1px solid #fde68a; border-radius:10px; padding:10px 12px;">
+                    <div style="font-size:11px; font-weight:700; color:#92400e;">💻 32-bit / Mobile</div>
+                    <div style="font-size:20px; font-weight:900; color:#d97706; margin-top:2px;">${c.incompatible || 0}</div>
+                </div>
+                <div style="background:#fef2f2; border:1px solid #fecaca; border-radius:10px; padding:10px 12px;">
+                    <div style="font-size:11px; font-weight:700; color:#991b1b;">⚠️ உதவி / லிங்க் பிழை</div>
+                    <div style="font-size:20px; font-weight:900; color:#dc2626; margin-top:2px;">${(c.helpReported || 0) + (c.linkFailed || 0)}</div>
+                </div>
+            </div>
+        `;
+
+        const reasonEntries = Object.entries(f.reasonBreakdown || {}).sort((a, b) => b[1] - a[1]);
+        if (reasonEntries.length > 0) {
+            html += `<div style="font-size:12px; font-weight:800; color:#0f172a; margin-bottom:6px;">📊 எந்தக் காரணத்தால் ஆபரேட்டர்கள் நின்றார்கள்?</div>`;
+            html += `<div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:14px;">`;
+            html += reasonEntries.map(([lbl, cnt]) =>
+                `<span style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:5px 10px; font-size:11.5px; font-weight:700; color:#1e293b;">${escapeHtml(lbl)} <strong style="color:#dc2626;">×${cnt}</strong></span>`
+            ).join('');
+            html += `</div>`;
+        }
+
+        const reports = Array.isArray(f.recentReports) ? f.recentReports : [];
+        if (reports.length === 0) {
+            html += `
+                <div style="text-align:center; padding:26px 16px; color:#64748b; background:#f8fafc; border:1px dashed #cbd5e1; border-radius:12px;">
+                    <div style="font-size:24px; margin-bottom:4px;">✅</div>
+                    <div style="font-size:13px; font-weight:700; color:#1e293b;">இன்ஸ்டால் / டவுன்லோட் சிக்கல் எதுவும் பதிவாகவில்லை!</div>
+                    <div style="font-size:11.5px; margin-top:3px;">வெப்சைட்டில் யாரேனும் டவுன்லோட் செய்ய முடியாமல் உதவி கேட்டால் உடனே இங்கே தோன்றும்.</div>
+                </div>
+            `;
+            return html;
+        }
+
+        html += `<div style="font-size:12px; font-weight:800; color:#0f172a; margin-bottom:8px;">🚨 சமீபத்திய டவுன்லோட் / இன்ஸ்டால் புகார்கள் (${issuesTotal})</div>`;
+        html += reports.map(r => {
+            const isLink = r.eventType === 'DOWNLOAD_LINK_FAILED';
+            const isIncomp = r.eventType === 'DOWNLOAD_BLOCKED_INCOMPATIBLE';
+            const badgeBg = isLink ? '#fef2f2' : (isIncomp ? '#fffbeb' : '#eff6ff');
+            const badgeCol = isLink ? '#dc2626' : (isIncomp ? '#b45309' : '#1d4ed8');
+            const badgeTxt = isLink ? 'லிங்க் பிழை' : (isIncomp ? 'பொருந்தாத கணினி' : 'இன்ஸ்டால் உதவி');
+            const waReply = r.contactMobile
+                ? `<a href="https://wa.me/91${escapeHtml(r.contactMobile)}?text=${encodeURIComponent('வணக்கம்! eSevaDraft Desktop நிறுவல் தொடர்பாக நீங்கள் அனுப்பிய உதவித் தகவல் கிடைத்தது. இப்போது உதவத் தயாராக உள்ளோம்.')}" target="_blank" rel="noopener" style="height:26px; padding:0 10px; border-radius:7px; background:#ecfdf5; border:1px solid #86efac; color:#047857; font-size:11px; font-weight:800; text-decoration:none; display:inline-flex; align-items:center; gap:5px;">📲 WhatsApp-ல் உதவு</a>`
+                : '';
+            return `
+                <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:10px; padding:10px 12px; margin-bottom:8px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                            <span style="background:${badgeBg}; color:${badgeCol}; padding:2px 8px; border-radius:6px; font-size:10.5px; font-weight:800;">${badgeTxt}</span>
+                            <strong style="font-size:12.5px; color:#0f172a;">${escapeHtml(r.reasonLabel || r.errorDetail || r.eventType)}</strong>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:8px;">
+                            ${waReply}
+                            <span style="font-size:10.5px; color:#64748b;">${escapeHtml(formatAgo(r.timestamp))}</span>
+                        </div>
+                    </div>
+                    <div style="font-size:11.5px; color:#475569; margin-top:5px;">
+                        💻 <b>${escapeHtml(r.os || 'Unknown')}</b> (${escapeHtml(r.arch || 'unknown')})${r.browser ? ` • 🌐 ${escapeHtml(r.browser)}` : ''}${r.contactMobile ? ` • 📱 <b>+91 ${escapeHtml(r.contactMobile)}</b>` : ''}
+                    </div>
+                    ${r.note ? `<div style="font-size:11.5px; color:#334155; background:#f8fafc; border-radius:6px; padding:6px 8px; margin-top:5px;">"${escapeHtml(r.note)}"</div>` : ''}
+                </div>
+            `;
+        }).join('');
+        return html;
+    }
+
     function renderAdminRadarModal() {
         const snap = radarSnapshot;
         if (!snap) return;
@@ -308,6 +388,7 @@
         setTxt('adminRadarStatSilent', snap.unreadSilent || 0);
         setTxt('adminRadarStatFeedback', snap.feedbackCount || 0);
         setTxt('adminRadarStatLearned', snap.learnedCount || 0);
+        setTxt('adminRadarStatDownloads', snap.downloadFunnel?.counts?.clicked || 0);
 
         document.querySelectorAll('.admin-radar-tab-btn').forEach(btn => {
             const tab = btn.getAttribute('data-radar-tab');
@@ -325,6 +406,8 @@
             body.innerHTML = renderGroupCards(snap.silentGroups, 'எந்த அமைதியான பிழையும் (Mismatch / Unknown Doc / Override) பதிவாகவில்லை!');
         } else if (activeTab === 'feedback') {
             body.innerHTML = renderFeedbackTab(snap.feedbacks);
+        } else if (activeTab === 'downloads') {
+            body.innerHTML = renderDownloadFunnelTab(snap.downloadFunnel);
         } else {
             body.innerHTML = renderLearnedTab(snap.learnedMemory, snap.minPromoteCount || 2);
         }

@@ -105,15 +105,12 @@ async function waitForHumanFinalSubmitOnly(page, {
         return { submitted: false, reason: 'browser_closed', refNo: '' };
     }
 
-    const hudTitle = '🛡️ இறுதிச் சமர்ப்பிப்பு மனிதப் பூட்டு (Pre-Submit Human Gate)';
-    const hudSub = `${serviceLabel} 100% நிரப்பப்பட்டது! ஆட்டோமேஷன் இறுதிச் சமர்ப்பிப்பை அழுத்தாது — நீங்களே Chrome-ல் சரிபார்த்து "பதிவு செய்" அழுத்தவும். சமர்ப்பித்ததும் விண்ணப்ப PDF தானாகப் பதிவிறக்கப்படும்!`;
+    const hudTitle = '🛡️ இறுதிச் சமர்ப்பிப்பு (Submit)';
+    const hudSub = 'நீங்களே சரிபார்த்து Submit அழுத்துங்கள் — முடிந்ததும் அப்ளிகேஷன் பிரிண்ட்/PDF-ஐ நானே எடுத்துத் தருகிறேன்!';
 
     await showBrowserHud(hudTitle, hudSub, 'approval', page).catch(() => {});
     onProgress(
-        `🛡️ **[கட்டாய இறுதிச் சமர்ப்பிப்பு மனிதப் பூட்டு — Pre-Submit Human Gate]**\n` +
-        `✅ ${serviceLabel} விவரங்கள் & ஆவணங்கள் 100% நிரப்பப்பட்டுவிட்டன!\n` +
-        `🔒 **முக்கிய விதி:** ஆட்டோமேஷன் ஒருபோதும் இறுதிச் சமர்ப்பிப்பு (Final Submit) பொத்தானை அழுத்தாது.\n` +
-        `👉 நீங்களே Chrome திரையில் விவரங்களைச் சரிபார்த்து இறுதி **"பதிவு செய் / சமர்ப்பி"** பொத்தானை அழுத்தவும் — நீங்கள் சமர்ப்பித்தவுடன் அரசு குறிப்பு எண்ணை எடுத்து **அதிகாரப்பூர்வ விண்ணப்ப PDF-ஐ ஆப் தானாகவே பதிவிறக்கித் தரும்!**`
+        `🛡️ **இறுதிச் சமர்ப்பிப்பு:** நீங்களே சரிபார்த்து **"பதிவு செய் / Submit"** அழுத்துங்கள் — முடிந்ததும் அப்ளிகேஷன் பிரிண்ட்/PDF-ஐ நானே எடுத்துத் தருகிறேன்!`
     );
 
     const deadline = Date.now() + timeoutMs;
@@ -166,11 +163,53 @@ async function waitForHumanFinalSubmitOnly(page, {
 }
 
 /**
+ * Ensures TNPDS portal pages (Home, Application Status, Print/Popup tab) are rendered in Tamil
+ * before triggering Print / Application PDF capture.
+ * Safely clicks ONLY the top header "தமிழ்" language toggle (never clicks "English" or body links).
+ */
+async function ensureTnpdsTamilLanguage(targetPage, { allowNavigation = true } = {}) {
+    if (!targetPage || (typeof targetPage.isClosed === 'function' && targetPage.isClosed())) {
+        return false;
+    }
+    try {
+        const switched = await targetPage.evaluate((canNav) => {
+            const candidates = Array.from(document.querySelectorAll('a, button, span, li'));
+            for (const el of candidates) {
+                const txt = String(el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim();
+                if (!/^(?:தமிழ்|தமிழ்\s*\(Tamil\))$/i.test(txt)) continue;
+                const rect = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
+                if (!rect || rect.width < 10 || rect.height < 10 || rect.top > 220) continue;
+                const style = window.getComputedStyle ? window.getComputedStyle(el) : null;
+                if (style && (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0')) continue;
+                const href = String(el.getAttribute('href') || '').trim();
+                if (!canNav && href && !href.startsWith('#') && !/^javascript:/i.test(href)) {
+                    continue;
+                }
+                el.click();
+                return true;
+            }
+            return false;
+        }, Boolean(allowNavigation)).catch(() => false);
+
+        if (switched) {
+            if (typeof targetPage.waitForTimeout === 'function') {
+                await targetPage.waitForTimeout(1000).catch(() => {});
+            } else {
+                await new Promise((r) => setTimeout(r, 1000));
+            }
+        }
+        return Boolean(switched);
+    } catch (_) {
+        return false;
+    }
+}
+
+/**
  * Automatically downloads the official TNPDS Application PDF using the captured Reference Number.
  * Strategy:
  *  1. First checks if a direct Download / Print button is already visible on the confirmation page.
  *  2. Otherwise navigates to TNPDS Application Status lookup ("மின்னணு அட்டை விண்ணப்பத்தின் நிலை"),
- *     enters the Reference Number, submits the status check, and clicks Download Application PDF.
+ *     ensures Tamil UI language, enters the Reference Number, submits the status check, and clicks Download Application PDF.
  */
 async function downloadOfficialTnpdsApplicationPdf(page, appRefNo, {
     receiptsDir,
@@ -235,12 +274,12 @@ async function downloadOfficialTnpdsApplicationPdf(page, appRefNo, {
                 }
             }
 
-            // Handle case where TNPDS opens official PDF / Printable Application in a new tab
+                    // Handle case where TNPDS opens official PDF / Printable Application in a new tab
             const popupPage = await popupPromise;
             if (popupPage && !popupPage.isClosed()) {
                 try {
                     await popupPage.waitForLoadState('domcontentloaded', { timeout: 12000 }).catch(() => {});
-                    await popupPage.waitForTimeout(1500).catch(() => {});
+                    await popupPage.waitForTimeout(1200).catch(() => {});
                     const popUrl = popupPage.url() || '';
                     if (/\.pdf($|\?)|blob:|application\/pdf/i.test(popUrl)) {
                         const pdfBytes = await popupPage.evaluate(async (u) => {
@@ -256,6 +295,8 @@ async function downloadOfficialTnpdsApplicationPdf(page, appRefNo, {
                             return true;
                         }
                     }
+                    // Ensure printable TNPDS tab displays in Tamil before capturing PDF
+                    await ensureTnpdsTamilLanguage(popupPage, { allowNavigation: true }).catch(() => {});
                     // Render printable tab cleanly to PDF (via screenshot -> PDFKit so it works in headed Chrome too)
                     const pngBuf = await popupPage.screenshot({ fullPage: true }).catch(() => null);
                     if (pngBuf && pngBuf.length > 500) {
@@ -284,7 +325,8 @@ async function downloadOfficialTnpdsApplicationPdf(page, appRefNo, {
         onProgress(`📥 அரசு குறிப்பு எண் (**${cleanRef}**) மூலம் அதிகாரப்பூர்வ TNPDS விண்ணப்ப PDF பதிவிறக்கப்படுகிறது...`);
         await showBrowserHud('📥 அதிகாரப்பூர்வ PDF பதிவிறக்கம்', `குறிப்பு எண் ${cleanRef} — விண்ணப்ப PDF பெறப்படுகிறது...`, 'info', page).catch(() => {});
 
-        // Fast path: direct download button on confirmation page
+        // Fast path: switch in-place Angular UI to Tamil if currently English, then click direct download button on confirmation page
+        await ensureTnpdsTamilLanguage(page, { allowNavigation: false }).catch(() => {});
         if (await tryClickDownloadButton()) {
             const userDlCopy = deliverSavedReceiptToUserDownloads(savePath, saveFilename);
             onProgress(`✅ **அதிகாரப்பூர்வ TNPDS விண்ணப்ப PDF (${saveFilename}) நேரடியாகப் பதிவிறக்கப்பட்டு திறக்கப்பட்டது!** 📄`);
@@ -313,9 +355,10 @@ async function downloadOfficialTnpdsApplicationPdf(page, appRefNo, {
             }
         } catch (_) {}
 
-        // Standard TNPDS Post-Submit Schedule: Home -> Smart Card Application Status -> Enter Reference Number -> Download Application
+        // Standard TNPDS Post-Submit Schedule: Home -> Ensure Tamil -> Smart Card Application Status -> Enter Reference Number -> Download Application
         await page.goto('https://www.tnpds.gov.in/pages/home', { waitUntil: 'networkidle', timeout: 35000 }).catch(() => {});
-        await page.waitForTimeout(1500).catch(() => {});
+        await page.waitForTimeout(1200).catch(() => {});
+        await ensureTnpdsTamilLanguage(page, { allowNavigation: true }).catch(() => {});
 
         const statusCardSelectors = serviceType === 'NEW_CARD'
             ? [
@@ -376,6 +419,7 @@ async function downloadOfficialTnpdsApplicationPdf(page, appRefNo, {
                 if (await checkBtn.count().catch(() => 0) > 0) {
                     await checkBtn.click({ force: true }).catch(() => {});
                     await page.waitForTimeout(3500).catch(() => {});
+                    await ensureTnpdsTamilLanguage(page, { allowNavigation: false }).catch(() => {});
                 }
 
                 // Poll up to 8s for Download Application button to appear after status lookup
@@ -409,5 +453,6 @@ module.exports = {
     parseTnpdsRefFromText,
     extractTnpdsReferenceNumber,
     waitForHumanFinalSubmitOnly,
+    ensureTnpdsTamilLanguage,
     downloadOfficialTnpdsApplicationPdf
 };

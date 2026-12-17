@@ -321,7 +321,7 @@
                         <h1 style="margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.45px; color: #ffffff; display: inline-flex; align-items: baseline; line-height: 1.05;">
                             <span class="brand-word-eseva">eSeva</span><span class="brand-word-draft">Draft</span>
                         </h1>
-                        <span id="headerAppVersionBadge" title="தற்போதைய பதிப்பு (App Version)" style="font-size: 9.5px; font-weight: 800; padding: 1.5px 6px; border-radius: 5px; background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(52, 211, 153, 0.42); color: #6ee7b7; letter-spacing: 0.3px; line-height: 1.3; vertical-align: middle;">v1.1.69</span>
+                        <span id="headerAppVersionBadge" title="தற்போதைய பதிப்பு (App Version)" style="font-size: 9.5px; font-weight: 800; padding: 1.5px 6px; border-radius: 5px; background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(52, 211, 153, 0.42); color: #6ee7b7; letter-spacing: 0.3px; line-height: 1.3; vertical-align: middle;">v1.1.70</span>
                     </div>
                     <span class="brand-subtitle-text" style="font-size: 10.5px; color: #94a3b8; font-weight: 600; display: block; margin-top: 2px;">தமிழ்நாடு அரசு சேவைகள் ஏஐ • Smart AI</span>
                 </div>
@@ -342,6 +342,9 @@
                         window.applyEsevaUiTheme = function() {
                             document.body.classList.remove('eseva-pro-ui');
                             document.body.classList.add('eseva-studio-ui');
+                            if (window.esevaDesktopBridge && window.esevaDesktopBridge.isDesktopApp) {
+                                document.body.classList.add('eseva-desktop-overlay');
+                            }
                             try { localStorage.setItem('eseva_ui_theme_v3', 'studio'); } catch (_) {}
                         };
                         window.applyEsevaUiTheme();
@@ -465,12 +468,12 @@
         <!-- Universal Web Browser Download Notification Banner -->
         <div id="universalWebDownloadBanner" style="display: none; background: linear-gradient(90deg, #064e3b 0%, #065f46 50%, #047857 100%); color: #ffffff; padding: 9px 18px; font-size: 13px; font-weight: 600; align-items: center; justify-content: space-between; border-bottom: 1.5px solid #10b981; box-shadow: 0 2px 8px rgba(0,0,0,0.18); z-index: 100000; flex-shrink: 0;">
             <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                <span class="app-version-tag" style="background: rgba(255,255,255,0.22); padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 800; letter-spacing: 0.5px; border: 1px solid rgba(255,255,255,0.3);">புதிய பதிப்பு v1.1.69</span>
+                <span class="app-version-tag" style="background: rgba(255,255,255,0.22); padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 800; letter-spacing: 0.5px; border: 1px solid rgba(255,255,255,0.3);">புதிய பதிப்பு v1.1.70</span>
                 <span>💻 தமிழ்நாடு அரசு சேவைகளை (TNeGA & TNPDS) உங்கள் கம்ப்யூட்டரில் அதிவேகமாக ஆட்டோமேஷன் செய்ய எங்கள் விண்டோஸ் ஆப்பை உடனே டவுன்லோட் செய்து பயன்படுத்தவும்!</span>
             </div>
             <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
                 <a href="/api/download/desktop-app" download="eSevaDraft-Desktop-Setup.exe" style="display: inline-flex; align-items: center; gap: 6px; background: #ffffff; color: #065f46; font-weight: 800; font-size: 12px; padding: 6px 14px; border-radius: 6px; text-decoration: none; box-shadow: 0 2px 6px rgba(0,0,0,0.2); transition: transform 0.15s;">
-                    <i class="fa-brands fa-windows" style="color: #0284c7; font-size: 14px;"></i> 📥 விண்டோஸ் ஆப் பதிவிறக்குக (<span class="app-version-num">v1.1.69</span>)
+                    <i class="fa-brands fa-windows" style="color: #0284c7; font-size: 14px;"></i> 📥 விண்டோஸ் ஆப் பதிவிறக்குக (<span class="app-version-num">v1.1.70</span>)
                 </a>
                 <button type="button" onclick="document.getElementById('universalWebDownloadBanner').style.display='none'" style="background: transparent; border: none; color: #a7f3d0; font-size: 16px; cursor: pointer; padding: 0 6px;" title="மூடுக">✕</button>
             </div>
@@ -532,7 +535,7 @@
                                     <div>
                                         <div style="display: flex; align-items: center; gap: 6px;">
                                             <h4 style="margin: 0; font-size: 14.5px; font-weight: 800; color: #ffffff;">விண்டோஸ் டெஸ்க்டாப் ஆப்</h4>
-                                            <span class="app-version-num" style="background: #10b981; color: #ffffff; padding: 1px 7px; border-radius: 6px; font-size: 10px; font-weight: 800;">v1.1.69</span>
+                                            <span class="app-version-num" style="background: #10b981; color: #ffffff; padding: 1px 7px; border-radius: 6px; font-size: 10px; font-weight: 800;">v1.1.70</span>
                                         </div>
                                         <p style="margin: 2px 0 0 0; font-size: 11.5px; color: #cbd5e1;">அரசு போர்ட்டல் அதிவேக ஃபார்ம் ஆட்டோமேஷனை உங்கள் கம்ப்யூட்டரில் இயக்க</p>
                                     </div>
@@ -618,7 +621,7 @@
                                     அரசு போர்ட்டல் ஃபார்ம் ஆட்டோமேஷனை உங்கள் கம்ப்யூட்டரில் இயக்க எங்கள் ஆப்பைப் பயன்படுத்தவும்.
                                 </div>
                                 <a href="/api/download/desktop-app" download="eSevaDraft-Desktop-Setup.exe" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 16px; background: #16a34a; color: white; border-radius: 6px; font-size: 11.5px; font-weight: 800; text-decoration: none; box-shadow: 0 2px 6px rgba(22,163,74,0.3);">
-                                    <i class="fa-solid fa-download"></i> 📥 Download Windows Setup (v1.1.69)
+                                    <i class="fa-solid fa-download"></i> 📥 Download Windows Setup (v1.1.70)
                                 </a>
                             </div>
                         </div>
@@ -704,7 +707,7 @@
                     <div id="expressHomeScrollBody" style="flex: 1; overflow-y: auto; padding: 20px 26px; background: #fafafa;"></div>
 
                     <!-- Pinned Bottom Action Bar (Active Service View Only — buttons ALWAYS locked right, never wrap left!) -->
-                    <div id="expressHomeFooterBar" style="display: none; padding: 11px 26px; background: #ffffff; border-top: 1px solid #e5e7eb; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: nowrap; flex-shrink: 0;">
+                    <div id="expressHomeFooterBar" style="display: none; position: relative; z-index: 25; padding: 11px 26px; background: #ffffff; border-top: 1px solid #e5e7eb; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: nowrap; flex-shrink: 0;">
                         <div id="expressHomeFooterStatus" style="flex: 1; min-width: 0; font-size: 12px; font-weight: 600; color: #52525b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"></div>
                         <div style="display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; flex-shrink: 0; margin-left: auto;">
                             <button type="button" id="btnExpressHomeSavePartial" onclick="window.saveExpressLabToDraftAndOpenEdit(true)" style="height: 38px; padding: 0 15px; border-radius: 9px; border: 1px solid #d4d4d8; background: #ffffff; color: #18181b; font-size: 12.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; transition: all 0.15s;">
@@ -1412,7 +1415,7 @@
                         <!-- Big Download Button -->
                         <div style="margin-bottom: 20px;">
                             <a id="hubDownloadBtn" href="/api/download/desktop-app" download="eSevaDraft-Desktop-Setup.exe" style="display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 14px 32px; background: linear-gradient(135deg, #16a34a 0%, #15803d 100%); color: white; border-radius: 12px; font-weight: 800; font-size: 16px; text-decoration: none; box-shadow: 0 6px 18px rgba(22,163,74,0.35); transition: transform 0.2s;">
-                                <i class="fa-brands fa-windows" style="font-size: 20px;"></i> 📥 விண்டோஸ் ஆப் பதிவிறக்குக (Download App <span class="app-version-num">v1.1.69</span>)
+                                <i class="fa-brands fa-windows" style="font-size: 20px;"></i> 📥 விண்டோஸ் ஆப் பதிவிறக்குக (Download App <span class="app-version-num">v1.1.70</span>)
                             </a>
                         </div>
 
@@ -1495,6 +1498,9 @@
                     </div>
 
 
+                    <!-- Clean Daily Accounts & Application Summary Bar -->
+                    <div id="operatorAccountsSummaryBar" style="margin-bottom: 14px;"></div>
+
                     <!-- Search and Status Filters -->
                     <div style="margin-bottom: 14px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
                         <div style="flex: 1; min-width: 250px; position: relative;">
@@ -1503,9 +1509,9 @@
                         </div>
                         <div style="display: flex; gap: 6px; flex-wrap: wrap;" id="operatorFilterButtons">
                             <button class="filter-pill active" onclick="setDraftFilter('ALL', this)"><i class="fa-solid fa-users" style="font-size: 11px;"></i> அனைத்தும் (<span id="countAll">0</span>)</button>
+                            <button class="filter-pill" onclick="setDraftFilter('DRAFTS', this)"><i class="fa-solid fa-floppy-disk" style="font-size: 11px; color: #52525b;"></i> சேமிக்கப்பட்டது (<span id="countDrafts">0</span>)</button>
                             <button class="filter-pill" onclick="setDraftFilter('SUBMITTED', this)"><i class="fa-solid fa-paper-plane" style="font-size: 11px; color: #059669;"></i> சமர்ப்பிக்கப்பட்டது (<span id="countSubmitted">0</span>)</button>
                             <button class="filter-pill" onclick="setDraftFilter('COMPLETED', this)"><i class="fa-solid fa-circle-check" style="font-size: 11px; color: #059669;"></i> முடிந்தது (<span id="countCompleted">0</span>)</button>
-                            <button class="filter-pill" onclick="setDraftFilter('TRASH', this)" style="border-color: #fecaca; color: #dc2626;"><i class="fa-solid fa-trash-can" style="font-size: 11px;"></i> குப்பைத்தொட்டி (<span id="countTrash">0</span>)</button>
                         </div>
                     </div>
                     <!-- Customer Cards Grid -->
@@ -1984,21 +1990,21 @@
                     <!-- ================================================================== -->
                     <!-- TOOL 4 PANE: DIGITAL SIGNATURE (DRAW, TYPE, OR PHOTO UPLOAD)       -->
                     <!-- ================================================================== -->
-                    <div id="toolPane-digital-sign" style="display: none; background: white; border-radius: 14px; padding: 18px; border: 1.5px solid #e2e8f0; box-shadow: 0 2px 8px rgba(0,0,0,0.04);">
+                    <div id="toolPane-digital-sign" style="display: none; background: #ffffff; border-radius: 14px; padding: 18px; border: 1px solid #e4e4e7;">
                         
                         <!-- 3 Signature Mode Selector Tabs: 1. Draw, 2. Type, 3. Photo Upload + Quick Document Upload -->
                         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 10px;">
-                            <div style="display: inline-flex; background: #f1f5f9; padding: 4px; border-radius: 10px; gap: 4px; flex-wrap: wrap;">
-                                <button type="button" id="btnTool4ModeDraw" onclick="switchTool4SigMode('draw')" style="height: 34px; padding: 0 14px; border: none; border-radius: 8px; background: #7e22ce; color: white; font-size: 12px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
+                            <div style="display: inline-flex; background: #f4f4f5; padding: 4px; border-radius: 10px; gap: 4px; flex-wrap: wrap;">
+                                <button type="button" id="btnTool4ModeDraw" onclick="switchTool4SigMode('draw')" style="height: 34px; padding: 0 14px; border: none; border-radius: 8px; background: #059669; color: white; font-size: 12px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
                                     <i class="fa-solid fa-pen-nib"></i> 1. வரைக (Draw)
                                 </button>
-                                <button type="button" id="btnTool4ModeType" onclick="switchTool4SigMode('type')" style="height: 34px; padding: 0 14px; border: none; border-radius: 8px; background: transparent; color: #475569; font-size: 12px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
+                                <button type="button" id="btnTool4ModeType" onclick="switchTool4SigMode('type')" style="height: 34px; padding: 0 14px; border: none; border-radius: 8px; background: transparent; color: #3f3f46; font-size: 12px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
                                     <i class="fa-solid fa-keyboard"></i> 2. டைப் செய்க (Type)
                                 </button>
-                                <button type="button" id="btnTool4ModeUpload" onclick="switchTool4SigMode('upload')" style="height: 34px; padding: 0 14px; border: none; border-radius: 8px; background: transparent; color: #475569; font-size: 12px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
+                                <button type="button" id="btnTool4ModeUpload" onclick="switchTool4SigMode('upload')" style="height: 34px; padding: 0 14px; border: none; border-radius: 8px; background: transparent; color: #3f3f46; font-size: 12px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
                                     <i class="fa-solid fa-camera"></i> 3. கையொப்பப் போட்டோ
                                 </button>
-                                <button type="button" onclick="document.getElementById('tool4DocSignInput').click()" style="height: 34px; padding: 0 14px; border: 1.5px solid #16a34a; border-radius: 8px; background: #ecfdf5; color: #065f46; font-size: 12px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
+                                <button type="button" onclick="document.getElementById('tool4DocSignInput').click()" style="height: 34px; padding: 0 14px; border: 1.5px solid #059669; border-radius: 8px; background: #ecfdf5; color: #065f46; font-size: 12px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
                                     <i class="fa-solid fa-file-arrow-up"></i> 📄 ஆவணம் அப்லோட் (Sign Document)
                                 </button>
                             </div>
@@ -2016,15 +2022,15 @@
 
                         <!-- MODE A: DRAW SIGNATURE BOX -->
                         <div id="tool4PaneDraw" style="display: block; margin-bottom: 10px;">
-                            <div style="border: 2px dashed #a855f7; background: #ffffff; border-radius: 12px; padding: 6px; text-align: center;">
+                            <div style="border: 1.5px dashed #10b981; background: #ffffff; border-radius: 12px; padding: 6px; text-align: center;">
                                 <canvas id="tool4SigDrawCanvas" width="700" height="145" style="width: 100%; height: 140px; background: #ffffff; border-radius: 8px; cursor: crosshair; touch-action: none;"></canvas>
                             </div>
                         </div>
 
                         <!-- MODE B: TYPE SIGNATURE BOX (NEW!) -->
                         <div id="tool4PaneType" style="display: none; margin-bottom: 14px;">
-                            <div style="border: 2px dashed #a855f7; background: #f8fafc; border-radius: 12px; padding: 16px;">
-                                <input type="text" id="tool4TypeSigInput" placeholder="உங்கள் பெயரை இங்கே டைப் செய்யவும் (எ.கா: Kumaran K)" oninput="renderTypedSignatures(this.value)" style="width: 100%; height: 42px; padding: 0 14px; border: 1.5px solid #a855f7; border-radius: 8px; font-size: 15px; font-weight: 700; box-sizing: border-box; margin-bottom: 12px; outline: none; background: white;">
+                            <div style="border: 1.5px dashed #10b981; background: #fafafa; border-radius: 12px; padding: 16px;">
+                                <input type="text" id="tool4TypeSigInput" placeholder="உங்கள் பெயரை இங்கே டைப் செய்யவும் (எ.கா: Kumaran K)" oninput="renderTypedSignatures(this.value)" style="width: 100%; height: 42px; padding: 0 14px; border: 1.5px solid #059669; border-radius: 8px; font-size: 15px; font-weight: 700; box-sizing: border-box; margin-bottom: 12px; outline: none; background: white;">
                                 <div id="tool4TypedStylesGrid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px;"></div>
                             </div>
                         </div>
@@ -2032,13 +2038,13 @@
                         <!-- MODE C: UPLOAD SIGNATURE PHOTO BOX -->
                         <div id="tool4PaneUpload" style="display: none; margin-bottom: 14px;">
                             <input type="file" id="tool4WhitePaperSigInput" accept="image/*" style="display: none;" onchange="handleTool4WhitePaperSigUpload(this)">
-                            <div onclick="document.getElementById('tool4WhitePaperSigInput').click()" style="border: 2px dashed #a855f7; background: #faf5ff; border-radius: 12px; padding: 24px 16px; text-align: center; cursor: pointer;">
-                                <i class="fa-solid fa-camera" style="font-size: 28px; color: #7e22ce; margin-bottom: 6px; display: block;"></i>
-                                <div style="font-size: 14.5px; font-weight: 800; color: #581c87;">வெள்ளைத் தாளில் போட்ட கையொப்பப் போட்டோவை அப்லோட் செய்க</div>
-                                <div style="font-size: 11.5px; color: #7e22ce; margin-top: 2px;">வெள்ளை பின்னணி தானாகவே நீக்கப்பட்டு தெளிவான கையொப்பமாக மாறும்</div>
+                            <div onclick="document.getElementById('tool4WhitePaperSigInput').click()" style="border: 1.5px dashed #10b981; background: #ecfdf5; border-radius: 12px; padding: 24px 16px; text-align: center; cursor: pointer;">
+                                <i class="fa-solid fa-camera" style="font-size: 28px; color: #059669; margin-bottom: 6px; display: block;"></i>
+                                <div style="font-size: 14.5px; font-weight: 800; color: #111827;">வெள்ளைத் தாளில் போட்ட கையொப்பப் போட்டோவை அப்லோட் செய்க</div>
+                                <div style="font-size: 11.5px; color: #047857; margin-top: 2px;">வெள்ளை பின்னணி தானாகவே நீக்கப்பட்டு தெளிவான கையொப்பமாக மாறும்</div>
                             </div>
-                            <div style="display: flex; align-items: center; gap: 10px; margin-top: 10px; background: #f8fafc; padding: 8px 12px; border-radius: 8px; border: 1px solid #e2e8f0;">
-                                <span style="font-size: 11.5px; font-weight: 700; color: #475569;">துல்லியம்:</span>
+                            <div style="display: flex; align-items: center; gap: 10px; margin-top: 10px; background: #fafafa; padding: 8px 12px; border-radius: 8px; border: 1px solid #e4e4e7;">
+                                <span style="font-size: 11.5px; font-weight: 700; color: #3f3f46;">துல்லியம்:</span>
                                 <input type="range" id="tool4CleanThresholdRange" min="110" max="230" value="180" onchange="handleTool4WhitePaperSigUpload()" style="flex: 1;">
                                 <select id="tool4CleanInkSelect" onchange="handleTool4WhitePaperSigUpload()" style="height: 30px; padding: 0 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 11.5px; font-weight: 700;">
                                     <option value="blue">Blue Ink</option>
@@ -2050,9 +2056,9 @@
                         </div>
 
                         <!-- STEP 1 ACTIVE SIGNATURE PREVIEW & STANDALONE DOWNLOAD BAR -->
-                        <div style="background: repeating-conic-gradient(#f1f5f9 0% 25%, #ffffff 0% 50%) 50% / 16px 16px; border: 1.5px solid #cbd5e1; border-radius: 12px; padding: 8px 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
+                        <div style="background: repeating-conic-gradient(#f1f5f9 0% 25%, #ffffff 0% 50%) 50% / 16px 16px; border: 1px solid #e4e4e7; border-radius: 12px; padding: 8px 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
                             <div style="display: flex; align-items: center; gap: 12px; flex: 1; min-width: 200px; min-height: 48px;">
-                                <span style="background: #f3e8ff; color: #6b21a8; border: 1px solid #d8b4fe; padding: 4px 10px; border-radius: 6px; font-size: 11.5px; font-weight: 800; white-space: nowrap;">
+                                <span style="background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; padding: 4px 10px; border-radius: 6px; font-size: 11.5px; font-weight: 800; white-space: nowrap;">
                                     படி 1: தயாரான கையொப்பம்
                                 </span>
                                 <div style="flex: 1; display: flex; align-items: center; justify-content: center;">
@@ -2061,10 +2067,10 @@
                                 </div>
                             </div>
                             <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                                <button type="button" onclick="downloadActiveTransparentSignature()" title="வெறும் கையொப்பம் மட்டும் PNG ஆக" style="height: 34px; padding: 0 12px; background: #f8fafc; color: #334155; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
+                                <button type="button" onclick="downloadActiveTransparentSignature()" title="வெறும் கையொப்பம் மட்டும் PNG ஆக" style="height: 34px; padding: 0 12px; background: #ffffff; color: #18181b; border: 1px solid #d4d4d8; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
                                     <i class="fa-solid fa-download"></i> கையொப்பம் PNG
                                 </button>
-                                <button type="button" onclick="downloadActiveSignatureAsGovtJpg()" title="வெறும் கையொப்பம் மட்டும் <20KB JPG ஆக" style="height: 34px; padding: 0 12px; background: #f8fafc; color: #166534; border: 1.5px solid #86efac; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
+                                <button type="button" onclick="downloadActiveSignatureAsGovtJpg()" title="வெறும் கையொப்பம் மட்டும் <20KB JPG ஆக" style="height: 34px; padding: 0 12px; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
                                     <i class="fa-solid fa-file-image"></i> கையொப்பம் JPG (&lt;20 KB)
                                 </button>
                             </div>
@@ -2073,23 +2079,23 @@
                         <!-- ========================================================================= -->
                         <!-- STEP 2 & 3: UPLOAD DOCUMENT -> PLACE SIGNATURE -> DOWNLOAD FULL DOCUMENT  -->
                         <!-- ========================================================================= -->
-                        <div style="border: 2px solid #7e22ce; background: #faf5ff; border-radius: 14px; padding: 16px;">
+                        <div style="border: 1.5px solid #a7f3d0; background: #fafafa; border-radius: 14px; padding: 16px;">
                             <input type="file" id="tool4DocSignInput" accept="image/*,.pdf,application/pdf,.jpg,.jpeg,.png,.webp" style="display: none;" onchange="handleTool4DocSignSelected(this)">
 
                             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">
                                 <div style="display: flex; align-items: center; gap: 8px;">
-                                    <span style="background: #7e22ce; color: white; padding: 4px 10px; border-radius: 6px; font-size: 11.5px; font-weight: 800;">
+                                    <span style="background: #059669; color: white; padding: 4px 10px; border-radius: 6px; font-size: 11.5px; font-weight: 800;">
                                         படி 2 &amp; 3: ஆவணத்தில் கையொப்பம் இட்டு முழு ஆவணத்தையும் பதிவிறக்குக
                                     </span>
                                 </div>
-                                <button type="button" id="btnTool4ChangeDoc" onclick="document.getElementById('tool4DocSignInput').click()" style="display: none; height: 30px; padding: 0 12px; background: white; color: #6b21a8; border: 1.5px solid #d8b4fe; border-radius: 6px; font-size: 11.5px; font-weight: 800; cursor: pointer; align-items: center; gap: 5px;">
+                                <button type="button" id="btnTool4ChangeDoc" onclick="document.getElementById('tool4DocSignInput').click()" style="display: none; height: 30px; padding: 0 12px; background: white; color: #065f46; border: 1px solid #a7f3d0; border-radius: 6px; font-size: 11.5px; font-weight: 800; cursor: pointer; align-items: center; gap: 5px;">
                                     <i class="fa-solid fa-folder-open"></i> வேறு ஆவணம் மாற்று
                                 </button>
                             </div>
 
                             <!-- Empty Upload Prompt for Document -->
-                            <div id="tool4DocEmptyPrompt" onclick="document.getElementById('tool4DocSignInput').click()" ondragover="event.preventDefault(); this.style.borderColor='#7e22ce';" ondragleave="this.style.borderColor='#c084fc';" ondrop="event.preventDefault(); if(event.dataTransfer.files.length) handleTool4DocSignSelected(event.dataTransfer.files[0]);" style="border: 2px dashed #c084fc; background: white; border-radius: 12px; padding: 26px 16px; text-align: center; cursor: pointer;">
-                                <div style="width: 52px; height: 52px; border-radius: 50%; background: #f3e8ff; color: #7e22ce; display: inline-flex; align-items: center; justify-content: center; font-size: 24px; margin-bottom: 8px;">
+                            <div id="tool4DocEmptyPrompt" onclick="document.getElementById('tool4DocSignInput').click()" ondragover="event.preventDefault(); this.style.borderColor='#059669';" ondragleave="this.style.borderColor='#d4d4d8';" ondrop="event.preventDefault(); if(event.dataTransfer.files.length) handleTool4DocSignSelected(event.dataTransfer.files[0]);" style="border: 1.5px dashed #d4d4d8; background: white; border-radius: 12px; padding: 26px 16px; text-align: center; cursor: pointer;">
+                                <div style="width: 48px; height: 48px; border-radius: 12px; background: #ecfdf5; border: 1px solid #d1fae5; color: #059669; display: inline-flex; align-items: center; justify-content: center; font-size: 21px; margin-bottom: 10px;">
                                     <i class="fa-solid fa-file-signature"></i>
                                 </div>
                                 <div style="font-size: 15px; font-weight: 800; color: #0f172a; margin-bottom: 4px;">
@@ -2104,9 +2110,9 @@
                             <!-- Interactive Document + Draggable Signature Stage -->
                             <div id="tool4DocSignStageWrap" style="display: none; flex-direction: column; gap: 12px;">
                                 <!-- Top Bar: Page Pills (for Multi-Page PDF) + Signature Controls -->
-                                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; background: white; padding: 10px 12px; border-radius: 10px; border: 1px solid #e9d5ff;">
+                                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; background: white; padding: 10px 12px; border-radius: 10px; border: 1px solid #d1fae5;">
                                     <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                                        <span id="tool4DocFileNameBadge" style="font-size: 12px; font-weight: 800; color: #581c87;">document.pdf</span>
+                                        <span id="tool4DocFileNameBadge" style="font-size: 12px; font-weight: 800; color: #065f46;">document.pdf</span>
                                         <div id="tool4DocPagePills" style="display: flex; gap: 4px; flex-wrap: wrap;"></div>
                                     </div>
                                     <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
@@ -2130,12 +2136,12 @@
                                 <div style="display: flex; flex-direction: column; align-items: center; background: #0f172a; border-radius: 12px; padding: 12px; border: 2px solid #334155; overflow: auto; max-height: 540px;">
                                     <canvas id="tool4DocSignCanvas" width="640" height="860" style="max-width: 100%; height: auto; background: white; border-radius: 6px; box-shadow: 0 10px 25px rgba(0,0,0,0.35); touch-action: none; cursor: move;"></canvas>
                                 </div>
-                                <div style="font-size: 11.5px; color: #6b21a8; font-weight: 700; text-align: center;">
+                                <div style="font-size: 11.5px; color: #047857; font-weight: 700; text-align: center;">
                                     🖱️ <b>மவுஸால் கையொப்பத்தை இழுத்து (Drag)</b> ஆவணத்தில் எந்த இடத்தில் வேண்டுமானாலும் வைக்கலாம். மூலைகளை இழுத்து (Resize) அளவை மாற்றலாம்!
                                 </div>
 
                                 <!-- Bottom Action Bar: Download Full Signed Document (PDF or JPG) -->
-                                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; background: white; padding: 12px 14px; border-radius: 10px; border: 1.5px solid #d8b4fe;">
+                                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; background: white; padding: 12px 14px; border-radius: 10px; border: 1px solid #d1fae5;">
                                     <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                                         <span style="font-size: 12px; font-weight: 800; color: #334155;">PDF அளவு:</span>
                                         <select id="tool4SignedDocKbSelect" style="height: 36px; padding: 0 10px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 12px; font-weight: 700; background: #f8fafc;">
@@ -3639,9 +3645,9 @@
                 </div>
                 <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;" id="operatorFilterButtonsModal">
                     <button class="filter-pill active" onclick="setDraftFilter('ALL', this)"><i class="fa-solid fa-users" style="font-size: 11px;"></i> அனைத்தும் (<span class="countAllSpan">0</span>)</button>
+                    <button class="filter-pill" onclick="setDraftFilter('DRAFTS', this)"><i class="fa-solid fa-floppy-disk" style="font-size: 11px;"></i> சேமிக்கப்பட்டது (<span class="countDraftsSpan">0</span>)</button>
                     <button class="filter-pill" onclick="setDraftFilter('SUBMITTED', this)"><i class="fa-solid fa-paper-plane" style="font-size: 11px;"></i> ✅ சமர்ப்பிக்கப்பட்டது (<span class="countSubmittedSpan">0</span>)</button>
-                    <button class="filter-pill" onclick="setDraftFilter('COMPLETED', this)"><i class="fa-solid fa-certificate" style="font-size: 11px;"></i> 🎉 முடிந்தது / சான்றிதழ் தயார் (<span class="countCompletedSpan">0</span>)</button>
-                    <button class="filter-pill" onclick="setDraftFilter('TRASH', this)" style="border-color: #fecaca; color: #dc2626;"><i class="fa-solid fa-trash-can" style="font-size: 11px;"></i> 🗑️ குப்பைத்தொட்டி (<span class="countTrashSpan">0</span>)</button>
+                    <button class="filter-pill" onclick="setDraftFilter('COMPLETED', this)"><i class="fa-solid fa-certificate" style="font-size: 11px;"></i> 🎉 முடிந்தது (<span class="countCompletedSpan">0</span>)</button>
                     <div class="desk-view-toggle" style="margin-left: auto;" role="group" aria-label="பார்வை முறை">
                         <button type="button" class="desk-view-btn active" data-desk-view="list" onclick="setOperatorDeskViewMode('list')" title="பட்டியல் பார்வை (List)">
                             <i class="fa-solid fa-list"></i>
@@ -3781,7 +3787,7 @@
 
             <div style="display: flex; flex-direction: column; gap: 10px;">
                 <a href="/api/download/desktop-app" download="eSevaDraft-Desktop-Setup.exe" style="display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 20px; background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; border-radius: 10px; font-weight: 800; font-size: 14px; text-decoration: none; box-shadow: 0 4px 14px rgba(16,185,129,0.35);">
-                    <i class="fa-brands fa-windows"></i> 📥 ஆப் டவுன்லோட் செய்க (Download App <span class="app-version-num">v1.1.69</span>)
+                    <i class="fa-brands fa-windows"></i> 📥 ஆப் டவுன்லோட் செய்க (Download App <span class="app-version-num">v1.1.70</span>)
                 </a>
                 <span style="font-size: 11px; color: #64748b; text-align: center;">
                     ஏற்கனவே இன்ஸ்டால் செய்திருந்தால்: உங்கள் கம்ப்யூட்டரில் உள்ள <b>eSevaDraft</b> ஆப்பைத் திறக்கவும்
@@ -3819,7 +3825,8 @@
     <script src="js/cartridges/tnega_widow.js"></script>
 
     <script src="js/modules/service_plugins.js"></script>
-    <script src="js/modules/operator_drafts.js?v=1169b"></script>
+    <script src="js/modules/operator_accounts.js?v=1169c"></script>
+    <script src="js/modules/operator_drafts.js?v=1169c"></script>
     <script src="js/modules/operator_intake.js"></script>
     <script src="js/modules/citizen_view.js"></script>
     <script src="js/modules/auth_session.js"></script>
@@ -3838,6 +3845,7 @@
     <script src="js/modules/eseva_tools.js?v=1169a"></script>
     <script src="js/modules/field_lab_ui.js"></script>
     <script src="js/modules/share_and_feedback.js?v=1168e"></script>
+    <script src="js/modules/download_assistant.js?v=1169d"></script>
 
     <!-- Founder-Only Admin Radar Modal -->
     <div id="adminRadarModal" onclick="if(event.target===this) closeAdminRadarModal();" style="display:none; position:fixed; inset:0; z-index:9998; background:rgba(15,23,42,0.68); backdrop-filter:blur(4px); align-items:center; justify-content:center; padding:18px;">
@@ -3859,7 +3867,7 @@
                 </div>
             </div>
 
-            <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; padding:12px 18px; background:#f8fafc; border-bottom:1px solid #e2e8f0;">
+            <div style="display:grid; grid-template-columns:repeat(5, 1fr); gap:10px; padding:12px 18px; background:#f8fafc; border-bottom:1px solid #e2e8f0;">
                 <div onclick="switchAdminRadarTab('critical')" style="cursor:pointer; background:#ffffff; border:1.5px solid #fecaca; border-radius:10px; padding:9px 12px;">
                     <div style="font-size:11px; font-weight:700; color:#991b1b;">🔴 முக்கிய எரர்கள்</div>
                     <div id="adminRadarStatCritical" style="font-size:20px; font-weight:900; color:#dc2626; margin-top:2px;">0</div>
@@ -3876,6 +3884,10 @@
                     <div style="font-size:11px; font-weight:700; color:#5b21b6;">🧠 AI கற்ற விதிகள்</div>
                     <div id="adminRadarStatLearned" style="font-size:20px; font-weight:900; color:#7c3aed; margin-top:2px;">0</div>
                 </div>
+                <div onclick="switchAdminRadarTab('downloads')" style="cursor:pointer; background:#ffffff; border:1.5px solid #a7f3d0; border-radius:10px; padding:9px 12px;">
+                    <div style="font-size:11px; font-weight:700; color:#065f46;">📥 டவுன்லோட்</div>
+                    <div id="adminRadarStatDownloads" style="font-size:20px; font-weight:900; color:#059669; margin-top:2px;">0</div>
+                </div>
             </div>
 
             <div style="display:flex; gap:8px; padding:10px 18px; border-bottom:1px solid #e2e8f0; background:#ffffff; flex-wrap:wrap;">
@@ -3883,6 +3895,7 @@
                 <button type="button" class="admin-radar-tab-btn" data-radar-tab="silent" onclick="switchAdminRadarTab('silent')" style="height:32px; padding:0 13px; border-radius:999px; border:none; font-size:12px; font-weight:800; cursor:pointer;">⚠️ அமைதியான பிழைகள் (3 Guards)</button>
                 <button type="button" class="admin-radar-tab-btn" data-radar-tab="feedback" onclick="switchAdminRadarTab('feedback')" style="height:32px; padding:0 13px; border-radius:999px; border:none; font-size:12px; font-weight:800; cursor:pointer;">💬 ஆபரேட்டர் கருத்துகள்</button>
                 <button type="button" class="admin-radar-tab-btn" data-radar-tab="learned" onclick="switchAdminRadarTab('learned')" style="height:32px; padding:0 13px; border-radius:999px; border:none; font-size:12px; font-weight:800; cursor:pointer;">🧠 AI கற்ற விதிகள்</button>
+                <button type="button" class="admin-radar-tab-btn" data-radar-tab="downloads" onclick="switchAdminRadarTab('downloads')" style="height:32px; padding:0 13px; border-radius:999px; border:none; font-size:12px; font-weight:800; cursor:pointer;">📥 டவுன்லோட் கண்காணிப்பு</button>
             </div>
 
             <div id="adminRadarBody" style="padding:14px 18px; overflow-y:auto; flex:1; background:#ffffff;"></div>

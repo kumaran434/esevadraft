@@ -50,6 +50,9 @@ contextBridge.exposeInMainWorld('esevaDesktopBridge', {
     // Direct Native File Saver (for Tools, Photos, and Base64 downloads)
     saveFileDirect: (payload) => ipcRenderer.invoke('save-file-direct', payload),
 
+    // Native OS File Clipboard Copy (allows instant Ctrl+V PDF attachment inside WhatsApp!)
+    copyFileToClipboard: (payload) => ipcRenderer.invoke('copy-file-to-clipboard', payload),
+
     // Listen for download completion event
     onDownloadCompleted: (callback) => {
         ipcRenderer.on('download-completed', (_event, info) => callback(info));

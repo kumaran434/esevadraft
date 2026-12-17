@@ -53,6 +53,25 @@ async function produceCompliantPassportPhoto(inputPath, options = {}) {
         const rotMeta = await sharp(inputPath).rotate().metadata();
         const imgW = rotMeta.width || 600;
         const imgH = rotMeta.height || 800;
+        const inputSizeBytes = fs.statSync(inputPath).size;
+        const inputBaseName = path.basename(inputPath);
+        const isAlreadyStudioPassport = /^(?:PassportPhoto|studio_passport_)\d+\.jpe?g$/i.test(inputBaseName);
+
+        // ZERO DOUBLE-PROCESSING CLARITY LOCK:
+        // If this photo was ALREADY face-cropped & saved by Passport Studio during Express upload
+        // and already satisfies this portal's exact dimension + KB ceiling (without white-bg opt-in),
+        // return it directly — NEVER re-crop, re-sharpen, or double-JPEG-compress!
+        const fitsPolicyDims = targetMaxKb >= 100
+            ? (imgW <= baseW + 4 && imgH <= baseH + 4)
+            : (imgW === baseW && imgH === baseH);
+        if (
+            isAlreadyStudioPassport &&
+            options.cleanBackgroundToWhite !== true &&
+            inputSizeBytes <= targetMaxBytes &&
+            fitsPolicyDims
+        ) {
+            return inputPath;
+        }
 
         // 2. Discover Face Bounding Box if not provided
         let faceBox = options.faceBoundingBox || options.boundingBox || null;
@@ -161,18 +180,23 @@ async function produceCompliantPassportPhoto(inputPath, options = {}) {
             } catch (_) {}
         }
 
-        await sharp(studioRgbBuf, { raw: { width: outW, height: outH, channels: 3 } })
-            .modulate({
-                brightness: 1.03,
-                saturation: 1.04
-            })
-            .sharpen({
-                sigma: 1.15,
-                m1: 1.4,
-                m2: 0.5
-            })
+        let outSharp = sharp(studioRgbBuf, { raw: { width: outW, height: outH, channels: 3 } });
+        // Crop-only purity when keeping original background: ZERO color/brightness/sharpen distortion!
+        if (options.keepOriginalBackground !== true) {
+            outSharp = outSharp
+                .modulate({
+                    brightness: 1.03,
+                    saturation: 1.04
+                })
+                .sharpen({
+                    sigma: 1.15,
+                    m1: 1.4,
+                    m2: 0.5
+                });
+        }
+        await outSharp
             .jpeg({
-                quality: baseQuality,
+                quality: options.keepOriginalBackground === true && targetMaxKb >= 100 ? Math.max(baseQuality, 96) : baseQuality,
                 chromaSubsampling: targetMaxKb >= 100 ? '4:4:4' : '4:2:0'
             })
             .toFile(outputPath);

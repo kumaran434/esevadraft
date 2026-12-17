@@ -224,6 +224,41 @@ function registerIpcHandlers({ getMainWindow, getActiveModule, setActiveModule }
         }
     });
 
+    ipcMain.handle('copy-file-to-clipboard', async (_event, payload) => {
+        try {
+            const { base64Data, filename } = payload || {};
+            if (!base64Data || !filename) return { success: false, error: 'Data and filename required' };
+            const cleanBase64 = String(base64Data).replace(/^data:[^;]+;base64,/, '');
+            const buffer = Buffer.from(cleanBase64, 'base64');
+            if (!buffer || buffer.length < 100) return { success: false, error: 'Empty PDF payload' };
+
+            const os = require('os');
+            const { execFile } = require('child_process');
+            const shareDir = path.join(os.tmpdir(), 'esevadraft_whatsapp_share');
+            if (!fs.existsSync(shareDir)) fs.mkdirSync(shareDir, { recursive: true });
+            const safeFilename = String(filename).replace(/[^a-zA-Z0-9._-]+/g, '_');
+            const targetPath = path.join(shareDir, safeFilename);
+            fs.writeFileSync(targetPath, buffer);
+
+            if (process.platform === 'win32') {
+                const psCmd = "Add-Type -AssemblyName System.Windows.Forms; $col = New-Object System.Collections.Specialized.StringCollection; [void]$col.Add($env:ESEVA_CLIP_PATH); [System.Windows.Forms.Clipboard]::SetFileDropList($col)";
+                await new Promise((resolve, reject) => {
+                    execFile('powershell.exe', ['-NoProfile', '-STA', '-Command', psCmd], {
+                        env: { ...process.env, ESEVA_CLIP_PATH: targetPath },
+                        windowsHide: true,
+                        timeout: 8000
+                    }, (err) => {
+                        if (err) reject(err);
+                        else resolve();
+                    });
+                });
+            }
+            return { success: true, filePath: targetPath, fileName: safeFilename };
+        } catch (e) {
+            return { success: false, error: e.message };
+        }
+    });
+
     ipcMain.handle('restore-focus', async () => {
         try {
             const win = getMainWindow();

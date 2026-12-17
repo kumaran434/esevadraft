@@ -47,16 +47,16 @@ function hasBuiltInPostSubmitAutomation(serviceName = '') {
 function buildPreSubmitHandoverMessage({ serviceName = '', hasPostSubmitSteps = false, postSubmitSummary = '' } = {}) {
     const hasPost = Boolean(hasPostSubmitSteps || hasBuiltInPostSubmitAutomation(serviceName));
     if (hasPost) {
-        const postLabel = String(postSubmitSummary || 'விண்ணப்ப எண் சேமிப்பு & PDF பதிவிறக்கம்').trim();
+        const postLabel = String(postSubmitSummary || 'பிரிண்ட் & PDF பதிவிறக்கம்').trim();
         return {
-            title: '🛡️ இறுதிச் சமர்ப்பிப்பு — நீங்களே சரிபார்த்து Submit அழுத்தவும்',
-            body: `அனைத்து விவரங்களும் நிரப்பப்பட்டுவிட்டன! ஒருமுறை சரிபார்த்து நீங்களே இறுதிச் சமர்ப்பிப்பு (Submit) அழுத்துங்கள் — நீங்கள் முடித்தவுடன் அடுத்த கட்டத்தை (${postLabel}) நான் தானாக முடித்துத் தருகிறேன்!`,
+            title: '🛡️ இறுதிச் சமர்ப்பிப்பு — நீங்களே Submit அழுத்தவும்',
+            body: `சரிபார்த்து நீங்களே Submit அழுத்துங்கள் — முடிந்ததும் அடுத்த ${postLabel} நானே தொடர்கிறேன்!`,
             hasPostSubmitSteps: true
         };
     }
     return {
-        title: '🛡️ இறுதிச் சமர்ப்பிப்பு — நீங்களே சரிபார்த்து Submit அழுத்தவும்',
-        body: 'அனைத்து விவரங்களும் நிரப்பப்பட்டுவிட்டன! ஒருமுறை சரிபார்த்து நீங்களே இறுதிச் சமர்ப்பிப்பு (Submit / Payment) செய்யுங்கள் — அதன்பின் ஏதேனும் ரசீது பதிவிறக்கம் அல்லது விண்ணப்ப எண் வந்தால் ஆப் தானாகச் சேமித்துத் திறந்து தரும்!',
+        title: '🛡️ இறுதிச் சமர்ப்பிப்பு — நீங்களே Submit அழுத்தவும்',
+        body: 'சரிபார்த்து நீங்களே Submit / Payment செய்யுங்கள் — முடிந்ததும் ரசீது & விண்ணப்ப எண்ணை ஆப் சேமித்துத் தரும்!',
         hasPostSubmitSteps: false
     };
 }
@@ -89,14 +89,14 @@ async function showUniversalPreSubmitBanner(page, {
                     'left:50%',
                     'transform:translateX(-50%)',
                     'z-index:2147483646',
-                    'width:460px',
-                    'max-width:92vw',
+                    'width:370px',
+                    'max-width:90vw',
                     'box-sizing:border-box',
                     'background:rgba(6, 78, 59, 0.96)',
                     'backdrop-filter:blur(12px)',
-                    'border:2px solid #34d399',
-                    'border-radius:14px',
-                    'padding:11px 14px',
+                    'border:1.5px solid #34d399',
+                    'border-radius:12px',
+                    'padding:9px 12px',
                     'color:#ffffff',
                     'font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Tamil Sangam MN",sans-serif',
                     'box-shadow:0 12px 34px rgba(0,0,0,0.48), 0 0 0 2px rgba(52,211,153,0.22)',

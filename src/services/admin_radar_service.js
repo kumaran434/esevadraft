@@ -406,6 +406,50 @@ async function reportOperatorOverrideGuard(opts = {}) {
     return { triggered: true, message: msg, logged };
 }
 
+/**
+ * Express Home Edit-Diff Telemetry (Admin Radar Visibility for Operator Edits):
+ * Logs exact field-level AI -> Operator corrections made on the Express Home screen
+ * (even 1 critical correction like Father->Husband or Gas Consumer Number!)
+ * so Founder sees EVERY Express Edit correction in Admin Radar!
+ */
+async function reportExpressEditDiffs(opts = {}) {
+    const rawDiffs = Array.isArray(opts.diffs) ? opts.diffs : [];
+    const cleanDiffs = rawDiffs
+        .filter(d => d && (d.field || d.label) && String(d.before ?? '').trim() !== String(d.after ?? '').trim())
+        .slice(0, 12)
+        .map(d => ({
+            field: String(d.field || '').slice(0, 60),
+            label: String(d.label || d.field || '').slice(0, 60),
+            before: String(d.before ?? '').trim().slice(0, 80),
+            after: String(d.after ?? '').trim().slice(0, 80)
+        }));
+
+    if (cleanDiffs.length === 0) {
+        return { triggered: false };
+    }
+
+    const previewParts = cleanDiffs.slice(0, 4).map(d => `${d.label}: "${d.before || '(காலி)'}" ➔ "${d.after || '(காலி)'}"`);
+    const msg = `எக்ஸ்பிரஸ் எடிட் திருத்தம் (${cleanDiffs.length}): ${previewParts.join(' | ')}`;
+
+    const logged = await emitSilentGuardEvent({
+        serviceName: opts.serviceName || 'EXPRESS_HOME',
+        step: 'EXPRESS_HOME_EDIT',
+        errorType: 'SILENT_OPERATOR_OVERRIDE',
+        errorMessage: msg.slice(0, 320),
+        customerMobile: opts.customerMobile || '',
+        operatorUid: opts.operatorUid || '',
+        operatorName: opts.operatorName || '',
+        operatorMobile: opts.operatorMobile || '',
+        extraInfo: {
+            source: 'EXPRESS_HOME_EDIT',
+            editCount: cleanDiffs.length,
+            changedFields: cleanDiffs.map(d => d.field || d.label),
+            diffs: cleanDiffs
+        }
+    }, { allowInTest: Boolean(opts.allowInTest) });
+    return { triggered: true, message: msg, editCount: cleanDiffs.length, logged };
+}
+
 // =========================================================================
 // ADMIN RADAR AGGREGATOR & MANAGEMENT ACTIONS
 // =========================================================================
@@ -506,6 +550,19 @@ async function buildAdminRadarSnapshot(options = {}) {
 
     const learnedCount = learnedVillages.length + learnedInitials.length + learnedFieldRules.length;
 
+    let downloadFunnel = {
+        counts: { clicked: 0, incompatible: 0, linkFailed: 0, helpReported: 0, firstLaunch: 0 },
+        conversionPct: 0,
+        totalEvents: 0,
+        osBreakdown: {},
+        reasonBreakdown: {},
+        recentReports: []
+    };
+    try {
+        const { getDownloadFunnelSummary } = require('./download_funnel_service');
+        downloadFunnel = await getDownloadFunnelSummary({ includeCloud: true });
+    } catch (_) {}
+
     return {
         enabled: true,
         generatedAt: new Date().toISOString(),
@@ -514,6 +571,7 @@ async function buildAdminRadarSnapshot(options = {}) {
         unreadSilent,
         totalCriticalGroups: criticalGroups.length,
         totalSilentGroups: silentGroups.length,
+        downloadFunnel,
         feedbackCount: visibleFeedbacks.length,
         learnedCount,
         minPromoteCount: MIN_PROMOTE_COUNT,
@@ -610,6 +668,7 @@ module.exports = {
     reportPortalMismatchGuard,
     reportUnknownDocumentGuard,
     reportOperatorOverrideGuard,
+    reportExpressEditDiffs,
     buildAdminRadarSnapshot,
     markRadarAlertResolved,
     deleteRadarAlert,

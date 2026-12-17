@@ -713,7 +713,7 @@ async function executeLiveDesktopAutomation(draftData, mainWindow, getActiveModu
 
     function isExpectedHumanWaitStep(msg = '') {
         const s = String(msg || '');
-        return /OTP|கடவுச்சொல்|Human Verification|I am human|பாதுகாப்பு சோதனை|Pre-Submit|இறுதிச் சமர்ப்பிப்பு|Co-Pilot உதவி|Co-Pilot காத்திருப்பு|பதிவு செய்.*அழுத்தவும்/i.test(s);
+        return /OTP|கடவுச்சொல்|கைபேசிக்கு அனுப்பப்பட்டுள்ளது|கேப்ட்சா|Captcha|Human Verification|I am human|பாதுகாப்பு சோதனை|Pre-Submit|இறுதிச் சமர்ப்பிப்பு|Co-Pilot உதவி|Co-Pilot காத்திருப்பு|பதிவு செய்.*அழுத்தவும்/i.test(s);
     }
 
     runCtx.copilotPromptShownForStep = '';
@@ -749,7 +749,7 @@ async function executeLiveDesktopAutomation(draftData, mainWindow, getActiveModu
                 } catch (_) {}
             }
 
-            if (!runCtx.stuckWarningSent && idleMs >= 120000) {
+            if (!runCtx.stuckWarningSent && idleMs >= 120000 && !isExpectedHumanWaitStep(runCtx.lastProgressMsg)) {
                 runCtx.stuckWarningSent = true;
                 writeLogEntry(`⏰ [120s Stuck Watchdog] ${runCtx.lastProgressMsg}`);
                 reportOperatorTelemetry({
