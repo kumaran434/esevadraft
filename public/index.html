@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="/vendor/fonts/fonts.css">
     <link rel="stylesheet" href="/vendor/fontawesome/css/all.min.css">
     <script src="/vendor/tailwind/tailwind.js"></script>
-    <link rel="stylesheet" href="css/base_layout.css">
+    <link rel="stylesheet" href="css/base_layout.css?v=1171g">
     <link rel="stylesheet" href="css/header.css">
     <link rel="stylesheet" href="css/main.css">
     <link rel="stylesheet" href="css/header_and_otp.css">
@@ -65,7 +65,7 @@
             padding: 0 !important;
             margin: 0 !important;
             border-radius: 8px !important;
-            display: inline-flex !important;
+            display: inline-flex;
             align-items: center !important;
             justify-content: center !important;
             background: rgba(255, 255, 255, 0.12) !important;
@@ -78,6 +78,9 @@
             outline: none !important;
             user-select: none !important;
             box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15) !important;
+        }
+        .nav-icon-btn[style*="display: none"] {
+            display: none !important;
         }
 
         .nav-icon-btn i {
@@ -321,7 +324,7 @@
                         <h1 style="margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.45px; color: #ffffff; display: inline-flex; align-items: baseline; line-height: 1.05;">
                             <span class="brand-word-eseva">eSeva</span><span class="brand-word-draft">Draft</span>
                         </h1>
-                        <span id="headerAppVersionBadge" title="தற்போதைய பதிப்பு (App Version)" style="font-size: 9.5px; font-weight: 800; padding: 1.5px 6px; border-radius: 5px; background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(52, 211, 153, 0.42); color: #6ee7b7; letter-spacing: 0.3px; line-height: 1.3; vertical-align: middle;">v1.1.70</span>
+                        <span id="headerAppVersionBadge" title="தற்போதைய பதிப்பு (App Version)" style="font-size: 9.5px; font-weight: 800; padding: 1.5px 6px; border-radius: 5px; background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(52, 211, 153, 0.42); color: #6ee7b7; letter-spacing: 0.3px; line-height: 1.3; vertical-align: middle;">v1.1.72</span>
                     </div>
                     <span class="brand-subtitle-text" style="font-size: 10.5px; color: #94a3b8; font-weight: 600; display: block; margin-top: 2px;">தமிழ்நாடு அரசு சேவைகள் ஏஐ • Smart AI</span>
                 </div>
@@ -397,9 +400,15 @@
                     <i class="fa-solid fa-images" style="color: #fde68a;"></i>
                 </button>
 
-                <!-- 4B3. Founder-Only Admin Radar Bell Button (Strictly hidden for all other users/PCs) -->
-                <button id="btnAdminRadarNav" class="nav-icon-btn" onclick="openAdminRadarModal()" data-tooltip="Admin Radar — ஆபரேட்டர் எரர்கள், அமைதியான பிழைகள் & AI கற்றல்" title="Admin Radar (எரர் & AI கற்றல் கண்காணிப்பு)" style="display: none; position: relative; background: rgba(239, 68, 68, 0.18); border: 1.5px solid rgba(248, 113, 113, 0.55); color: #fecaca;">
-                    <i class="fa-solid fa-bell" style="color: #fca5a5;"></i>
+                <!-- 4B2B. Universal Operator Notifications Bell (Visible to ALL Operators) -->
+                <button id="btnOperatorNotifications" class="nav-icon-btn" onclick="openOperatorNotificationsModal()" data-tooltip="அறிவிப்புகள் (Notifications)" title="அறிவிப்புகள் (Notifications)" style="position: relative;">
+                    <i class="fa-regular fa-bell" style="color: #475569;"></i>
+                    <span id="operatorNotifBadge" style="display: none; position: absolute; top: -4px; right: -4px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px; background: #ef4444; color: #ffffff; font-size: 9.5px; font-weight: 900; align-items: center; justify-content: center; border: 2px solid #ffffff; box-shadow: 0 2px 5px rgba(239,68,68,0.45);">0</span>
+                </button>
+
+                <!-- 4B3. Founder-Only Admin Radar Button (Strictly hidden for all other users/PCs) -->
+                <button id="btnAdminRadarNav" class="nav-icon-btn" onclick="openAdminRadarModal()" data-tooltip="Admin Radar — ஆபரேட்டர் எரர்கள், அமைதியான பிழைகள் & அறிவிப்பு அனுப்பு" title="Admin Radar (எரர், AI கற்றல் & அறிவிப்பு)" style="display: none; position: relative; background: rgba(239, 68, 68, 0.18); border: 1.5px solid rgba(248, 113, 113, 0.55); color: #fecaca;">
+                    <i class="fa-solid fa-tower-broadcast" style="color: #fca5a5;"></i>
                     <span id="adminRadarUnreadBadge" style="display: none; position: absolute; top: -5px; right: -5px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #ef4444; color: #ffffff; font-size: 10px; font-weight: 900; align-items: center; justify-content: center; border: 2px solid #0f172a; box-shadow: 0 2px 6px rgba(239,68,68,0.6);">0</span>
                 </button>
 
@@ -468,12 +477,12 @@
         <!-- Universal Web Browser Download Notification Banner -->
         <div id="universalWebDownloadBanner" style="display: none; background: linear-gradient(90deg, #064e3b 0%, #065f46 50%, #047857 100%); color: #ffffff; padding: 9px 18px; font-size: 13px; font-weight: 600; align-items: center; justify-content: space-between; border-bottom: 1.5px solid #10b981; box-shadow: 0 2px 8px rgba(0,0,0,0.18); z-index: 100000; flex-shrink: 0;">
             <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                <span class="app-version-tag" style="background: rgba(255,255,255,0.22); padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 800; letter-spacing: 0.5px; border: 1px solid rgba(255,255,255,0.3);">புதிய பதிப்பு v1.1.70</span>
+                <span class="app-version-tag" style="background: rgba(255,255,255,0.22); padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 800; letter-spacing: 0.5px; border: 1px solid rgba(255,255,255,0.3);">புதிய பதிப்பு v1.1.72</span>
                 <span>💻 தமிழ்நாடு அரசு சேவைகளை (TNeGA & TNPDS) உங்கள் கம்ப்யூட்டரில் அதிவேகமாக ஆட்டோமேஷன் செய்ய எங்கள் விண்டோஸ் ஆப்பை உடனே டவுன்லோட் செய்து பயன்படுத்தவும்!</span>
             </div>
             <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
                 <a href="/api/download/desktop-app" download="eSevaDraft-Desktop-Setup.exe" style="display: inline-flex; align-items: center; gap: 6px; background: #ffffff; color: #065f46; font-weight: 800; font-size: 12px; padding: 6px 14px; border-radius: 6px; text-decoration: none; box-shadow: 0 2px 6px rgba(0,0,0,0.2); transition: transform 0.15s;">
-                    <i class="fa-brands fa-windows" style="color: #0284c7; font-size: 14px;"></i> 📥 விண்டோஸ் ஆப் பதிவிறக்குக (<span class="app-version-num">v1.1.70</span>)
+                    <i class="fa-brands fa-windows" style="color: #0284c7; font-size: 14px;"></i> 📥 விண்டோஸ் ஆப் பதிவிறக்குக (<span class="app-version-num">v1.1.72</span>)
                 </a>
                 <button type="button" onclick="document.getElementById('universalWebDownloadBanner').style.display='none'" style="background: transparent; border: none; color: #a7f3d0; font-size: 16px; cursor: pointer; padding: 0 6px;" title="மூடுக">✕</button>
             </div>
@@ -535,7 +544,7 @@
                                     <div>
                                         <div style="display: flex; align-items: center; gap: 6px;">
                                             <h4 style="margin: 0; font-size: 14.5px; font-weight: 800; color: #ffffff;">விண்டோஸ் டெஸ்க்டாப் ஆப்</h4>
-                                            <span class="app-version-num" style="background: #10b981; color: #ffffff; padding: 1px 7px; border-radius: 6px; font-size: 10px; font-weight: 800;">v1.1.70</span>
+                                            <span class="app-version-num" style="background: #10b981; color: #ffffff; padding: 1px 7px; border-radius: 6px; font-size: 10px; font-weight: 800;">v1.1.72</span>
                                         </div>
                                         <p style="margin: 2px 0 0 0; font-size: 11.5px; color: #cbd5e1;">அரசு போர்ட்டல் அதிவேக ஃபார்ம் ஆட்டோமேஷனை உங்கள் கம்ப்யூட்டரில் இயக்க</p>
                                     </div>
@@ -554,7 +563,28 @@
                             <img src="/favicon.svg" alt="eSevaDraft" width="40" height="40" style="width: 40px; height: 40px; border-radius: 10px; display: block; filter: drop-shadow(0 3px 8px rgba(6, 78, 59, 0.25));">
                             <h2 style="font-size: 24px; font-weight: 900; letter-spacing: -0.5px; margin: 0; color: #0f172a;">eSeva<span style="color: #10b981; font-weight: 900;">Draft</span></h2>
                         </div>
-                        <p style="margin: 0 0 16px 0; color: #059669; font-size: 13px; font-weight: 700; text-align: center;">🏪 இ-சேவை மையம் மேலாண்மை (Operator Desk)</p>
+                        <p style="margin: 0 0 14px 0; color: #059669; font-size: 13px; font-weight: 700; text-align: center;">🏪 இ-சேவை மையம் மேலாண்மை (Operator Desk)</p>
+
+                        <!-- 1-Click Google Sign-In (Works on both Web & Desktop via System Chrome) -->
+                        <button type="button" id="btnGoogleSignInTop" onclick="handleFirebaseGoogleLogin()" style="width: 100%; height: 42px; border-radius: 10px; border: 1.5px solid #cbd5e1; background: #ffffff; color: #0f172a; font-size: 13px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; box-shadow: 0 2px 6px rgba(15,23,42,0.06); margin-bottom: 8px; transition: all 0.15s;">
+                            <svg width="17" height="17" viewBox="0 0 48 48" aria-hidden="true">
+                                <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+                                <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+                                <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+                                <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+                            </svg>
+                            <span>Google மூலம் தொடரவும் (Continue with Google)</span>
+                        </button>
+                        <div id="googleDesktopAuthStatus" style="display: none; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; font-size: 11.5px; color: #1e40af; font-weight: 600; align-items: center; justify-content: space-between; gap: 8px;">
+                            <span><i class="fa-solid fa-spinner fa-spin"></i> 🌐 Chrome பிரவுசரில் Google கணக்கைத் தேர்ந்தெடுக்கவும்...</span>
+                            <button type="button" onclick="cancelDesktopGoogleLogin()" style="border: 1px solid #93c5fd; background: #ffffff; color: #1d4ed8; border-radius: 6px; padding: 2px 8px; font-size: 11px; font-weight: 700; cursor: pointer;">ரத்து</button>
+                        </div>
+
+                        <div style="display: flex; align-items: center; gap: 10px; margin: 10px 0 12px 0;">
+                            <div style="flex: 1; height: 1px; background: #e2e8f0;"></div>
+                            <span style="font-size: 11px; color: #64748b; font-weight: 600;">அல்லது Gmail &amp; கடவுச்சொல்</span>
+                            <div style="flex: 1; height: 1px; background: #e2e8f0;"></div>
+                        </div>
 
                         <!-- Operator Auth Mode Tabs (Sign In vs Sign Up) -->
                         <div class="auth-tabs" style="display: flex; gap: 6px; background: #f1f5f9; padding: 4px; border-radius: 12px; margin-bottom: 16px;">
@@ -579,8 +609,8 @@
                         <!-- 1. OPERATOR SIGN IN FORM -->
                         <div id="authFormLogin">
                             <div class="auth-input-group">
-                                <label><i class="fa-solid fa-mobile-screen"></i> ஆபரேட்டர் கைபேசி எண் அல்லது மின்னஞ்சல்:</label>
-                                <input type="text" id="loginIdentifier" placeholder="10-இலக்க மொபைல் எண் அல்லது மின்னஞ்சல்" autocomplete="username" onkeypress="if(event.key==='Enter') handleFirebaseLogin()">
+                                <label><i class="fa-solid fa-envelope"></i> மின்னஞ்சல் (Gmail):</label>
+                                <input type="email" id="loginIdentifier" placeholder="எ.கா: yourname@gmail.com" autocomplete="email" onkeypress="if(event.key==='Enter') handleFirebaseLogin()">
                             </div>
                             <div class="auth-input-group">
                                 <label><i class="fa-solid fa-lock"></i> ரகசியக் கடவுச்சொல் (Password):</label>
@@ -592,23 +622,18 @@
                                 </div>
                             </div>
                             <div style="text-align: right; margin-top: 2px; margin-bottom: 12px;">
-                                <a href="#" onclick="handleForgotPassword()" style="font-size: 11.5px; color: var(--primary); text-decoration: none; font-weight: 700;">கடவுச்சொல் மறந்துவிட்டதா?</a>
+                                <a href="#" onclick="event.preventDefault(); handleForgotPassword();" style="font-size: 11.5px; color: var(--primary); text-decoration: none; font-weight: 700;">கடவுச்சொல் மறந்துவிட்டதா?</a>
                             </div>
                             <button class="btn-auth-submit" id="btnLoginSubmit" onclick="handleFirebaseLogin()">
                                 <i class="fa-solid fa-arrow-right-to-bracket"></i> மையம் உள்நுழைவு (Sign In)
                             </button>
 
-                            <!-- DEV-ONLY QUICK LOGIN BUTTONS — Rendered only on localhost by JS -->
-                            <div id="devOnlyAuthButtons" style="display: none; margin-top: 10px;">
-                                <button type="button" onclick="completeAuthSession('9876543210', 'குமரன் இ-சேவை மையம்', 'operator@esevadraft.in', 'local_op_dev', 'operator')" style="width: 100%; height: 34px; background: #ecfdf5; border: 1.5px solid #10b981; border-radius: 8px; font-weight: 700; font-size: 11.5px; color: #065f46; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;">
-                                    <i class="fa-solid fa-desktop"></i> 🖥️ ஆபரேட்டர் சோதனை (Quick Dev Sign In)
-                                </button>
-                            </div>
+                            <!-- DEV-ONLY QUICK LOGIN BUTTONS REMOVED -->
 
                             <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; margin-top: 14px; text-align: left; display: flex; align-items: flex-start; gap: 8px;">
                                 <i class="fa-solid fa-shield-halved" style="color: #10b981; font-size: 14px; margin-top: 2px;"></i>
                                 <span style="font-size: 11px; color: #475569; line-height: 1.45;">
-                                    <b>பாதுகாப்பான ஆபரேட்டர் மையம்:</b> உங்கள் மையத்தின் கைபேசி எண் மற்றும் கடவுச்சொல் மூலம் வாடிக்கையாளர் வரைவுகள் மற்றும் அரசு சேவை மையப் பணிகளைத் தொடரலாம்.
+                                    <b>பாதுகாப்பான ஆபரேட்டர் மையம்:</b> உங்கள் Gmail முகவரி மற்றும் கடவுச்சொல் மூலம் உள்நுழையலாம். பாஸ்வேர்டு மறந்தால் அதே Gmail வழியாக இலவசமாக உடனே மீட்டமைக்கலாம்.
                                 </span>
                             </div>
 
@@ -621,7 +646,7 @@
                                     அரசு போர்ட்டல் ஃபார்ம் ஆட்டோமேஷனை உங்கள் கம்ப்யூட்டரில் இயக்க எங்கள் ஆப்பைப் பயன்படுத்தவும்.
                                 </div>
                                 <a href="/api/download/desktop-app" download="eSevaDraft-Desktop-Setup.exe" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 16px; background: #16a34a; color: white; border-radius: 6px; font-size: 11.5px; font-weight: 800; text-decoration: none; box-shadow: 0 2px 6px rgba(22,163,74,0.3);">
-                                    <i class="fa-solid fa-download"></i> 📥 Download Windows Setup (v1.1.70)
+                                    <i class="fa-solid fa-download"></i> 📥 Download Windows Setup (v1.1.72)
                                 </a>
                             </div>
                         </div>
@@ -634,11 +659,8 @@
                             </div>
 
                             <div class="auth-input-group">
-                                <label><i class="fa-solid fa-mobile-screen"></i> ஆபரேட்டர் கைபேசி எண் (Mobile):</label>
-                                <div class="phone-input-wrap">
-                                    <span>+91</span>
-                                    <input type="tel" id="signupMobile" placeholder="10-இலக்க எண்" maxlength="10" autocomplete="tel">
-                                </div>
+                                <label><i class="fa-solid fa-envelope"></i> மின்னஞ்சல் (Gmail):</label>
+                                <input type="email" id="signupEmail" placeholder="எ.கா: kumaranesevai@gmail.com" autocomplete="email">
                             </div>
 
                             <!-- 2-Column Row: Password & Confirm Password with Eye Toggles -->
@@ -670,7 +692,7 @@
                             <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; margin-top: 14px; text-align: left; display: flex; align-items: flex-start; gap: 8px;">
                                 <i class="fa-solid fa-circle-check" style="color: #10b981; font-size: 14px; margin-top: 2px;"></i>
                                 <span style="font-size: 11px; color: #475569; line-height: 1.45;">
-                                    <b>உடனடி மையம் கணக்கு:</b> பதிவு செய்தவுடன் உங்கள் இ-சேவை மையம் தயாராகிவிடும். வாடிக்கையாளர் விண்ணப்பங்களை உடனடியாக நிர்வகிக்கலாம்.
+                                    <b>உடனடி மையம் கணக்கு:</b> உங்கள் Gmail முகவரியே லாகின் ஐடி ஆகும். பாஸ்வேர்டு மறந்தால் அதே Gmail வழியாக இலவசமாக உடனே மீட்டமைக்கலாம்.
                                 </span>
                             </div>
                         </div>
@@ -1415,7 +1437,7 @@
                         <!-- Big Download Button -->
                         <div style="margin-bottom: 20px;">
                             <a id="hubDownloadBtn" href="/api/download/desktop-app" download="eSevaDraft-Desktop-Setup.exe" style="display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 14px 32px; background: linear-gradient(135deg, #16a34a 0%, #15803d 100%); color: white; border-radius: 12px; font-weight: 800; font-size: 16px; text-decoration: none; box-shadow: 0 6px 18px rgba(22,163,74,0.35); transition: transform 0.2s;">
-                                <i class="fa-brands fa-windows" style="font-size: 20px;"></i> 📥 விண்டோஸ் ஆப் பதிவிறக்குக (Download App <span class="app-version-num">v1.1.70</span>)
+                                <i class="fa-brands fa-windows" style="font-size: 20px;"></i> 📥 விண்டோஸ் ஆப் பதிவிறக்குக (Download App <span class="app-version-num">v1.1.72</span>)
                             </a>
                         </div>
 
@@ -3787,7 +3809,7 @@
 
             <div style="display: flex; flex-direction: column; gap: 10px;">
                 <a href="/api/download/desktop-app" download="eSevaDraft-Desktop-Setup.exe" style="display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 20px; background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; border-radius: 10px; font-weight: 800; font-size: 14px; text-decoration: none; box-shadow: 0 4px 14px rgba(16,185,129,0.35);">
-                    <i class="fa-brands fa-windows"></i> 📥 ஆப் டவுன்லோட் செய்க (Download App <span class="app-version-num">v1.1.70</span>)
+                    <i class="fa-brands fa-windows"></i> 📥 ஆப் டவுன்லோட் செய்க (Download App <span class="app-version-num">v1.1.72</span>)
                 </a>
                 <span style="font-size: 11px; color: #64748b; text-align: center;">
                     ஏற்கனவே இன்ஸ்டால் செய்திருந்தால்: உங்கள் கம்ப்யூட்டரில் உள்ள <b>eSevaDraft</b> ஆப்பைத் திறக்கவும்
@@ -3802,10 +3824,10 @@
     </div>
 
     <!-- Firebase Auth Modular Client -->
-    <script type="module" src="js/firebase_auth_client.js"></script>
+    <script type="module" src="js/firebase_auth_client.js?v=1171e"></script>
 
     <!-- eSevaDraft Domain Application Modules -->
-    <script src="js/header_nav_manager.js"></script>
+    <script src="js/header_nav_manager.js?v=1171g"></script>
 
     <!-- Per-Service Isolated UI Cartridges -->
     <script src="js/cartridges/tnpds_new_card.js"></script>
@@ -3826,26 +3848,27 @@
 
     <script src="js/modules/service_plugins.js"></script>
     <script src="js/modules/operator_accounts.js?v=1169c"></script>
-    <script src="js/modules/operator_drafts.js?v=1169c"></script>
+    <script src="js/modules/operator_drafts.js?v=1171c"></script>
     <script src="js/modules/operator_intake.js"></script>
-    <script src="js/modules/citizen_view.js"></script>
-    <script src="js/modules/auth_session.js"></script>
+    <script src="js/modules/citizen_view.js?v=1171g"></script>
+    <script src="js/modules/auth_session.js?v=1171g"></script>
     <script src="js/modules/chat_workflow.js"></script>
     <script src="js/modules/submission_engine.js?v=1168h"></script>
     <script src="js/modules/document_viewer.js"></script>
     <script src="js/otp_ui_manager.js"></script>
     <script src="js/modules/automation_hud.js"></script>
-    <script src="js/modules/tnega_and_forms.js"></script>
+    <script src="js/modules/tnega_and_forms.js?v=1171b"></script>
     <script src="js/modules/portal_vault_manager.js"></script>
     <script src="js/modules/edit_modal_manager.js"></script>
     <script src="js/modules/founder_gallery.js"></script>
     <script src="js/modules/admin_radar.js"></script>
-    <script src="js/modules/express_checklist_lab.js?v=1169h"></script>
+    <script src="js/modules/express_checklist_lab.js?v=1171h"></script>
     <!-- PDF libraries (pdf-lib.min.js + pdf.min.js = 826KB) are lazy-loaded on demand by eseva_tools.js for instant app startup -->
-    <script src="js/modules/eseva_tools.js?v=1169a"></script>
+    <script src="js/modules/eseva_tools.js?v=1171b"></script>
     <script src="js/modules/field_lab_ui.js"></script>
     <script src="js/modules/share_and_feedback.js?v=1168e"></script>
     <script src="js/modules/download_assistant.js?v=1169d"></script>
+    <script src="js/modules/operator_notifications.js?v=1171a"></script>
 
     <!-- Founder-Only Admin Radar Modal -->
     <div id="adminRadarModal" onclick="if(event.target===this) closeAdminRadarModal();" style="display:none; position:fixed; inset:0; z-index:9998; background:rgba(15,23,42,0.68); backdrop-filter:blur(4px); align-items:center; justify-content:center; padding:18px;">
@@ -3896,6 +3919,7 @@
                 <button type="button" class="admin-radar-tab-btn" data-radar-tab="feedback" onclick="switchAdminRadarTab('feedback')" style="height:32px; padding:0 13px; border-radius:999px; border:none; font-size:12px; font-weight:800; cursor:pointer;">💬 ஆபரேட்டர் கருத்துகள்</button>
                 <button type="button" class="admin-radar-tab-btn" data-radar-tab="learned" onclick="switchAdminRadarTab('learned')" style="height:32px; padding:0 13px; border-radius:999px; border:none; font-size:12px; font-weight:800; cursor:pointer;">🧠 AI கற்ற விதிகள்</button>
                 <button type="button" class="admin-radar-tab-btn" data-radar-tab="downloads" onclick="switchAdminRadarTab('downloads')" style="height:32px; padding:0 13px; border-radius:999px; border:none; font-size:12px; font-weight:800; cursor:pointer;">📥 டவுன்லோட் கண்காணிப்பு</button>
+                <button type="button" class="admin-radar-tab-btn" data-radar-tab="broadcast" onclick="switchAdminRadarTab('broadcast')" style="height:32px; padding:0 13px; border-radius:999px; border:none; font-size:12px; font-weight:800; cursor:pointer;">📢 அறிவிப்பு அனுப்பு</button>
             </div>
 
             <div id="adminRadarBody" style="padding:14px 18px; overflow-y:auto; flex:1; background:#ffffff;"></div>

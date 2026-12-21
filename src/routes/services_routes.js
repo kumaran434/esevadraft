@@ -156,15 +156,15 @@ router.get(['/api/download/desktop-app', '/download/desktop-app'], (req, res) =>
             return res.download(path.join(distDir, latestExe), latestExe);
         }
     }
-    let latestVer = '1.1.70';
-    try { latestVer = require('../../package.json').version || '1.1.70'; } catch (_) {}
+    let latestVer = '1.1.72';
+    try { latestVer = require('../../package.json').version || '1.1.72'; } catch (_) {}
     return res.redirect(`https://github.com/kumaran434/esevadraft/releases/download/v${latestVer}/eSevaDraft-Desktop-Setup-${latestVer}.exe`);
 });
 
 // 8. GET /api/download/version - Returns latest available desktop application version info
 router.get('/api/download/version', (req, res) => {
-    let latestVer = '1.1.70';
-    try { latestVer = require('../../package.json').version || '1.1.70'; } catch (_) {}
+    let latestVer = '1.1.72';
+    try { latestVer = require('../../package.json').version || '1.1.72'; } catch (_) {}
     res.json({
         success: true,
         latestVersion: latestVer,
@@ -192,6 +192,47 @@ router.get('/api/download/funnel-summary', async (req, res) => {
         const { getDownloadFunnelSummary } = require('../services/download_funnel_service');
         const summary = await getDownloadFunnelSummary({ includeCloud: false });
         return res.json({ success: true, ...summary });
+    } catch (e) {
+        return res.status(500).json({ success: false, error: e.message });
+    }
+});
+
+// 8D. Universal Operator Notifications & Founder Broadcast Endpoints
+router.get('/api/notifications', async (req, res) => {
+    try {
+        const { listNotifications } = require('../services/notifications_service');
+        const limit = Math.max(1, Math.min(50, Number(req.query?.limit || 30)));
+        const notifications = await listNotifications({ limit });
+        return res.json({ success: true, notifications });
+    } catch (e) {
+        return res.status(500).json({ success: false, error: e.message, notifications: [] });
+    }
+});
+
+router.post('/api/notifications', async (req, res) => {
+    try {
+        const { isNotificationAdminAuthorized, publishNotification } = require('../services/notifications_service');
+        if (!isNotificationAdminAuthorized(req)) {
+            return res.status(403).json({ success: false, error: 'Admin permission required' });
+        }
+        const opUid = String(req.headers['x-operator-uid'] || '').trim();
+        const out = await publishNotification(req.body || {}, { operatorUid: opUid });
+        if (!out.success) return res.status(400).json(out);
+        return res.json(out);
+    } catch (e) {
+        return res.status(500).json({ success: false, error: e.message });
+    }
+});
+
+router.delete('/api/notifications/:id', async (req, res) => {
+    try {
+        const { isNotificationAdminAuthorized, deleteNotification } = require('../services/notifications_service');
+        if (!isNotificationAdminAuthorized(req)) {
+            return res.status(403).json({ success: false, error: 'Admin permission required' });
+        }
+        const opUid = String(req.headers['x-operator-uid'] || '').trim();
+        const out = await deleteNotification(req.params.id, { operatorUid: opUid });
+        return res.json(out);
     } catch (e) {
         return res.status(500).json({ success: false, error: e.message });
     }
