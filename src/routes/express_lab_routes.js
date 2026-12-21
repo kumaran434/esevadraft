@@ -246,13 +246,35 @@ function assembleExpressServiceState(serviceIdOrSub = 'TNPDS_NEW_CARD', extracte
         if (ext.occupation && !autoExtraValues.profession) autoExtraValues.profession = String(ext.occupation).trim();
     };
 
+    // Strict 2-Pass Person Document Separation:
+    // PASS 1: Process ALL Fronts / Fulls / Birth Certificates / Non-Aadhaar docs FIRST so every member's
+    //         exact 12-digit Aadhaar number is registered BEFORE any AADHAAR_BACK is matched!
+    // PASS 2: Match AADHAAR_BACK ONLY by exact 12-digit Aadhaar number (never mid-loop guessing across people!).
+    const deferredAadhaarBacks = [];
+
+    const countDigitDiffs = (a = '', b = '') => {
+        if (a.length !== 12 || b.length !== 12) return 99;
+        let diff = 0;
+        for (let i = 0; i < 12; i++) {
+            if (a[i] !== b[i]) diff += 1;
+        }
+        return diff;
+    };
+
     for (const item of extractedDocs) {
         if (!item || typeof item !== 'object') continue;
         const ext = item.extracted || {};
-        const dType = String(ext.documentType || 'UNKNOWN').trim().toUpperCase();
+        let dType = String(ext.documentType || 'UNKNOWN').trim().toUpperCase();
         const webUrl = item.webUrl || '';
         const filePath = item.filePath || '';
         const fileName = item.originalName || path.basename(filePath || 'file');
+
+        // Defense against AI misclassifying a Front Aadhaar (with DOB/Gender & NO address) as AADHAAR_BACK!
+        const hasFrontSignals = Boolean(ext.dob || (ext.fullNameEng && ext.gender));
+        const hasBackAddressSignals = Boolean(ext.hasAddress || ext.pincode || ext.streetEng || ext.streetTam || ext.doorNo);
+        if (dType === 'AADHAAR_BACK' && hasFrontSignals && !hasBackAddressSignals) {
+            dType = 'AADHAAR_FRONT';
+        }
 
         captureSmartMeta(ext);
         captureAddress(ext);
@@ -271,56 +293,9 @@ function assembleExpressServiceState(serviceIdOrSub = 'TNPDS_NEW_CARD', extracte
         const isPersonDoc = ['AADHAAR_FULL', 'AADHAAR_FRONT', 'AADHAAR_BACK', 'BIRTH_CERTIFICATE'].includes(dType);
         if (isPersonDoc) {
             const cleanAadhaar = String(ext.aadhaarNumber || '').replace(/\D/g, '').slice(0, 12);
-            const isBackOnly = dType === 'AADHAAR_BACK' && !ext.fullNameEng && !ext.fullNameTam;
-            if (isBackOnly) {
-                // Strictly match Back side to its EXACT owner by 12-digit Aadhaar number FIRST!
-                let targetMember = cleanAadhaar.length === 12
-                    ? rawMembers.find(m => m.aadhaarNumber === cleanAadhaar)
-                    : null;
-                if (!targetMember && !cleanAadhaar) {
-                    const frontOnlyList = rawMembers.filter(m => !m.aadhaarBackPath && m.docType === 'AADHAAR_CARD');
-                    if (frontOnlyList.length === 1) targetMember = frontOnlyList[0];
-                }
-                if (targetMember) {
-                    targetMember.aadhaarBackPath = webUrl || filePath;
-                    // Back side of Aadhaar often carries W/O Husband or S/O Father name & Address!
-                    const bRelRaw = String(ext.relationship || ext.headRelationship || ext.fatherOrHusbandRelation || ext.careOfType || '').trim();
-                    const isBackHusband = /husband|w\/o|wife of|கணவர்|க\/பெ/i.test(bRelRaw) || Boolean(ext.spouseNameEng || ext.spouseNameTam);
-                    if (isBackHusband) targetMember.headRelationship = 'Husband';
-                    const bFEng = String((isBackHusband ? ext.spouseNameEng : '') || ext.fatherOrHusbandNameEng || ext.fatherNameEng || ext.careOfEng || '').trim();
-                    const bFTam = String((isBackHusband ? ext.spouseNameTam : '') || ext.fatherOrHusbandNameTam || ext.fatherNameTam || ext.careOfTam || '').trim() || (bFEng ? ensureBilingualPair(bFEng, '').tam : '');
-                    if (bFEng && (!targetMember.fatherOrHusbandNameEng || isBackHusband)) targetMember.fatherOrHusbandNameEng = bFEng;
-                    if (bFTam && (!targetMember.fatherOrHusbandNameTam || isBackHusband)) targetMember.fatherOrHusbandNameTam = bFTam;
-                } else if (cleanAadhaar.length === 12) {
-                    // Back arrived before Front in parallel Promise.all — reserve slot by exact 12-digit Aadhaar!
-                    const bRelRaw = String(ext.relationship || ext.headRelationship || ext.fatherOrHusbandRelation || ext.careOfType || '').trim();
-                    const isBackHusband = /husband|w\/o|wife of|கணவர்|க\/பெ/i.test(bRelRaw) || Boolean(ext.spouseNameEng || ext.spouseNameTam);
-                    const bFEng = String((isBackHusband ? ext.spouseNameEng : '') || ext.fatherOrHusbandNameEng || ext.fatherNameEng || ext.careOfEng || '').trim();
-                    const bFTam = String((isBackHusband ? ext.spouseNameTam : '') || ext.fatherOrHusbandNameTam || ext.fatherNameTam || ext.careOfTam || '').trim() || (bFEng ? ensureBilingualPair(bFEng, '').tam : '');
-                    rawMembers.push({
-                        docType: 'AADHAAR_CARD',
-                        hasAadhaar: true,
-                        nameEng: '',
-                        nameTam: '',
-                        headRelationship: isBackHusband ? 'Husband' : 'Father',
-                        fatherOrHusbandNameEng: bFEng,
-                        fatherOrHusbandNameTam: bFTam,
-                        dob: '',
-                        gender: 'Male',
-                        genderTam: 'ஆண்',
-                        aadhaarNumber: cleanAadhaar,
-                        fileName,
-                        docPath: '',
-                        aadhaarBackPath: webUrl || filePath
-                    });
-                } else {
-                    unrecognizedFiles.push({
-                        fileName,
-                        webUrl,
-                        documentType: dType,
-                        feedbackTamil: 'ஆதார் பின்பக்கத்தில் 12-இலக்க எண் தெளிவாக இல்லை — பல உறுப்பினர்கள் உள்ளதால் தவறாக இணைப்பதைத் தவிர்க்கப் பட்டது. முன்-பின் சேர்ந்த படமாகப் பதிவேற்றவும்.'
-                    });
-                }
+            if (dType === 'AADHAAR_BACK') {
+                // Defer ALL true AADHAAR_BACK images to Pass 2 so we NEVER pair prematurely mid-loop!
+                deferredAadhaarBacks.push({ item, ext, dType, cleanAadhaar, webUrl, filePath, fileName, matchedSlot });
             } else {
                 const existingIdx = cleanAadhaar.length === 12 ? rawMembers.findIndex(m => m.aadhaarNumber === cleanAadhaar) : -1;
                 const nameEng = String(ext.fullNameEng || '').trim();
@@ -338,6 +313,8 @@ function assembleExpressServiceState(serviceIdOrSub = 'TNPDS_NEW_CARD', extracte
 
                 const memObj = {
                     docType,
+                    sourceDocType: dType,
+                    isFullAadhaar: dType === 'AADHAAR_FULL',
                     hasAadhaar: docType !== 'BIRTH_CERTIFICATE',
                     nameEng: nameEng || ensureBilingualPair('', fixedNameTam).eng,
                     nameTam: fixedNameTam,
@@ -350,7 +327,8 @@ function assembleExpressServiceState(serviceIdOrSub = 'TNPDS_NEW_CARD', extracte
                     aadhaarNumber: cleanAadhaar,
                     fileName,
                     docPath: webUrl || filePath,
-                    aadhaarBackPath: ''
+                    aadhaarBackPath: '',
+                    aadhaarBackNumber: ''
                 };
                 if (existingIdx >= 0) {
                     const prev = rawMembers[existingIdx];
@@ -420,6 +398,83 @@ function assembleExpressServiceState(serviceIdOrSub = 'TNPDS_NEW_CARD', extracte
                 webUrl,
                 documentType: dType,
                 feedbackTamil: ext.feedbackTamil || `இந்த ஆவணம் (${dType}) "${schema.titleTam}" சேவையின் பட்டியலில் பொருந்தவில்லை`
+            });
+        }
+    }
+
+    // PASS 2: Strictly pair every deferred AADHAAR_BACK to its EXACT owner AFTER all Fronts are registered!
+    // ZERO blind cross-member merging:
+    //  1) Exact 12-digit Aadhaar match FIRST (or unique 11/12-digit single OCR typo match).
+    //  2) NEVER merge if Back has a 12-digit number that differs from Front's 12-digit number!
+    //  3) Only allow numberless Back auto-attach when strictly ONE front-only Aadhaar member exists in the ENTIRE batch!
+    const totalAadhaarFrontsInBatch = rawMembers.filter(m => m.docType === 'AADHAAR_CARD' && !m.isFullAadhaar).length;
+    for (const bk of deferredAadhaarBacks) {
+        const { ext, dType, cleanAadhaar, webUrl, filePath, fileName } = bk;
+        let targetMember = null;
+
+        if (cleanAadhaar.length === 12) {
+            // 1. Exact 12/12 match
+            targetMember = rawMembers.find(m =>
+                m.docType === 'AADHAAR_CARD' && !m.isFullAadhaar && !m.aadhaarBackPath && m.aadhaarNumber === cleanAadhaar
+            ) || null;
+            // 2. Unique 11/12-digit OCR typo fallback (strictly ONLY if exactly 1 candidate has 1-digit diff and no close ties)
+            if (!targetMember) {
+                const nearMatches = rawMembers.filter(m =>
+                    m.docType === 'AADHAAR_CARD' && !m.isFullAadhaar && !m.aadhaarBackPath &&
+                    countDigitDiffs(m.aadhaarNumber, cleanAadhaar) === 1
+                );
+                if (nearMatches.length === 1) targetMember = nearMatches[0];
+            }
+        } else {
+            // Back has NO readable 12-digit number: ONLY safe when strictly 1 Front-only member exists in the ENTIRE batch!
+            const frontOnlyPool = rawMembers.filter(m => m.docType === 'AADHAAR_CARD' && !m.isFullAadhaar && !m.aadhaarBackPath);
+            if (totalAadhaarFrontsInBatch === 1 && frontOnlyPool.length === 1 && deferredAadhaarBacks.length === 1) {
+                targetMember = frontOnlyPool[0];
+            }
+        }
+
+        if (targetMember) {
+            targetMember.aadhaarBackPath = webUrl || filePath;
+            targetMember.aadhaarBackNumber = cleanAadhaar || targetMember.aadhaarNumber || '';
+            const bRelRaw = String(ext.relationship || ext.headRelationship || ext.fatherOrHusbandRelation || ext.careOfType || '').trim();
+            const isBackHusband = /husband|w\/o|wife of|கணவர்|க\/பெ/i.test(bRelRaw) || Boolean(ext.spouseNameEng || ext.spouseNameTam);
+            if (isBackHusband) targetMember.headRelationship = 'Husband';
+            const bFEng = String((isBackHusband ? ext.spouseNameEng : '') || ext.fatherOrHusbandNameEng || ext.fatherNameEng || ext.careOfEng || '').trim();
+            const bFTam = String((isBackHusband ? ext.spouseNameTam : '') || ext.fatherOrHusbandNameTam || ext.fatherNameTam || ext.careOfTam || '').trim() || (bFEng ? ensureBilingualPair(bFEng, '').tam : '');
+            if (bFEng && (!targetMember.fatherOrHusbandNameEng || isBackHusband)) targetMember.fatherOrHusbandNameEng = bFEng;
+            if (bFTam && (!targetMember.fatherOrHusbandNameTam || isBackHusband)) targetMember.fatherOrHusbandNameTam = bFTam;
+        } else if (cleanAadhaar.length === 12 && totalAadhaarFrontsInBatch === 0) {
+            // Back uploaded alone in a separate batch (priorMembers step in handleExpressAnalyzeBulk will match by exact 12-digit number!)
+            const bRelRaw = String(ext.relationship || ext.headRelationship || ext.fatherOrHusbandRelation || ext.careOfType || '').trim();
+            const isBackHusband = /husband|w\/o|wife of|கணவர்|க\/பெ/i.test(bRelRaw) || Boolean(ext.spouseNameEng || ext.spouseNameTam);
+            const bFEng = String((isBackHusband ? ext.spouseNameEng : '') || ext.fatherOrHusbandNameEng || ext.fatherNameEng || ext.careOfEng || '').trim();
+            const bFTam = String((isBackHusband ? ext.spouseNameTam : '') || ext.fatherOrHusbandNameTam || ext.fatherNameTam || ext.careOfTam || '').trim() || (bFEng ? ensureBilingualPair(bFEng, '').tam : '');
+            rawMembers.push({
+                docType: 'AADHAAR_CARD',
+                sourceDocType: 'AADHAAR_BACK',
+                hasAadhaar: true,
+                nameEng: '',
+                nameTam: '',
+                headRelationship: isBackHusband ? 'Husband' : 'Father',
+                fatherOrHusbandNameEng: bFEng,
+                fatherOrHusbandNameTam: bFTam,
+                dob: '',
+                gender: 'Male',
+                genderTam: 'ஆண்',
+                aadhaarNumber: cleanAadhaar,
+                aadhaarBackNumber: cleanAadhaar,
+                fileName,
+                docPath: '',
+                aadhaarBackPath: webUrl || filePath
+            });
+        } else {
+            unrecognizedFiles.push({
+                fileName,
+                webUrl,
+                documentType: dType,
+                feedbackTamil: cleanAadhaar.length === 12
+                    ? `ஆதார் பின்பக்க எண் (**** **** ${cleanAadhaar.slice(-4)}) எந்த உறுப்பினரின் முன்பக்க எண்ணுடனும் பொருந்தவில்லை — தவறாக இணைக்கப்படாமல் நிறுத்தப்பட்டது.`
+                    : 'ஆதார் பின்பக்கத்தில் 12-இலக்க எண் தெளிவாக இல்லை — பல உறுப்பினர்கள் உள்ளதால் தவறாக இணைப்பதைத் தவிர்க்கப் பட்டது. அந்த நபரின் முன்+பின் ஆதாரைத் தனியாகப் பதிவேற்றவும்.'
             });
         }
     }
@@ -647,7 +702,8 @@ async function handleExpressAnalyzeBulk(req, res) {
                 rawFilePath: item.rawFilePath,
                 rotationDegrees: [0, 90, 180, 270].includes(Number(item.extracted?.rotationDegrees)) ? Number(item.extracted.rotationDegrees) : 0,
                 boundingBox: Array.isArray(item.extracted?.documentBoundingBox) && item.extracted.documentBoundingBox.length === 4 ? item.extracted.documentBoundingBox : null,
-                dType
+                dType,
+                aadhaarNumber: String(item.extracted?.aadhaarNumber || '').replace(/\D/g, '').slice(0, 12)
             };
             fileMetaByUrl.set(item.webUrl, meta);
 
@@ -666,12 +722,20 @@ async function handleExpressAnalyzeBulk(req, res) {
         // 3. Assemble per-service isolated state
         const assembled = assembleExpressServiceState(serviceId, analyzed);
 
-        // 3b. If an earlier batch already uploaded Front for a member and THIS batch uploaded only Back, attach Front now!
+        // 3b. If an earlier batch already uploaded Front for a member and THIS batch uploaded only Back,
+        //     attach Front STRICTLY by matching 12-digit Aadhaar number (NEVER merge two different Aadhaar numbers!).
         if (priorMembers.length > 0 && Array.isArray(assembled.members)) {
             for (const m of assembled.members) {
                 if (!m.docPath && m.aadhaarBackPath) {
-                    const prevMatch = (m.aadhaarNumber && priorMembers.find(p => p.aadhaarNumber === m.aadhaarNumber && p.docPath))
-                        || (priorMembers.length === 1 && priorMembers[0].docPath ? priorMembers[0] : null);
+                    const cleanBackNum = String(m.aadhaarNumber || '').replace(/\D/g, '').slice(0, 12);
+                    let prevMatch = null;
+                    if (cleanBackNum.length === 12) {
+                        prevMatch = priorMembers.find(p =>
+                            String(p.aadhaarNumber || '').replace(/\D/g, '').slice(0, 12) === cleanBackNum && p.docPath
+                        ) || null;
+                    } else if (priorMembers.length === 1 && priorMembers[0].docPath && !priorMembers[0].isMergedDualSided) {
+                        prevMatch = priorMembers[0];
+                    }
                     if (prevMatch) {
                         m.docPath = prevMatch.docPath;
                         if (!m.nameEng && prevMatch.nameEng) m.nameEng = prevMatch.nameEng;
@@ -683,13 +747,31 @@ async function handleExpressAnalyzeBulk(req, res) {
             }
         }
 
-        // 4. IMMEDIATELY merge every 2-sided Aadhaar (Front + Back) into ONE upright portal-compliant 2-in-1 document!
-        //    And straighten any remaining single-sided AADHAAR_FRONT upright so previews are NEVER sideways/upside-down!
+        // 4. IMMEDIATELY merge every VERIFIED 2-sided Aadhaar (Front + Back) into ONE upright portal-compliant 2-in-1 document!
+        //    IRONCLAD SAFETY GATE: NEVER merge two AADHAAR_FRONT images and NEVER merge two different 12-digit Aadhaar numbers!
         if (Array.isArray(assembled.members) && assembled.members.length > 0) {
             assembled.members = await Promise.all(assembled.members.map(async (m) => {
                 if (m.docPath && m.aadhaarBackPath) {
                     const fMeta = fileMetaByUrl.get(m.docPath);
                     const bMeta = fileMetaByUrl.get(m.aadhaarBackPath);
+                    const fType = String(fMeta?.dType || '').toUpperCase();
+                    const bType = String(bMeta?.dType || '').toUpperCase();
+                    const fNum = String(fMeta?.aadhaarNumber || m.aadhaarNumber || '').replace(/\D/g, '').slice(0, 12);
+                    const bNum = String(bMeta?.aadhaarNumber || m.aadhaarBackNumber || '').replace(/\D/g, '').slice(0, 12);
+
+                    let numMismatch = false;
+                    if (fNum.length === 12 && bNum.length === 12) {
+                        let diffs = 0;
+                        for (let i = 0; i < 12; i++) if (fNum[i] !== bNum[i]) diffs++;
+                        if (diffs > 1) numMismatch = true;
+                    }
+                    const invalidSidePair = (fType === 'AADHAAR_BACK') || (bType && bType !== 'AADHAAR_BACK');
+
+                    if (numMismatch || invalidSidePair) {
+                        console.warn(`🛡️ [Aadhaar Merge Guard] Blocked unsafe merge (front=${fType}/${fNum}, back=${bType}/${bNum}) for ${m.nameEng || m.aadhaarNumber}`);
+                        return { ...m, aadhaarBackPath: '', isMergedDualSided: false };
+                    }
+
                     let frontDisk = fMeta?.rawFilePath || resolveExpressDiskPath(m.docPath);
                     let backDisk = bMeta?.rawFilePath || resolveExpressDiskPath(m.aadhaarBackPath);
                     // Convert any half-card PDF to crisp JPEG before Left-Right 2-in-1 merge!
@@ -705,7 +787,7 @@ async function handleExpressAnalyzeBulk(req, res) {
                             if (bJpg && fs.existsSync(bJpg)) backDisk = bJpg;
                         } catch (_) {}
                     }
-                    if (frontDisk && backDisk) {
+                    if (frontDisk && backDisk && path.resolve(frontDisk) !== path.resolve(backDisk)) {
                         try {
                             const mergedDisk = await produceDualSidedDocument(frontDisk, backDisk, undefined, {
                                 service: schema.id,
@@ -739,6 +821,23 @@ async function handleExpressAnalyzeBulk(req, res) {
                 }
                 return m;
             }));
+
+            // Filter out any orphan Back-only placeholders that had no matching Front (never emit blank ghost rows!)
+            const unmatchedBacks = assembled.members.filter(m => !m.docPath && m.aadhaarBackPath);
+            if (unmatchedBacks.length > 0) {
+                assembled.members = assembled.members.filter(m => Boolean(m.docPath));
+                for (const ub of unmatchedBacks) {
+                    assembled.unrecognizedFiles = assembled.unrecognizedFiles || [];
+                    assembled.unrecognizedFiles.push({
+                        fileName: ub.fileName || 'Aadhaar Back',
+                        webUrl: ub.aadhaarBackPath,
+                        documentType: 'AADHAAR_BACK',
+                        feedbackTamil: ub.aadhaarNumber
+                            ? `ஆதார் பின்பக்க எண் (**** **** ${ub.aadhaarNumber.slice(-4)}) எந்த உறுப்பினரின் முன்பக்க எண்ணுடனும் பொருந்தவில்லை — முதலில் அந்த நபரின் முன்பக்கத்தைப் பதிவேற்றவும்.`
+                            : 'ஆதார் பின்பக்கத்திற்குப் பொருத்தமான முன்பக்கம் இல்லை — முதலில் முன்பக்கத்தைப் பதிவேற்றவும்.'
+                    });
+                }
+            }
 
             // Ensure top "குடும்ப ஆதார் அட்டைகள்" View button points to the upright merged Family Head Aadhaar!
             const headM = assembled.members[assembled.suggestedHeadIdx] || assembled.members[0];
@@ -803,9 +902,37 @@ async function handleExpressAnalyzeBulk(req, res) {
             }
         }
 
+        const lowQualityFiles = [];
+        for (const item of analyzed) {
+            const ext = item.extracted || {};
+            const dType = String(ext.documentType || 'UNKNOWN').toUpperCase();
+            const fb = String(ext.feedbackTamil || '').trim();
+            const hasCoreData = Boolean(
+                ext.aadhaarNumber ||
+                ext.smartCardNumber ||
+                ext.canNumber ||
+                ext.gasConsumerNumber ||
+                (ext.fullNameEng && ext.dob) ||
+                (ext.fullNameTam && ext.dob) ||
+                (ext.streetEng && ext.pincode)
+            );
+            const isPhotoOnly = dType === 'PASSPORT_PHOTO';
+            const explicitlyUnreadable = ext.isQualityAcceptable === false && (!hasCoreData || isPhotoOnly);
+            const unknownDueToBlur = dType === 'UNKNOWN' && !hasCoreData && /மங்கல|தெளிவில்ல|இருட்ட|காலியாக|blur|dark|unreadable|illegible|blank/i.test(fb);
+            if (explicitlyUnreadable || unknownDueToBlur) {
+                lowQualityFiles.push({
+                    fileName: item.originalName || path.basename(item.filePath || ''),
+                    webUrl: item.webUrl || '',
+                    docType: dType,
+                    reasonTamil: fb || 'இந்தப் படம் மிகவும் மங்கலாக / தெளிவில்லாமல் உள்ளது — எழுத்துகளைப் படிக்க முடியவில்லை.'
+                });
+            }
+        }
+
         return res.json({
             success: true,
             analyzedCount: analyzed.length,
+            lowQualityFiles,
             ...assembled
         });
     } catch (e) {

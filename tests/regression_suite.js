@@ -9701,12 +9701,115 @@ async function runTests() {
                     'TEST 125.tamilReceiptToggleAndOtpWatchdog: TNPDS Print/Status auto-Tamil toggle & OTP 120s false-alarm suppression verified'
                 );
 
+                // 13. Universal Operator Notifications, Admin Broadcast Auth Lock, Windows Toast + Taskbar Badge & Optional Tray
+                const notifDeny125 = await request('POST', '/api/notifications', {
+                    title: 'Unauthorized',
+                    message: 'Should be blocked'
+                }, { 'x-operator-uid': 'random_operator_123' });
+                const notifPub125 = await request('POST', '/api/notifications', {
+                    title: 'TNPDS சர்வர் வேகமாக உள்ளது',
+                    message: 'புதிய ரேஷன் கார்டு விண்ணப்பங்கள் இப்போது உடனே பதிவேற்றப்படுகின்றன.',
+                    category: 'PORTAL_STATUS'
+                }, { 'x-operator-uid': 'local_op_dev' });
+                const notifId125 = notifPub125.body?.notification?.id || '';
+                const notifList125 = await request('GET', '/api/notifications');
+                const notifDel125 = notifId125
+                    ? await request('DELETE', `/api/notifications/${encodeURIComponent(notifId125)}`, null, { 'x-operator-uid': 'local_op_dev' })
+                    : { status: 500 };
+                const notifModSrc125 = fs.readFileSync(path.join(__dirname, '../public/js/modules/operator_notifications.js'), 'utf8');
+                const adminRadarJs125 = fs.readFileSync(path.join(__dirname, '../public/js/modules/admin_radar.js'), 'utf8');
+                const preloadNotif125 = fs.readFileSync(path.join(__dirname, '../desktop/preload.js'), 'utf8');
+                const ipcNotif125 = fs.readFileSync(path.join(__dirname, '../desktop/ipc_handlers.js'), 'utf8');
+                const wmNotif125 = fs.readFileSync(path.join(__dirname, '../desktop/window_manager.js'), 'utf8');
+                const mainNotif125 = fs.readFileSync(path.join(__dirname, '../desktop/main.js'), 'utf8');
+                const idxNotif125 = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+                assert(
+                    notifDeny125.status === 403 &&
+                    notifPub125.status === 200 && Boolean(notifId125) &&
+                    notifList125.status === 200 && Array.isArray(notifList125.body?.notifications) &&
+                    notifList125.body.notifications.some(n => n.id === notifId125) &&
+                    notifDel125.status === 200 &&
+                    idxNotif125.includes('id="btnOperatorNotifications"') &&
+                    idxNotif125.includes('data-radar-tab="broadcast"') &&
+                    notifModSrc125.includes('showNativeNotification') &&
+                    notifModSrc125.includes('setTaskbarBadge') &&
+                    notifModSrc125.includes('notifBackgroundTrayToggle') &&
+                    adminRadarJs125.includes('sendAdminBroadcastNotification') &&
+                    preloadNotif125.includes('showNativeNotification') &&
+                    ipcNotif125.includes("ipcMain.handle('show-native-notification'") &&
+                    ipcNotif125.includes('setOverlayIcon') &&
+                    wmNotif125.includes('ensureSystemTray') &&
+                    mainNotif125.includes('setAppUserModelId'),
+                    'TEST 125.universalOperatorNotifications: Admin Broadcast Auth, Universal Bell UI, Windows Native Toast, Taskbar Badge & Optional Tray verified'
+                );
+
                 // Clean up synthetic test draft 9876500125
                 if (draftSave125.body?.draftId) {
                     await request('DELETE', `/api/drafts/${encodeURIComponent(draftSave125.body.draftId)}`, null, { 'x-operator-uid': 'local_op_dev' }).catch(() => {});
                 }
 
-                passedCount += 12;
+                passedCount += 13;
+            }
+
+            // =========================================================================
+            // TEST 126: 🛡️ Strict 2-Pass Multi-Member Aadhaar Front+Back Pairing Guard
+            //           (Never merge two different people's Fronts or cross-number Backs!)
+            // =========================================================================
+            console.log('\n[TEST 126] 🛡️ Verifying Strict 2-Pass Multi-Member Aadhaar Front+Back Pairing & Cross-Number Merge Guard...');
+            {
+                const { assembleExpressRationCardState } = require('../src/routes/express_lab_routes');
+                const expRoutesSrc126 = fs.readFileSync(path.join(__dirname, '../src/routes/express_lab_routes.js'), 'utf8');
+
+                // Scenario 1: Jumbled 3-member batch where:
+                // - Member 1 Front arrives FIRST
+                // - Unreadable-number Back arrives SECOND (used to blindly attach to Member 1 mid-loop!)
+                // - Member 2 Back arrives BEFORE Member 2 Front (exact 12-digit match)
+                // - Member 3 Front misclassified by AI as AADHAAR_BACK (has DOB+Gender, no address) must stay a separate Front!
+                const jumbled126 = assembleExpressRationCardState([
+                    { originalName: 'm1_front.jpg', webUrl: '/uploads/m1_front.jpg', extracted: { documentType: 'AADHAAR_FRONT', fullNameEng: 'Parimala D', fullNameTam: 'பரிமளா தே', dob: '10/04/1988', gender: 'Female', aadhaarNumber: '111122223333' } },
+                    { originalName: 'blurry_back.jpg', webUrl: '/uploads/blurry_back.jpg', extracted: { documentType: 'AADHAAR_BACK', hasAddress: true, streetEng: 'Christian Colony', pincode: '632510', aadhaarNumber: '' } },
+                    { originalName: 'm2_back.jpg', webUrl: '/uploads/m2_back.jpg', extracted: { documentType: 'AADHAAR_BACK', hasAddress: true, fatherNameEng: 'Jesudas', pincode: '632510', aadhaarNumber: '444455556666' } },
+                    { originalName: 'm2_front.jpg', webUrl: '/uploads/m2_front.jpg', extracted: { documentType: 'AADHAAR_FRONT', fullNameEng: 'Gnanaraj J', fullNameTam: 'ஞானராஜ் ஜெ', dob: '12/05/1984', gender: 'Male', aadhaarNumber: '444455556666' } },
+                    { originalName: 'm1_back.jpg', webUrl: '/uploads/m1_back.jpg', extracted: { documentType: 'AADHAAR_BACK', hasAddress: true, spouseNameEng: 'Gnanaraj J', relationship: 'Husband', pincode: '632510', aadhaarNumber: '111122223333' } },
+                    { originalName: 'm3_front_mislabel.jpg', webUrl: '/uploads/m3_front.jpg', extracted: { documentType: 'AADHAAR_BACK', fullNameEng: 'Kanishka G', fullNameTam: 'கனிஷ்கா ஜி', dob: '05/09/2014', gender: 'Female', aadhaarNumber: '777788889999' } }
+                ]);
+
+                const m1 = jumbled126.members.find(m => m.aadhaarNumber === '111122223333');
+                const m2 = jumbled126.members.find(m => m.aadhaarNumber === '444455556666');
+                const m3 = jumbled126.members.find(m => m.aadhaarNumber === '777788889999');
+
+                assert(
+                    jumbled126.members.length === 3 &&
+                    m1 && m1.docPath === '/uploads/m1_front.jpg' && m1.aadhaarBackPath === '/uploads/m1_back.jpg' &&
+                    m2 && m2.docPath === '/uploads/m2_front.jpg' && m2.aadhaarBackPath === '/uploads/m2_back.jpg' &&
+                    m3 && m3.docPath === '/uploads/m3_front.jpg' && !m3.aadhaarBackPath &&
+                    jumbled126.unrecognizedFiles.some(u => u.fileName === 'blurry_back.jpg'),
+                    'TEST 126.strict2PassMultiMemberMatch: Jumbled 3-member Front+Back matches ONLY exact 12-digit owners, reclassifies mislabeled Front, and blocks blurry-number cross-merge'
+                );
+
+                // Scenario 2: Single member Front + DIFFERENT 12-digit Back must NEVER merge!
+                const crossNum126 = assembleExpressRationCardState([
+                    { originalName: 'a_front.jpg', webUrl: '/uploads/a_front.jpg', extracted: { documentType: 'AADHAAR_FRONT', fullNameEng: 'Person A', dob: '01/01/1990', gender: 'Male', aadhaarNumber: '123412341234' } },
+                    { originalName: 'b_back.jpg', webUrl: '/uploads/b_back.jpg', extracted: { documentType: 'AADHAAR_BACK', hasAddress: true, pincode: '632510', aadhaarNumber: '987698769876' } }
+                ]);
+                assert(
+                    crossNum126.members.length === 1 &&
+                    crossNum126.members[0].aadhaarNumber === '123412341234' &&
+                    !crossNum126.members[0].aadhaarBackPath &&
+                    crossNum126.unrecognizedFiles.some(u => u.fileName === 'b_back.jpg'),
+                    'TEST 126.crossNumberBlocked: Different 12-digit Back card is strictly blocked from merging onto single member Front'
+                );
+
+                // Scenario 3: Verify pre-merge ironclad guard & priorMembers strict 12-digit guard exist in route handler
+                assert(
+                    expRoutesSrc126.includes('deferredAadhaarBacks') &&
+                    expRoutesSrc126.includes('invalidSidePair') &&
+                    expRoutesSrc126.includes('numMismatch') &&
+                    !expRoutesSrc126.includes('|| (priorMembers.length === 1 && priorMembers[0].docPath'),
+                    'TEST 126.preMergeIroncladGuards: express_lab_routes.js enforces 2-pass pairing, Front/Back side guard, 12-digit mismatch guard & safe priorMembers check'
+                );
+
+                passedCount += 3;
             }
 
             passedCount += cartridgeDirs81.length + 25;
