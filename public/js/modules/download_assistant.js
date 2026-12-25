@@ -203,6 +203,12 @@
                     <div style="background:#fffbeb; border:1px solid #fde68a; border-radius:10px; padding:9px 11px; margin-bottom:12px; font-size:11.5px; color:#92400e;">
                         💡 கோப்பு முழுமையாக (<b>~163 MB</b>) பதிவிறக்கம் ஆன பின்னரே திறக்கவும். பாதியில் நின்றால் <i>"This app can't run on your PC"</i> வரும் — அப்படி வந்தால் பழைய கோப்பை நீக்கி <b>Google Chrome</b>-ல் மீண்டும் பதிவிறக்கவும்.
                     </div>
+                    <div style="background:#ecfdf5; border:1px solid #a7f3d0; border-radius:10px; padding:10px 12px; margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+                        <div style="font-size:11.5px; color:#065f46;">
+                            <b>💡 எச்சரிக்கை இல்லாமல் உடனே நிறுவ:</b> Microsoft Store வழியாக 1-கிளிக்கில் நிறுவுங்கள்!
+                        </div>
+                        <a href="https://apps.microsoft.com/detail/9N0DPKVZ55MB" target="_blank" rel="noopener" style="height:30px; padding:0 11px; border-radius:7px; background:#059669; color:#ffffff; font-size:11.5px; font-weight:800; text-decoration:none; display:inline-flex; align-items:center; gap:5px; white-space:nowrap;">💻 Microsoft Store</a>
+                    </div>
                     <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; border-top:1px solid #f4f4f5; padding-top:12px;">
                         <button type="button" id="btnOpenInstallHelpForm" style="height:36px; padding:0 13px; border-radius:9px; border:1px solid #fecaca; background:#fef2f2; color:#b91c1c; font-size:12px; font-weight:700; cursor:pointer;">⚠️ டவுன்லோட் / இன்ஸ்டால் ஆகலையா?</button>
                         <a href="${mirrorUrl}" style="font-size:11.5px; color:#52525b; font-weight:600; text-decoration:underline;">மீண்டும் பதிவிறக்கு</a>
@@ -232,7 +238,14 @@
                     <button type="button" onclick="document.getElementById('esevaDownloadGuideModal').style.display='none'" style="width:30px;height:30px;border-radius:8px;border:1px solid #e4e4e7;background:#fff;color:#52525b;cursor:pointer;font-weight:800;">✕</button>
                 </div>
                 <div style="padding:16px 18px; font-size:12.5px; color:#27272a;">
-                    <div style="font-weight:700; margin-bottom:8px;">என்ன சிக்கல் ஏற்பட்டது? (ஒன்றைத் தேர்ந்தெடுக்கவும்)</div>
+                    <div style="background:#ecfdf5; border:1px solid #a7f3d0; border-radius:10px; padding:10px 12px; margin-bottom:12px;">
+                        <div style="font-size:12px; font-weight:800; color:#065f46; margin-bottom:6px;">⚡ உடனடித் தீர்வு — 1-கிளிக்:</div>
+                        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                            <a href="https://apps.microsoft.com/detail/9N0DPKVZ55MB" target="_blank" rel="noopener" style="flex:1; min-width:150px; height:34px; padding:0 10px; border-radius:8px; background:#18181b; color:#ffffff; font-size:11.5px; font-weight:800; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:5px;">💻 Microsoft Store-இல் நிறுவு</a>
+                            <a href="https://wa.me/919790170026?text=${encodeURIComponent('வணக்கம்! eSevaDraft Desktop டவுன்லோட் / இன்ஸ்டால் செய்வதில் உதவி தேவை.')}" target="_blank" rel="noopener" style="flex:1; min-width:150px; height:34px; padding:0 10px; border-radius:8px; background:#059669; color:#ffffff; font-size:11.5px; font-weight:800; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:5px;">📲 WhatsApp உதவி</a>
+                        </div>
+                    </div>
+                    <div style="font-weight:700; margin-bottom:8px;">அல்லது உங்கள் மொபைல் எண்ணைக் கொடுங்கள் — நாங்களே அழைத்து உதவுவோம்:</div>
                     <div style="display:flex; flex-direction:column; gap:6px; margin-bottom:12px;">
                         ${reasons.map(r => `
                             <label style="display:flex; align-items:center; gap:8px; padding:8px 10px; border:1px solid #e4e4e7; border-radius:8px; cursor:pointer; background:#fafafa;">
@@ -241,7 +254,7 @@
                             </label>
                         `).join('')}
                     </div>
-                    <input type="tel" id="esevaHelpMobileInp" maxlength="10" placeholder="உங்கள் மொபைல் எண் (நாங்கள் தொடர்பு கொள்ள — விருப்பம்)" style="width:100%; height:38px; padding:0 11px; border:1px solid #d4d4d8; border-radius:8px; font-size:12.5px; box-sizing:border-box; margin-bottom:8px;">
+                    <input type="tel" id="esevaHelpMobileInp" maxlength="10" required placeholder="உங்கள் 10-இலக்க மொபைல் எண் * (கட்டாயம் — நாங்கள் தொடர்பு கொள்ள)" style="width:100%; height:38px; padding:0 11px; border:1.5px solid #059669; border-radius:8px; font-size:12.5px; font-weight:700; box-sizing:border-box; margin-bottom:8px;">
                     <input type="text" id="esevaHelpNoteInp" maxlength="200" placeholder="கூடுதல் விவரம் (விருப்பம்)" style="width:100%; height:36px; padding:0 11px; border:1px solid #d4d4d8; border-radius:8px; font-size:12px; box-sizing:border-box; margin-bottom:12px;">
                     <div id="esevaHelpSubmitMsg" style="font-size:12px; font-weight:700; margin-bottom:8px;"></div>
                     <div style="display:flex; justify-content:flex-end; gap:8px;">
@@ -258,15 +271,24 @@
             subBtn.onclick = async () => {
                 const selectedRadio = overlay.querySelector('input[name="esevaInstallHelpReason"]:checked');
                 const reasonCode = selectedRadio ? selectedRadio.value : 'OTHER';
-                const contactMobile = String(document.getElementById('esevaHelpMobileInp')?.value || '').replace(/\D/g, '').slice(-10);
+                const mobInp = document.getElementById('esevaHelpMobileInp');
+                const contactMobile = String(mobInp?.value || '').replace(/\D/g, '').slice(-10);
+                const msgEl = document.getElementById('esevaHelpSubmitMsg');
+                if (contactMobile.length !== 10 || !['6', '7', '8', '9'].includes(contactMobile[0])) {
+                    if (msgEl) {
+                        msgEl.style.color = '#dc2626';
+                        msgEl.textContent = '⚠️ நாங்கள் உங்களைத் தொடர்பு கொண்டு உதவ சரியான 10-இலக்க மொபைல் எண்ணை உள்ளிடவும்!';
+                    }
+                    if (mobInp) { mobInp.style.borderColor = '#dc2626'; mobInp.focus(); }
+                    return;
+                }
                 const note = String(document.getElementById('esevaHelpNoteInp')?.value || '').trim();
                 subBtn.disabled = true;
                 await detectVisitorDevice();
                 sendFunnelTelemetry('INSTALL_HELP_REPORTED', { reasonCode, contactMobile, note });
-                const msgEl = document.getElementById('esevaHelpSubmitMsg');
                 if (msgEl) {
                     msgEl.style.color = '#059669';
-                    msgEl.textContent = '✅ உங்கள் தகவல் எங்கள் தொழில்நுட்பக் குழுவிற்குச் சென்றது — விரைவில் தொடர்பு கொள்வோம்!';
+                    msgEl.textContent = '✅ உங்கள் மொபைல் எண் எங்களுக்குக் கிடைத்துவிட்டது — விரைவில் WhatsApp / அழைப்பில் உதவுவோம்!';
                 }
                 setTimeout(() => { overlay.style.display = 'none'; }, 2400);
             };
