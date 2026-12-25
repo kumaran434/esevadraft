@@ -7,7 +7,9 @@ const { getCitizenDocuments } = require('../../database');
 const storageService = require('../services/storage_service');
 const { getActiveMobile } = storageService;
 
-const uploadDir = path.join(__dirname, '..', '..', 'uploads');
+const { getWritableUploadDir } = require('../utils/runtime_paths');
+const uploadDir = getWritableUploadDir();
+const legacyUploadDir = path.join(__dirname, '..', '..', 'uploads');
 
 // 1. GET /api/documents
 router.get('/api/documents', (req, res) => {
@@ -20,7 +22,8 @@ router.get('/api/documents', (req, res) => {
 router.get('/api/documents/download/:filename', (req, res) => {
     const filename = path.basename(String(req.params.filename || ''));
     if (!filename) return res.status(400).json({ error: 'Invalid filename.' });
-    const filePath = path.join(uploadDir, filename);
+    const primaryPath = path.join(uploadDir, filename);
+    const filePath = fs.existsSync(primaryPath) ? primaryPath : path.join(legacyUploadDir, filename);
     if (fs.existsSync(filePath)) {
         return res.download(filePath);
     }

@@ -287,6 +287,55 @@ a {
     font-size: 22px;
 }
 
+.btn-store-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 24px;
+    border-radius: var(--radius-btn);
+    background: linear-gradient(135deg, #059669 0%, #047857 100%);
+    color: var(--white);
+    font-weight: 700;
+    border: 1px solid rgba(110, 231, 183, 0.48);
+    box-shadow: 0 12px 28px rgba(5, 150, 105, 0.42);
+    transition: all 0.2s var(--ease);
+    cursor: pointer;
+    text-decoration: none;
+}
+
+.btn-store-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 16px 34px rgba(5, 150, 105, 0.56);
+    filter: brightness(1.06);
+}
+
+.btn-store-primary i {
+    font-size: 22px;
+}
+
+.btn-store-primary .btn-download-sub {
+    color: #d1fae5;
+}
+
+.store-rec-pill {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.2);
+    font-size: 10px;
+    font-weight: 800;
+    vertical-align: middle;
+}
+
+.cta-actions-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 14px;
+}
+
 .btn-download-meta {
     display: flex;
     flex-direction: column;

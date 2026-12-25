@@ -106,7 +106,7 @@ async function executeApplicantDemographics(page, citizenProfile, sanitizedProfi
     let activePhoto = (optimizedHeadPhoto && fs.existsSync(optimizedHeadPhoto)) ? optimizedHeadPhoto : null;
     if (!activePhoto && typeof requestReplacementFileFromUser === 'function') {
         const prompt = '📸 குடும்பத் தலைவரின் பாஸ்போர்ட் புகைப்படம் பதிவேற்றவும்.';
-        const newRaw = await requestReplacementFileFromUser(prompt, onProgress, 'HEAD_PHOTO');
+        const newRaw = await requestReplacementFileFromUser(prompt, onProgress, 'HEAD_PHOTO', docPrep?.isMockSandboxMode === true);
         if (newRaw && fs.existsSync(newRaw)) activePhoto = await produceCompliantPassportPhoto(newRaw, { service: 'TNPDS_NEW_CARD', portal: 'TNPDS' });
     }
 

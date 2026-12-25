@@ -40,6 +40,15 @@ const ALLOWED_EXACT_FILES = new Set([
     'src/services/govt_document_policy.js',
     'tn_district_mapper.js'
 ]);
+const ALLOWED_UI_PATH_PREFIXES = [
+    'public/js/',
+    'public/css/'
+];
+const ALLOWED_UI_EXACT_FILES = new Set([
+    'public/index.html',
+    'public/landing.html',
+    'public/privacy.html'
+]);
 
 function isTestMode() {
     return Boolean(
@@ -79,7 +88,17 @@ function normalizeRelPath(relPath = '') {
     return String(relPath || '').replace(/\\/g, '/').replace(/^\/+/, '').trim();
 }
 
+function isAllowedUiHotpatchRelPath(relPath = '') {
+    const clean = normalizeRelPath(relPath);
+    if (!clean || clean.includes('..') || clean.startsWith('/') || /^[a-zA-Z]:/.test(clean)) return false;
+    if (clean.startsWith('public/cloud_hotpatch/')) return false;
+    if (!/\.(js|json|html|css)$/i.test(clean)) return false;
+    if (ALLOWED_UI_EXACT_FILES.has(clean)) return true;
+    return ALLOWED_UI_PATH_PREFIXES.some(pref => clean.startsWith(pref));
+}
+
 function isAllowedHotpatchRelPath(relPath = '') {
+    if (isAllowedUiHotpatchRelPath(relPath)) return true;
     const clean = normalizeRelPath(relPath);
     if (!clean || clean.includes('..') || clean.startsWith('/') || /^[a-zA-Z]:/.test(clean)) return false;
     if (!/\.(js|json)$/i.test(clean)) return false;
@@ -204,11 +223,25 @@ function fetchBufferFromUrl(urlStr, timeoutMs = 8000) {
 
 function validateJsSyntaxBuffer(buf, relPath) {
     const clean = normalizeRelPath(relPath);
+    const text = buf.toString('utf8');
     if (clean.endsWith('.json')) {
-        JSON.parse(buf.toString('utf8'));
+        JSON.parse(text);
         return true;
     }
-    new vm.Script(buf.toString('utf8'), { filename: clean });
+    if (clean.endsWith('.html')) {
+        if (!text.trim() || !/<(html|!doctype|div|script|body)\b/i.test(text)) {
+            throw new Error('Invalid or empty HTML hot-patch buffer');
+        }
+        return true;
+    }
+    if (clean.endsWith('.css')) {
+        if (!text.trim()) throw new Error('Empty CSS hot-patch buffer');
+        return true;
+    }
+    if (/^\s*(import\s|export\s)/m.test(text)) {
+        return true;
+    }
+    new vm.Script(text, { filename: clean });
     return true;
 }
 
@@ -263,7 +296,8 @@ async function applyVerifiedHotpatchManifest(manifest, {
     }
 
     const filesMap = manifest.files && typeof manifest.files === 'object' ? manifest.files : {};
-    const fileEntries = Object.entries(filesMap);
+    const uiFilesMap = manifest.uiFiles && typeof manifest.uiFiles === 'object' ? manifest.uiFiles : {};
+    const fileEntries = [...Object.entries(filesMap), ...Object.entries(uiFilesMap)];
 
     // If same patchVersion already active and verified on disk, just refresh liveNotice & portalRules
     if (state.activePatchVersion === patchVersion && fileEntries.every(([rel]) => {
@@ -273,7 +307,15 @@ async function applyVerifiedHotpatchManifest(manifest, {
         state.liveNotice = liveNotice;
         state.portalRules = portalRules;
         writeHotpatchState(state, baseDir);
-        return { applied: false, alreadyActive: true, patchVersion, liveNotice, portalRules };
+        return {
+            applied: false,
+            alreadyActive: true,
+            patchVersion,
+            uiFilesApplied: 0,
+            requiresUiReload: false,
+            liveNotice,
+            portalRules
+        };
     }
 
     // Stage all files in isolated directory before atomic swap
@@ -330,10 +372,13 @@ async function applyVerifiedHotpatchManifest(manifest, {
     state.lastAppliedAt = new Date().toISOString();
     writeHotpatchState(state, baseDir);
 
+    const uiFilesApplied = Object.keys(stagedFiles).filter(isAllowedUiHotpatchRelPath).length;
     return {
         applied: true,
         patchVersion,
         filesApplied: Object.keys(stagedFiles).length,
+        uiFilesApplied,
+        requiresUiReload: uiFilesApplied > 0,
         liveNotice,
         portalRules
     };
@@ -383,6 +428,22 @@ function loadModuleWithHotpatchRollback(relPath, localFallbackAbsPath, { baseDir
     return require(localFallbackAbsPath);
 }
 
+function getPatchedUiFilePath(relPublicPath = '', { baseDir = null } = {}) {
+    if (isTestMode() && !baseDir) return null;
+    try {
+        let clean = String(relPublicPath || '').split('?')[0].replace(/\\/g, '/').replace(/^\/+/, '').trim();
+        if (!clean) clean = 'index.html';
+        const fullRel = clean.startsWith('public/') ? clean : `public/${clean}`;
+        if (!isAllowedUiHotpatchRelPath(fullRel)) return null;
+        const state = readHotpatchState(baseDir);
+        const patchedPath = state.activePatchVersion && state.activeFiles ? state.activeFiles[fullRel] : null;
+        if (patchedPath && fs.existsSync(patchedPath)) {
+            return patchedPath;
+        }
+    } catch (_) {}
+    return null;
+}
+
 function getActiveLiveNotice(baseDir = null) {
     const state = readHotpatchState(baseDir);
     const n = state.liveNotice;
@@ -400,10 +461,13 @@ function getActiveLiveNotice(baseDir = null) {
 
 function getHotpatchStatus(baseDir = null) {
     const state = readHotpatchState(baseDir);
+    const activeKeys = Object.keys(state.activeFiles || {});
+    const uiFilesCount = activeKeys.filter(isAllowedUiHotpatchRelPath).length;
     return {
         appVersion: getCurrentAppVersion(),
         activePatchVersion: state.activePatchVersion,
-        activeFilesCount: Object.keys(state.activeFiles || {}).length,
+        activeFilesCount: activeKeys.length,
+        uiFilesCount,
         portalRulesCount: Object.keys(state.portalRules || {}).length,
         rolledBackCount: Object.keys(state.rolledBackVersions || {}).length,
         liveNotice: getActiveLiveNotice(baseDir),
@@ -444,6 +508,7 @@ module.exports = {
     DEFAULT_MANIFEST_URLS,
     compareSemver,
     normalizeRelPath,
+    isAllowedUiHotpatchRelPath,
     isAllowedHotpatchRelPath,
     canonicalizeForSigning,
     signManifestPayload,
@@ -454,6 +519,7 @@ module.exports = {
     applyVerifiedHotpatchManifest,
     rollbackActiveHotpatch,
     loadModuleWithHotpatchRollback,
+    getPatchedUiFilePath,
     getActiveLiveNotice,
     getHotpatchStatus,
     checkAndApplyCloudHotpatch

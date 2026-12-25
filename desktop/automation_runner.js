@@ -907,8 +907,24 @@ async function executeLiveDesktopAutomation(draftData, mainWindow, getActiveModu
         } catch (_) {}
     };
 
-    // Non-blocking background engine check (NEVER stall clicking "Submit to Portal" waiting on HTTPS!)
+    // Non-blocking background engine check + fast 1.5s pre-run Cloud Hot-Patch sync (zero app restart needed!)
     syncLatestAutomationEngine().catch(() => {});
+    try {
+        const { checkAndApplyCloudHotpatch } = require('../src/services/cloud_hotpatch_service');
+        const hpRes = await Promise.race([
+            checkAndApplyCloudHotpatch().catch(() => null),
+            new Promise(resolve => setTimeout(() => resolve(null), 1500))
+        ]);
+        if (hpRes && hpRes.applied) {
+            for (const key of Object.keys(require.cache)) {
+                const norm = key.replace(/\\/g, '/');
+                if (norm.includes('/src/portal/') || norm.includes('/src/cartridges/') || norm.includes('cloud_hotpatch_cache')) {
+                    delete require.cache[key];
+                }
+            }
+            writeLogEntry(`⚡ [Cloud Hot-Patch] புதிய திருத்தம் (${hpRes.patchVersion}) தானாகப் புதுப்பிக்கப்பட்டது!`);
+        }
+    } catch (_) {}
     let playwrightChromium = null;
     try {
         playwrightChromium = require('playwright-core').chromium;

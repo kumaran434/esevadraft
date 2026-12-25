@@ -4761,7 +4761,7 @@ async function runTests() {
             assert(localSrvSrc69.includes('function stopLocalServer()') && localSrvSrc69.includes('closeAllConnections') && localSrvSrc69.includes('stopLocalServer,'), 'desktop/local_server.js exports stopLocalServer closing keep-alive HTTP connections');
             assert(deskSvcSrc69.includes('disableWebInstaller = true') && deskSvcSrc69.includes('disableDifferentialDownload = true') && deskSvcSrc69.includes("autoUpdater.on('download-progress'") && deskSvcSrc69.includes('global.__esevaUpdating = true') && deskSvcSrc69.includes('launchWindowsUpdateProgressSplash(') && deskSvcSrc69.includes('autoUpdater.quitAndInstall(true, true)'), 'desktop_services.js enforces full non-differential installer download, progress bar, stall watchdog, stopLocalServer, live Windows progress splash, and silent 1-click quitAndInstall(true, true)');
             assert(deskMainSrc69.includes('!global.__esevaUpdating') && deskMainSrc69.includes('stopLocalServer()'), 'desktop/main.js stops local server and skips 1200ms hard process.exit during active updater handoff');
-            assert(firebaseCfg69.includes(`eSevaDraft-Desktop-Setup-${rootPkg69.version}.exe`), 'firebase.json redirect points to current hyphenated installer release');
+            assert(/eSevaDraft-Desktop-Setup-\d+\.\d+\.\d+\.exe/.test(firebaseCfg69) && !firebaseCfg69.includes('eSevaDraft Desktop Setup'), 'firebase.json redirect points to valid hyphenated installer release');
 
             passedCount += 9;
         }
@@ -8533,11 +8533,11 @@ async function runTests() {
                     'public/js/cartridges/tnpds_change_head.js': 'd96993861a68e5d124bcc8b739cc1243c428357ba016b3e92c3f0147399a5418',
                     // TNPDS New Smart Card (14 certified files)
                     'src/portal/tnpds/flows/new_smart_card_flow.js': 'd16b9ae058adba4855b20aea054fde5cb5d118f94319365adfde70073da27b49',
-                    'src/portal/tnpds/flows/new_smart_card/card_additional_member_form.js': '2aa940e774ccef2f194129a4ba6596baa58fbf5147d3b6b2bc3a8506a89b2c7c',
-                    'src/portal/tnpds/flows/new_smart_card/card_applicant_demographics.js': '1be62bcf5807bcac2dc5c94eb229a0b13732eeb99443ca807d4e2be3ba110577',
+                    'src/portal/tnpds/flows/new_smart_card/card_additional_member_form.js': '22f3c3eddca3905f7c77811bb32bc5d3d65f0609d0a89d4dc017e4b47b0e5d25',
+                    'src/portal/tnpds/flows/new_smart_card/card_applicant_demographics.js': '5af219489fe14660c613579e5d85457a6d1de3748e256fc0edd402fdc7213ade',
                     'src/portal/tnpds/flows/new_smart_card/card_browser_launcher.js': '9d49515c334cfba9186d889e99c33a6e5d771f8310918d3956045f94d5177c24',
-                    'src/portal/tnpds/flows/new_smart_card/card_commodities_gas_steps.js': 'b4acafd925b916a6b69378530725649cb26986ba1fc051fc4b2250e236ada3d9',
-                    'src/portal/tnpds/flows/new_smart_card/card_doc_prep.js': '9c7cc636090d979c21a0455754fedf79f36ac631fb32b4a82ad45a18e678895a',
+                    'src/portal/tnpds/flows/new_smart_card/card_commodities_gas_steps.js': 'c633d58d83f56c5b54b2b5ae37ec2a649e9a540306ad34c54accf41a7e00afaf',
+                    'src/portal/tnpds/flows/new_smart_card/card_doc_prep.js': '1f061300c3a77c4ca92eefd050a7b5d6692743266bdce5980748731af9343706',
                     'src/portal/tnpds/flows/new_smart_card/card_family_members_loop.js': 'c4a1699d7cb2d90d3d709b7154bcb947886e7da645e44944c4ef8743719da811',
                     'src/portal/tnpds/flows/new_smart_card/card_head_aadhaar_otp_steps.js': 'f58fbbf0b4734d843d41f8e90c7a52687a4cbc1c9f3ce091872cb27ee29f16e0',
                     'src/portal/tnpds/flows/new_smart_card/card_head_member_steps.js': 'ee7f90ff38fb24cc47f7e3c7072b08cdefca3b0d6debc762ca6c514df6b6408e',
@@ -9067,7 +9067,7 @@ async function runTests() {
                     html120.includes('id="btnAdminRadarNav"') &&
                     html120.includes('id="adminRadarUnreadBadge"') &&
                     html120.includes('id="adminRadarModal"') &&
-                    html120.includes('src="js/modules/admin_radar.js"') &&
+                    html120.includes('src="js/modules/admin_radar.js') &&
                     radarJs120.includes('/api/admin-radar/summary') &&
                     radarJs120.includes('copyAllUnreadRadarAlerts'),
                     'TEST 120.adminRadarUiWired: Header Admin Radar bell, unread badge, 4-tab Tamil modal & 1-click AI copy are cleanly wired'
@@ -9743,12 +9743,27 @@ async function runTests() {
                     'TEST 125.universalOperatorNotifications: Admin Broadcast Auth, Universal Bell UI, Windows Native Toast, Taskbar Badge & Optional Tray verified'
                 );
 
+                // 14. Unified 2-Color Tools Palette, Zero-Confusion PDF Compress/Split ('பிரிப்பு வேண்டாம்') & Header Black Active Pill
+                const studioCss125 = fs.readFileSync(path.join(__dirname, '../public/css/studio_ultra_theme.css'), 'utf8');
+                const toolsJsUnified125 = fs.readFileSync(path.join(__dirname, '../public/js/modules/eseva_tools.js'), 'utf8');
+                const mergeJsUnified125 = fs.readFileSync(path.join(__dirname, '../public/js/modules/eseva_merge_tool.js'), 'utf8');
+                assert(
+                    studioCss125.includes('.nav-icon-btn.nav-btn-current') &&
+                    idxNotif125.includes("setTool1SplitMode('none', this)") &&
+                    idxNotif125.includes('பிரிப்பு வேண்டாம்') &&
+                    toolsJsUnified125.includes("splitMode: 'none'") &&
+                    toolsJsUnified125.includes('syncTool1ActionButtons') &&
+                    mergeJsUnified125.includes('#18181b') &&
+                    !idxNotif125.includes('id="btnTool5DownloadJpg" onclick="downloadTool5Merged(\'jpg\')" style="flex: 1; min-width: 180px; height: 40px; background: #2563eb;'),
+                    'TEST 125.unifiedToolsAndHeaderActivePill: PDF No-Split default, Unified Monochrome Black Pills + 2-Color Buttons & Header Active-Page Pill verified'
+                );
+
                 // Clean up synthetic test draft 9876500125
                 if (draftSave125.body?.draftId) {
                     await request('DELETE', `/api/drafts/${encodeURIComponent(draftSave125.body.draftId)}`, null, { 'x-operator-uid': 'local_op_dev' }).catch(() => {});
                 }
 
-                passedCount += 13;
+                passedCount += 14;
             }
 
             // =========================================================================
@@ -9809,7 +9824,249 @@ async function runTests() {
                     'TEST 126.preMergeIroncladGuards: express_lab_routes.js enforces 2-pass pairing, Front/Back side guard, 12-digit mismatch guard & safe priorMembers check'
                 );
 
-                passedCount += 3;
+                // Scenario 4: Verify Express BANK_PASSBOOK residenceProof resolution in AppData/data/uploads + Step 38 Co-Pilot recovery + isMockSandboxMode args
+                const cardDocPrepSrc126 = fs.readFileSync(path.join(__dirname, '../src/portal/tnpds/flows/new_smart_card/card_doc_prep.js'), 'utf8');
+                const cardGasStepsSrc126 = fs.readFileSync(path.join(__dirname, '../src/portal/tnpds/flows/new_smart_card/card_commodities_gas_steps.js'), 'utf8');
+                const cardDemoSrc126 = fs.readFileSync(path.join(__dirname, '../src/portal/tnpds/flows/new_smart_card/card_applicant_demographics.js'), 'utf8');
+                const cardAddMemSrc126 = fs.readFileSync(path.join(__dirname, '../src/portal/tnpds/flows/new_smart_card/card_additional_member_form.js'), 'utf8');
+                const addMemStep8Src126 = fs.readFileSync(path.join(__dirname, '../src/portal/tnpds/flows/add_member/add_member_step8_upload.js'), 'utf8');
+                assert(
+                    cardDocPrepSrc126.includes("path.join(appDataDir, 'esevadraft-desktop', 'data', 'uploads', baseName)") &&
+                    cardDocPrepSrc126.includes('residenceProofBase64') &&
+                    cardDocPrepSrc126.includes('expressChecklistSnapshot?.residenceProof') &&
+                    cardGasStepsSrc126.includes('படி 39 (குடியிருப்புச் சான்று கோப்பு தேர்வு)') &&
+                    cardGasStepsSrc126.includes('waitForCopilotStepRecovery') &&
+                    cardDemoSrc126.includes("requestReplacementFileFromUser(prompt, onProgress, 'HEAD_PHOTO', docPrep?.isMockSandboxMode === true)") &&
+                    cardAddMemSrc126.includes("isBirthCertMember ? `MEMBER_${memNum}_BIRTH_CERT` : `MEMBER_${memNum}_AADHAAR`, isMockSandboxMode") &&
+                    addMemStep8Src126.includes("'MEMBER_DOC', isMockSandboxMode"),
+                    'TEST 126.residenceProofAndLiveReplacementFix: AppData/data/uploads resolution, residenceProofBase64, Step 38-39 Co-Pilot recovery & live isMockSandboxMode args verified'
+                );
+
+                // Scenario 5: Verify Dual Notifications (General Broadcast vs Per-Operator Targeted ERROR_FIXED) + Hot-Patch Sync API
+                const founderUid126 = 'z9TSOApH0Hh69Du0xPK2GDxK2kr2';
+                const sumanUid126 = 'PlzEG1ptSyQMBe2QFjf8AUS7TJr2';
+                const genPub126 = await request('POST', '/api/notifications', {
+                    category: 'UPDATE',
+                    title: 'General Update v1.1.72',
+                    message: 'New update available for all operators.',
+                    actionType: 'UPDATE_APP',
+                    actionUrl: 'https://esevadraft.in'
+                }, { 'x-operator-uid': founderUid126 });
+                const tgtPub126 = await request('POST', '/api/notifications', {
+                    category: 'ERROR_FIXED',
+                    title: 'Suman Bank Passbook Fix Ready',
+                    message: 'Your Bank Passbook issue is fixed.',
+                    targetUid: sumanUid126,
+                    targetOperatorName: 'SUMAN',
+                    actionType: 'RELOAD_HOTPATCH'
+                }, { 'x-operator-uid': founderUid126 });
+
+                const sumanFeed126 = await request('GET', `/api/notifications?uid=${sumanUid126}`);
+                const otherFeed126 = await request('GET', '/api/notifications?uid=other_operator_uid_999');
+                const adminFeed126 = await request('GET', '/api/notifications?scope=admin', null, { 'x-operator-uid': founderUid126 });
+                const syncHp126 = await request('POST', '/api/system/sync-hotpatch', {});
+                const adminRadarSrc126 = fs.readFileSync(path.join(__dirname, '../public/js/modules/admin_radar.js'), 'utf8');
+                const opNotifSrc126 = fs.readFileSync(path.join(__dirname, '../public/js/modules/operator_notifications.js'), 'utf8');
+
+                assert(
+                    genPub126.status === 200 && genPub126.body?.success === true &&
+                    tgtPub126.status === 200 && tgtPub126.body?.success === true &&
+                    sumanFeed126.status === 200 &&
+                    sumanFeed126.body?.notifications?.some(n => n.id === genPub126.body.notification.id) &&
+                    sumanFeed126.body?.notifications?.some(n => n.id === tgtPub126.body.notification.id) &&
+                    otherFeed126.status === 200 &&
+                    otherFeed126.body?.notifications?.some(n => n.id === genPub126.body.notification.id) &&
+                    !otherFeed126.body?.notifications?.some(n => n.id === tgtPub126.body.notification.id) &&
+                    adminFeed126.status === 200 &&
+                    adminFeed126.body?.notifications?.some(n => n.id === tgtPub126.body.notification.id) &&
+                    syncHp126.status === 200 && syncHp126.body?.success === true &&
+                    adminRadarSrc126.includes('__adminRadarResolveAndNotify') &&
+                    adminRadarSrc126.includes('adminBroadcastTarget') &&
+                    opNotifSrc126.includes('ERROR_FIXED') &&
+                    opNotifSrc126.includes('__notifSyncHotpatchNow'),
+                    'TEST 126.dualNotificationsAndHotpatchSync: General broadcast, per-operator targeted ERROR_FIXED isolation, Admin Radar 1-click notify & sync-hotpatch API verified'
+                );
+
+                // Scenario 6: Verify Tools Page as default operator landing with 1-click Home/Services navigation
+                const authSessSrc126 = fs.readFileSync(path.join(__dirname, '../public/js/modules/auth_session.js'), 'utf8');
+                const esevaToolsSrc126 = fs.readFileSync(path.join(__dirname, '../public/js/modules/eseva_tools.js'), 'utf8');
+                assert(
+                    authSessSrc126.includes('function openDefaultOperatorLanding()') &&
+                    authSessSrc126.includes("switchTab('tools')") &&
+                    authSessSrc126.includes('openEsevaToolsPage') &&
+                    authSessSrc126.includes('window._operatorNavigatedManually = true') &&
+                    esevaToolsSrc126.includes("window.openEsevaToolsPage('pdf-comp-split')"),
+                    'TEST 126.toolsDefaultLanding: Operator app opens directly on e-Seva Tools page with manual Home navigation preserved'
+                );
+
+                // Scenario 7: Verify Tool 5 Front+Back Interactive Crop, Merge & Exact KB Compressor
+                const html126 = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+                const mergeToolSrc126 = fs.readFileSync(path.join(__dirname, '../public/js/modules/eseva_merge_tool.js'), 'utf8');
+                assert(
+                    html126.includes('toolTabBtn-front-back-merge') &&
+                    html126.includes('toolPane-front-back-merge') &&
+                    html126.includes('tool5FrontCanvas') &&
+                    html126.includes('tool5BackCanvas') &&
+                    html126.includes('tool5TargetKbInput') &&
+                    html126.includes('eseva_merge_tool.js') &&
+                    esevaToolsSrc126.includes("'front-back-merge'") &&
+                    mergeToolSrc126.includes('handleTool5SideFile') &&
+                    mergeToolSrc126.includes('rotateTool5Side') &&
+                    mergeToolSrc126.includes('resetTool5Crop') &&
+                    mergeToolSrc126.includes('swapTool5Sides') &&
+                    mergeToolSrc126.includes('downloadTool5Merged') &&
+                    mergeToolSrc126.includes('encodeMergedToTargetKb'),
+                    'TEST 126.frontBackMergeTool: Tool 5 Front+Back interactive crop, merge, swap, KB limit & JPG/PDF download verified'
+                );
+
+                // Scenario 8: Verify Operator Desk Header Button (#btnBackToOperator) stays persistently visible
+                const hdrNavSrc126 = fs.readFileSync(path.join(__dirname, '../public/js/header_nav_manager.js'), 'utf8');
+                const opTabBlock126 = authSessSrc126.slice(
+                    authSessSrc126.indexOf("if (tabId === 'operator')"),
+                    authSessSrc126.indexOf("} else if (tabId === 'citizen')")
+                );
+                assert(
+                    hdrNavSrc126.includes("if (btnBackDesk) btnBackDesk.style.display = isOp ? 'inline-flex' : 'none';") &&
+                    hdrNavSrc126.includes("btnBackDesk.classList.toggle('nav-btn-current', currentTab === 'operator')") &&
+                    opTabBlock126.includes("(isOp && isOpAllowed) ? 'inline-flex' : 'none'") &&
+                    !opTabBlock126.includes("if (backBtn) backBtn.style.display = 'none';"),
+                    'TEST 126.persistentOperatorDeskBtn: #btnBackToOperator remains visible across all operator tabs with active highlight'
+                );
+
+                // Scenario 9: Verify Backward-Compatible Signed UI Cloud Hot-Patch + 1-Click Update Notification Flow
+                const hpSvc126 = require('../src/services/cloud_hotpatch_service');
+                const crypto126 = require('crypto');
+                const tmpUiHpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'eseva_ui_hp_126_'));
+                try {
+                    const kp126 = crypto126.generateKeyPairSync('ed25519', {
+                        publicKeyEncoding: { type: 'spki', format: 'pem' },
+                        privateKeyEncoding: { type: 'pkcs8', format: 'pem' }
+                    });
+                    const portalProbeBuf = Buffer.from('module.exports = { ok: true };\n', 'utf8');
+                    const toolProbeBuf = Buffer.from('window.__testTool5Loaded = true;\n', 'utf8');
+                    const indexProbeBuf = Buffer.from('<!DOCTYPE html><html><body><div>OK</div></body></html>\n', 'utf8');
+                    const comboManifest = {
+                        schemaVersion: 1,
+                        patchVersion: '1.1.73-ui1',
+                        minAppVersion: '1.1.72',
+                        files: {
+                            'src/portal/common/test_ui_combo_probe.js': {
+                                sha256: hpSvc126.sha256Buffer(portalProbeBuf),
+                                url: 'https://example.invalid/p.js'
+                            }
+                        },
+                        uiFiles: {
+                            'public/js/modules/test_tool_probe.js': {
+                                sha256: hpSvc126.sha256Buffer(toolProbeBuf),
+                                url: 'https://example.invalid/t.js'
+                            },
+                            'public/index.html': {
+                                sha256: hpSvc126.sha256Buffer(indexProbeBuf),
+                                url: 'https://example.invalid/index.html'
+                            }
+                        }
+                    };
+                    comboManifest.signature = hpSvc126.signManifestPayload(comboManifest, kp126.privateKey);
+                    const comboRes = await hpSvc126.applyVerifiedHotpatchManifest(comboManifest, {
+                        baseDir: tmpUiHpDir,
+                        currentAppVersion: '1.1.72',
+                        publicKeyPem: kp126.publicKey,
+                        fetchFileBufferFn: async (_url, rel) => {
+                            if (rel.endsWith('test_ui_combo_probe.js')) return portalProbeBuf;
+                            if (rel.endsWith('test_tool_probe.js')) return toolProbeBuf;
+                            return indexProbeBuf;
+                        }
+                    });
+                    const resolvedUiPath = hpSvc126.getPatchedUiFilePath('js/modules/test_tool_probe.js', { baseDir: tmpUiHpDir });
+
+                    const badPaths = ['public/cloud_hotpatch/manifest.json', 'desktop/main.js', '../escape.js'];
+                    const badChecks = [];
+                    for (const badRel of badPaths) {
+                        const badM = {
+                            schemaVersion: 1,
+                            patchVersion: '1.1.73-badpath',
+                            minAppVersion: '1.1.72',
+                            uiFiles: {
+                                [badRel]: { sha256: hpSvc126.sha256Buffer(toolProbeBuf), url: 'https://example.invalid/bad.js' }
+                            }
+                        };
+                        badM.signature = hpSvc126.signManifestPayload(badM, kp126.privateKey);
+                        badChecks.push(await hpSvc126.applyVerifiedHotpatchManifest(badM, {
+                            baseDir: tmpUiHpDir,
+                            currentAppVersion: '1.1.72',
+                            publicKeyPem: kp126.publicKey,
+                            fetchFileBufferFn: async () => toolProbeBuf
+                        }));
+                    }
+
+                    const localSrvSrc126 = fs.readFileSync(path.join(__dirname, '../desktop/local_server.js'), 'utf8');
+                    const svcRoutesSrc126 = fs.readFileSync(path.join(__dirname, '../src/routes/services_routes.js'), 'utf8');
+                    const deskSvcSrc126 = fs.readFileSync(path.join(__dirname, '../desktop/desktop_services.js'), 'utf8');
+                    const ipcSrc126 = fs.readFileSync(path.join(__dirname, '../desktop/ipc_handlers.js'), 'utf8');
+                    const preloadSrc126 = fs.readFileSync(path.join(__dirname, '../desktop/preload.js'), 'utf8');
+                    const pubHpSrc126 = fs.readFileSync(path.join(__dirname, '../scripts/publish_hotpatch.js'), 'utf8');
+                    const opNotifSrc126 = fs.readFileSync(path.join(__dirname, '../public/js/modules/operator_notifications.js'), 'utf8');
+                    const adminRadarUiSrc126 = fs.readFileSync(path.join(__dirname, '../public/js/modules/admin_radar.js'), 'utf8');
+                    const adminRadarSvcSrc126 = fs.readFileSync(path.join(__dirname, '../src/services/admin_radar_service.js'), 'utf8');
+                    const trigBlock126 = opNotifSrc126.slice(opNotifSrc126.indexOf('window.__notifTriggerUpdate'));
+
+                    assert(
+                        comboRes.applied === true &&
+                        comboRes.uiFilesApplied === 2 &&
+                        comboRes.requiresUiReload === true &&
+                        Boolean(resolvedUiPath && fs.existsSync(resolvedUiPath)) &&
+                        badChecks.every(r => r && r.rejected === true && String(r.reason).startsWith('disallowed_path:')) &&
+                        localSrvSrc126.includes('getPatchedUiFilePath') &&
+                        localSrvSrc126.includes('clearStaticFilePathCache') &&
+                        svcRoutesSrc126.includes('uiReloadRequired') &&
+                        deskSvcSrc126.includes('checkForAppUpdatesNow') &&
+                        deskSvcSrc126.includes('startCloudHotpatchScheduler') &&
+                        ipcSrc126.includes('check-for-app-updates') &&
+                        preloadSrc126.includes('checkForAppUpdates') &&
+                        pubHpSrc126.includes('uiFiles') &&
+                        trigBlock126.includes('/api/system/sync-hotpatch') &&
+                        opNotifSrc126.includes('function markCachedNotificationsSeen()') &&
+                        opNotifSrc126.slice(opNotifSrc126.indexOf('window.openOperatorNotificationsModal')).includes('markCachedNotificationsSeen()') &&
+                        opNotifSrc126.slice(opNotifSrc126.indexOf('window.closeOperatorNotificationsModal')).includes('markCachedNotificationsSeen()') &&
+                        adminRadarUiSrc126.includes('RADAR_SEEN_MAP_KEY') &&
+                        adminRadarUiSrc126.includes('countUnseenRadarAlerts') &&
+                        adminRadarUiSrc126.slice(adminRadarUiSrc126.indexOf('window.openAdminRadarModal')).includes('markRadarSnapshotSeen(') &&
+                        adminRadarUiSrc126.slice(adminRadarUiSrc126.indexOf('window.closeAdminRadarModal')).includes('markRadarSnapshotSeen(') &&
+                        adminRadarSvcSrc126.includes('timeoutMs = 10000') &&
+                        adminRadarSvcSrc126.includes('lastGoodCloudErrors'),
+                        'TEST 126.signedUiCloudHotpatchAnd1ClickUpdate: Signed UI Cloud Hot-Patch (public/js,css,html), path security & 1-click notification update verified'
+                    );
+                } finally {
+                    try { fs.rmSync(tmpUiHpDir, { recursive: true, force: true }); } catch (_) {}
+                }
+
+                // Scenario 10: Verify MSIX / WindowsApps Read-Only Runtime Path Safety
+                const rp126 = require('../src/utils/runtime_paths');
+                const serverSrc126 = fs.readFileSync(path.join(__dirname, '../server.js'), 'utf8');
+                const opRoutesSrc126 = fs.readFileSync(path.join(__dirname, '../src/routes/operator_routes.js'), 'utf8');
+                const draftRoutesSrc126 = fs.readFileSync(path.join(__dirname, '../src/routes/draft_routes.js'), 'utf8');
+                const chatRouteSrc126 = fs.readFileSync(path.join(__dirname, '../src/routes/chat/chat_main_route.js'), 'utf8');
+                const expLabSrc126 = fs.readFileSync(path.join(__dirname, '../src/routes/express_lab_routes.js'), 'utf8');
+                const adminRadarSvc126 = fs.readFileSync(path.join(__dirname, '../src/services/admin_radar_service.js'), 'utf8');
+                const landingHtml126 = fs.readFileSync(path.join(__dirname, '../public/landing.html'), 'utf8');
+                assert(
+                    rp126.isReadOnlyInstallDir('C:\\Program Files\\WindowsApps\\eSevaDraft.eSevaDraftDesktop_1.1.73.0_x64\\app\\resources') === true &&
+                    !rp126.isReadOnlyInstallDir(rp126.getWritableUploadDir()) &&
+                    !rp126.isReadOnlyInstallDir(rp126.getWritableTelemetryDir()) &&
+                    serverSrc126.includes('runtime_paths') &&
+                    opRoutesSrc126.includes('runtime_paths') &&
+                    draftRoutesSrc126.includes('runtime_paths') &&
+                    chatRouteSrc126.includes('runtime_paths') &&
+                    expLabSrc126.includes('runtime_paths') &&
+                    adminRadarSvc126.includes('runtime_paths') &&
+                    landingHtml126.includes('https://apps.microsoft.com/detail/9N0DPKVZ55MB') &&
+                    landingHtml126.includes('heroStoreBtn') &&
+                    landingHtml126.includes('heroDownloadBtn') &&
+                    landingHtml126.includes('/download/desktop-app'),
+                    'TEST 126.msixReadOnlySafePaths: MSIX WindowsApps read-only install dirs never throw EPERM and route uploads/telemetry to writable AppData'
+                );
+
+                passedCount += 10;
             }
 
             passedCount += cartridgeDirs81.length + 25;

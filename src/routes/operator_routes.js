@@ -45,10 +45,8 @@ const {
     getOperatorPortalCredentials
 } = require('../services/portal_vault_service');
 
-const uploadDir = path.join(__dirname, '..', '..', 'uploads');
-if (!fs.existsSync(uploadDir)) {
-    fs.mkdirSync(uploadDir, { recursive: true });
-}
+const { getWritableUploadDir } = require('../utils/runtime_paths');
+const uploadDir = getWritableUploadDir();
 
 const storage = multer.diskStorage({
     destination: (req, file, cb) => cb(null, uploadDir),

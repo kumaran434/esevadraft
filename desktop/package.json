@@ -1,13 +1,14 @@
 {
   "name": "esevadraft-desktop",
-  "version": "1.1.72",
+  "version": "1.1.74",
   "description": "eSevaDraft Tamil Nadu Government e-Seva AI Desktop Automation Suite",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
     "build:protect": "node build-protected.js",
     "pack": "electron-builder --dir",
-    "dist": "npm run build:protect && electron-builder --win --x64"
+    "dist": "npm run build:protect && electron-builder --win --x64",
+    "dist:store": "npm run build:protect && electron-builder --win appx --x64"
   },
   "author": "eSevaDraft AI Governance Team",
   "license": "Commercial-Proprietary",
@@ -151,6 +152,17 @@
       "installerHeaderIcon": "build/icon.ico",
       "include": "build/installer.nsh",
       "artifactName": "eSevaDraft-Desktop-Setup-${version}.${ext}"
+    },
+    "appx": {
+      "applicationId": "eSevaDraftDesktop",
+      "identityName": "eSevaDraft.eSevaDraftDesktop",
+      "publisher": "CN=6237AEF7-C96C-4B14-9056-AC18C7644B12",
+      "publisherDisplayName": "eSevaDraft",
+      "displayName": "eSevaDraft Desktop",
+      "backgroundColor": "#059669",
+      "showNameOnTiles": true,
+      "languages": ["en-US", "ta-IN"],
+      "artifactName": "eSevaDraft-Desktop-Store-${version}.${ext}"
     },
     "publish": [
       {

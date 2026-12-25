@@ -36,6 +36,7 @@ function getProvideOtp() {
 }
 const storageService = require('./src/services/storage_service');
 const { getOrCreateSession } = storageService;
+const { getWritableUploadDir, getWritableCompressedDir, getWritableDataDir } = require('./src/utils/runtime_paths');
 
 // Modular Route Handlers
 const authRoutes = require('./src/routes/auth_routes');
@@ -103,22 +104,23 @@ app.use((req, res, next) => {
     next();
 });
 
+const writableUploadDir = getWritableUploadDir();
+const writableCompressedDir = getWritableCompressedDir();
+getWritableDataDir();
+
 app.use(express.static(path.join(__dirname, 'public'), { index: false }));
+app.use('/uploads', express.static(writableUploadDir, staticSniffOptions));
 app.use('/uploads', express.static(path.join(__dirname, 'uploads'), staticSniffOptions));
 app.use('/uploads', express.static(path.join(__dirname, 'data', 'uploads'), staticSniffOptions));
+app.use('/data/uploads', express.static(writableUploadDir, staticSniffOptions));
 app.use('/data/uploads', express.static(path.join(__dirname, 'data', 'uploads'), staticSniffOptions));
 const appDataUploads = path.join(process.env.APPDATA || 'C:\\Users\\ADMIN\\AppData\\Roaming', 'esevadraft-desktop', 'data', 'uploads');
 if (fs.existsSync(appDataUploads)) {
     app.use('/uploads', express.static(appDataUploads, staticSniffOptions));
     app.use('/data/uploads', express.static(appDataUploads, staticSniffOptions));
 }
+app.use('/compressed', express.static(writableCompressedDir, staticSniffOptions));
 app.use('/compressed', express.static(path.join(__dirname, 'compressed'), staticSniffOptions));
-
-// Directories initialization
-['uploads', 'compressed', 'data'].forEach(dir => {
-    const fullPath = path.join(__dirname, dir);
-    if (!fs.existsSync(fullPath)) fs.mkdirSync(fullPath, { recursive: true });
-});
 // Defer non-critical disk retention scan so initial startup remains instantaneous
 const _retentionTimer = setTimeout(() => {
     try { require('./src/services/file_retention_service'); } catch (_) {}

@@ -74,8 +74,18 @@ contextBridge.exposeInMainWorld('esevaDesktopBridge', {
     // Antigravity-style Silent Auto-Update Bridge
     getAppUpdateState: () => ipcRenderer.invoke('get-app-update-state'),
     installAppUpdate: () => ipcRenderer.invoke('install-app-update'),
+    checkForAppUpdates: () => ipcRenderer.invoke('check-for-app-updates'),
     onAppUpdateStatus: (callback) => {
         ipcRenderer.on('app-update-status', (_event, statusObj) => callback(statusObj));
+    },
+
+    // Native Windows Toast Notifications, Taskbar Unread Badge & Optional System Tray
+    showNativeNotification: (payload) => ipcRenderer.invoke('show-native-notification', payload),
+    setTaskbarBadge: (payload) => ipcRenderer.invoke('set-taskbar-badge', payload),
+    getBackgroundTrayPref: () => ipcRenderer.invoke('get-background-tray-pref'),
+    setBackgroundTrayPref: (enabled) => ipcRenderer.invoke('set-background-tray-pref', enabled),
+    onOpenNotificationsDrawer: (callback) => {
+        ipcRenderer.on('open-notifications-drawer', () => callback());
     }
 });
 

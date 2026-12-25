@@ -352,11 +352,20 @@
             }
         }
 
-        function promptDownloadTnpdsPdf() {
+        async function promptDownloadTnpdsPdf() {
             const defaultRef = localStorage.getItem('eseva_last_app_ref') || '';
-            const ref = prompt('14-இலக்க TNPDS விண்ணப்ப குறிப்பு எண்ணை (Application Ref No) உள்ளிடவும்:\n(எடுத்துக்காட்டு: 04260902721244)', defaultRef);
-            if (ref) {
-                downloadTnpdsPdfFromInput(ref);
+            const ref = typeof window.showInAppPromptModal === 'function'
+                ? await window.showInAppPromptModal({
+                    title: '📥 TNPDS விண்ணப்ப PDF பதிவிறக்கம்',
+                    message: '14-இலக்க TNPDS விண்ணப்ப குறிப்பு எண்ணை (Application Ref No) உள்ளிடவும்:\n(எடுத்துக்காட்டு: 04260902721244)',
+                    placeholder: '14-இலக்க குறிப்பு எண்',
+                    defaultValue: defaultRef,
+                    inputType: 'text',
+                    confirmText: '📥 பதிவிறக்கு'
+                })
+                : null;
+            if (ref && ref.trim()) {
+                downloadTnpdsPdfFromInput(ref.trim());
             }
         }
 

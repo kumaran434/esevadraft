@@ -164,6 +164,10 @@
     function renderInstallGuideModal(downloadHref, linkErrorMsg) {
         const overlay = ensureAssistantModal();
         const mirrorUrl = cachedVersionInfo?.githubMirrorUrl || downloadHref || '/api/download/desktop-app';
+        const isEdge = cachedDeviceInfo?.browser === 'Edge';
+        const step1Html = isEdge
+            ? '<div><b>Microsoft Edge</b>-ல் எச்சரிக்கை காட்டினால் கோப்பின் மேல் <b>⋯ (மூன்று புள்ளி) ➔ Keep ➔ Show more ➔ Keep anyway</b> கிளிக் செய்யவும்.</div>'
+            : '<div>Chrome-ல் <b>"Keep" (வைத்திரு)</b> அல்லது Edge-ல் <b>⋯ ➔ Keep ➔ Show more ➔ Keep anyway</b> என்பதை கிளிக் செய்யவும்.</div>';
         const headerBg = linkErrorMsg ? '#fef2f2' : '#ecfdf5';
         const headerColor = linkErrorMsg ? '#991b1b' : '#065f46';
         const headerTitle = linkErrorMsg ? '⚠️ பதிவிறக்க இணைப்பில் தாமதம்' : '✅ பதிவிறக்கம் தொடங்கியது!';
@@ -182,10 +186,10 @@
                         </div>
                     ` : ''}
                     <div style="font-weight:800; color:#111827; margin-bottom:10px;">எளிதாக நிறுவ 3 சின்னப் படிகள்:</div>
-                    <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:14px;">
+                    <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:12px;">
                         <div style="display:flex; gap:10px; align-items:flex-start; background:#fafafa; border:1px solid #f4f4f5; border-radius:10px; padding:9px 11px;">
                             <span style="min-width:22px;height:22px;border-radius:50%;background:#059669;color:#fff;font-size:11.5px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;">1</span>
-                            <div>Chrome-ல் எச்சரிக்கை காட்டினால் <b>"Keep" (வைத்திரு)</b> என்பதை கிளிக் செய்யவும்.</div>
+                            ${step1Html}
                         </div>
                         <div style="display:flex; gap:10px; align-items:flex-start; background:#fafafa; border:1px solid #f4f4f5; border-radius:10px; padding:9px 11px;">
                             <span style="min-width:22px;height:22px;border-radius:50%;background:#059669;color:#fff;font-size:11.5px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;">2</span>
@@ -195,6 +199,9 @@
                             <span style="min-width:22px;height:22px;border-radius:50%;background:#059669;color:#fff;font-size:11.5px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;">3</span>
                             <div>நிறுவல் முடிந்ததும் டெஸ்க்டாப்பில் <b>eSevaDraft</b> ஆப்பைத் திறந்து லாகின் செய்யவும்.</div>
                         </div>
+                    </div>
+                    <div style="background:#fffbeb; border:1px solid #fde68a; border-radius:10px; padding:9px 11px; margin-bottom:12px; font-size:11.5px; color:#92400e;">
+                        💡 கோப்பு முழுமையாக (<b>~163 MB</b>) பதிவிறக்கம் ஆன பின்னரே திறக்கவும். பாதியில் நின்றால் <i>"This app can't run on your PC"</i> வரும் — அப்படி வந்தால் பழைய கோப்பை நீக்கி <b>Google Chrome</b>-ல் மீண்டும் பதிவிறக்கவும்.
                     </div>
                     <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; border-top:1px solid #f4f4f5; padding-top:12px;">
                         <button type="button" id="btnOpenInstallHelpForm" style="height:36px; padding:0 13px; border-radius:9px; border:1px solid #fecaca; background:#fef2f2; color:#b91c1c; font-size:12px; font-weight:700; cursor:pointer;">⚠️ டவுன்லோட் / இன்ஸ்டால் ஆகலையா?</button>

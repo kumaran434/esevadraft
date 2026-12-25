@@ -14,7 +14,8 @@ const path = require('path');
 const https = require('https');
 const http = require('http');
 
-const TELEMETRY_DIR = path.join(__dirname, '..', '..', 'data', 'telemetry');
+const { getWritableTelemetryDir } = require('../utils/runtime_paths');
+const TELEMETRY_DIR = getWritableTelemetryDir();
 const FUNNEL_FILE = path.join(TELEMETRY_DIR, 'download_funnel.json');
 const MAX_LOCAL_EVENTS = 500;
 
@@ -102,9 +103,9 @@ async function recordDownloadFunnelEvent(rawPayload = {}, { allowInTest = false 
 
     // 2. Persist to Firestore when cloud DB is available (non-blocking)
     try {
-        const { getFirestoreDb } = require('./db/firestore_client');
-        const db = typeof getFirestoreDb === 'function' ? getFirestoreDb() : null;
-        if (db && typeof db.collection === 'function') {
+        const { getFirestoreInstance, isFirestoreAvailable } = require('./db/firestore_client');
+        const db = typeof getFirestoreInstance === 'function' ? getFirestoreInstance() : null;
+        if (typeof isFirestoreAvailable === 'function' && isFirestoreAvailable() && db && typeof db.collection === 'function') {
             db.collection('download_funnel_events').doc(entry.id).set(entry).catch(() => {});
         }
     } catch (_) {}
@@ -227,9 +228,9 @@ async function getDownloadFunnelSummary({ includeCloud = false } = {}) {
 
     // Try Firestore directly if running on Cloud Run
     try {
-        const { getFirestoreDb } = require('./db/firestore_client');
-        const db = typeof getFirestoreDb === 'function' ? getFirestoreDb() : null;
-        if (db && typeof db.collection === 'function' && !isTestMode()) {
+        const { getFirestoreInstance, isFirestoreAvailable } = require('./db/firestore_client');
+        const db = typeof getFirestoreInstance === 'function' ? getFirestoreInstance() : null;
+        if (typeof isFirestoreAvailable === 'function' && isFirestoreAvailable() && db && typeof db.collection === 'function' && !isTestMode()) {
             const snap = await db.collection('download_funnel_events').orderBy('timestamp', 'desc').limit(150).get();
             snap.forEach(doc => {
                 const d = doc.data();

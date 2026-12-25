@@ -1,5 +1,13 @@
 // eSevaDraft Domain Module: auth_session.js
 
+        function openDefaultOperatorLanding() {
+            if (typeof window.openEsevaToolsPage === 'function') {
+                window.openEsevaToolsPage();
+            } else {
+                switchTab('tools');
+            }
+        }
+
         async function checkSession() {
             try {
                 let opUid = localStorage.getItem('eseva_operator_uid') || '';
@@ -60,7 +68,7 @@
                         applyRoleUi('operator', dispName);
                         resetSidebarToOperatorView(dispName);
                         renderDefaultWelcomeMessage();
-                        switchTab('citizen');
+                        openDefaultOperatorLanding();
                         // Paint first frame completely BEFORE firing /api/drafts so local Express never stalls first paint!
                         if (typeof requestAnimationFrame === 'function') {
                             requestAnimationFrame(() => setTimeout(() => fetchOperatorDrafts(), 180));
@@ -80,6 +88,7 @@
                     const screen = document.getElementById('authScreen');
                     if (screen) screen.style.display = 'flex';
                     if (typeof updateHeaderNavigationState === 'function') updateHeaderNavigationState('auth');
+                    setTimeout(() => initGoogleOneTapIfWeb(), 600);
                     return;
                 }
 
@@ -199,7 +208,21 @@
         function showAuthError(msg) {
             const err = document.getElementById('authErrorMsg');
             if (err) {
+                err.style.color = '#dc2626';
+                err.style.background = '#fee2e2';
+                err.style.borderColor = '#fca5a5';
                 err.innerText = '⚠️ ' + msg;
+                err.style.display = 'block';
+            }
+        }
+
+        function showAuthSuccess(msg) {
+            const err = document.getElementById('authErrorMsg');
+            if (err) {
+                err.style.color = '#065f46';
+                err.style.background = '#ecfdf5';
+                err.style.borderColor = '#6ee7b7';
+                err.innerText = msg;
                 err.style.display = 'block';
             }
         }
@@ -214,61 +237,19 @@
             const rawInput = (document.getElementById('loginIdentifier')?.value || '').trim().replace(/[\u200B-\u200D\uFEFF]/g, '');
             const rawPassword = (document.getElementById('loginPassword')?.value || '').replace(/[\u200B-\u200D\uFEFF]/g, '');
             if (!rawInput || !rawPassword) {
-                showAuthError('கைபேசி எண் அல்லது மின்னஞ்சல் மற்றும் கடவுச்சொல்லை உள்ளிடவும்.');
+                showAuthError('மின்னஞ்சல் (Gmail) மற்றும் கடவுச்சொல்லை உள்ளிடவும்.');
                 return;
             }
 
-            const isEmail = rawInput.includes('@');
-            let cleanMobile = '';
-            let primaryEmail = '';
-            let altEmail = null;
-            let detectedRole = null;
-            let detectedName = null;
-            let lookupFound = false;
-
-            if (isEmail) {
-                primaryEmail = rawInput.trim().toLowerCase().replace(/\s+/g, '');
-            } else {
-                const digitsOnly = rawInput.replace(/\D/g, '');
-                if (digitsOnly.length >= 10) {
-                    cleanMobile = digitsOnly.slice(-10);
-                    primaryEmail = `${cleanMobile}@esevadraft.in`;
-
-                    // Smart Lookup: check if user registered with a custom email or previously created account
-                    try {
-                        const lRes = await fetch(`/api/auth/lookup-mobile?mobile=${cleanMobile}`);
-                        const lData = await lRes.json();
-                        if (lData && lData.found) {
-                            lookupFound = true;
-                            if (lData.authEmail && lData.authEmail.trim().toLowerCase() !== primaryEmail) {
-                                altEmail = lData.authEmail.trim().toLowerCase();
-                            }
-                            if (lData.role) detectedRole = lData.role;
-                            if (lData.displayName) detectedName = lData.displayName;
-                        }
-                    } catch (e) {}
-                } else {
-                    // Alphanumeric username/centerName support (e.g. "kumaran", "SUMAN", "admin")
-                    const cleanUser = rawInput.trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
-                    if (cleanUser && cleanUser.length >= 3) {
-                        primaryEmail = `${cleanUser}@esevadraft.in`;
-                        try {
-                            const lRes = await fetch(`/api/auth/lookup-mobile?mobile=${encodeURIComponent(rawInput.trim())}`);
-                            const lData = await lRes.json();
-                            if (lData && lData.found) {
-                                lookupFound = true;
-                                if (lData.authEmail) primaryEmail = lData.authEmail.trim().toLowerCase();
-                                if (lData.mobileNumber) cleanMobile = String(lData.mobileNumber).replace(/\D/g, '').slice(-10);
-                                if (lData.role) detectedRole = lData.role;
-                                if (lData.displayName) detectedName = lData.displayName;
-                            }
-                        } catch (_) {}
-                    } else {
-                        showAuthError('சரியான 10-இலக்க மொபைல் எண் அல்லது மின்னஞ்சலை உள்ளிடவும்.');
-                        return;
-                    }
-                }
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+            const primaryEmail = rawInput.trim().toLowerCase().replace(/\s+/g, '');
+            if (!emailRegex.test(primaryEmail)) {
+                showAuthError('சரியான மின்னஞ்சல் (எ.கா: yourname@gmail.com) முகவரியை உள்ளிடவும்.');
+                return;
             }
+
+            const cleanMobile = '';
+            const detectedName = null;
 
             // Resilient Whitespace, Space & First-Letter Case Tolerance Engine:
             const trimmedPass = rawPassword.trim();
@@ -286,15 +267,6 @@
             }
 
             const emailCandidates = [primaryEmail];
-            if (cleanMobile) {
-                const comEmail = `${cleanMobile}@esevadraft.com`;
-                if (!emailCandidates.includes(comEmail)) emailCandidates.push(comEmail);
-            }
-            if (altEmail && !emailCandidates.includes(altEmail)) emailCandidates.push(altEmail);
-            const savedLastEmail = localStorage.getItem('eseva_last_auth_email') || localStorage.getItem('eseva_auth_email');
-            if (savedLastEmail && !emailCandidates.includes(savedLastEmail.toLowerCase().trim())) {
-                emailCandidates.push(savedLastEmail.toLowerCase().trim());
-            }
 
             const btn = document.getElementById('btnLoginSubmit');
             if (btn) {
@@ -360,28 +332,6 @@
                     if (userCred && userCred.user) break;
                 }
 
-                // If account does not exist yet in Firebase Auth and operator typed a valid 10-digit mobile + password (>=6 chars),
-                // attempt auto-provisioning; if account already exists in Firebase, it throws email-already-in-use so we know password was wrong.
-                if ((!userCred || !userCred.user) && cleanMobile.length === 10 && trimmedPass.length >= 6 && !lookupFound) {
-                    try {
-                        if (window.createUserWithEmailAndPassword && window.fbAuth) {
-                            userCred = await window.createUserWithEmailAndPassword(window.fbAuth, primaryEmail, trimmedPass);
-                        } else {
-                            const sResp = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${fbApiKey}`, {
-                                method: 'POST',
-                                headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify({ email: primaryEmail, password: trimmedPass, returnSecureToken: true })
-                            });
-                            const sJson = await sResp.json();
-                            if (sResp.ok && sJson && sJson.localId) {
-                                userCred = { user: { uid: sJson.localId, email: sJson.email || primaryEmail, displayName: null } };
-                            }
-                        }
-                    } catch (_) {
-                        // Email already exists -> keep original invalid-credential error
-                    }
-                }
-
                 if (!userCred || !userCred.user) {
                     if (lastAuthErr) throw lastAuthErr;
                     throw new Error('உள்நுழைவு தோல்வியடைந்தது. சரியான விவரங்களை உள்ளிடவும்.');
@@ -412,7 +362,7 @@
                 console.error('Login error:', e);
                 let msg = e.message;
                 if (e.code === 'auth/invalid-credential' || e.code === 'auth/wrong-password' || e.code === 'auth/user-not-found') {
-                    msg = 'தவறான கைபேசி எண் அல்லது கடவுச்சொல்! சரியான கடவுச்சொல்லை உள்ளிடவும்.';
+                    msg = 'தவறான மின்னஞ்சல் (Gmail) அல்லது கடவுச்சொல்! சரியான விவரங்களை உள்ளிடவும்.';
                 } else if (e.code === 'auth/too-many-requests') {
                     msg = 'தொடர்ச்சியாக தவறான கடவுச்சொல் உள்ளிடப்பட்டதால் கணக்கு தற்காலிகமாகப் பாதுகாக்கப்பட்டுள்ளது. 2 நிமிடங்கள் கழித்து மீண்டும் முயலவும் அல்லது "கடவுச்சொல் மறந்துவிட்டதா?" என்பதைப் பயன்படுத்தவும்.';
                 } else if (e.code === 'auth/invalid-email') {
@@ -435,18 +385,20 @@
             // Operator Portal: Every signup is an Operator signup
             const role = 'operator';
             const name = (document.getElementById('signupName')?.value || '').trim();
-            const mobile = (document.getElementById('signupMobile')?.value || '').trim();
-            const digitsOnly = mobile.replace(/\D/g, '');
-            const cleanMobile = digitsOnly.length >= 10 ? digitsOnly.slice(-10) : digitsOnly;
+            const rawEmail = (document.getElementById('signupEmail')?.value || '').trim().toLowerCase().replace(/\s+/g, '');
+            const cleanMobile = '';
             const password = (document.getElementById('signupPassword')?.value || '').trim();
             const confirmPassword = (document.getElementById('signupConfirmPassword')?.value || '').trim();
 
             if (!name) return showAuthError('மையம் அல்லது உரிமையாளரின் பெயரை உள்ளிடவும்.');
-            if (cleanMobile.length !== 10) return showAuthError('சரியான 10-இலக்க மொபைல் எண்ணை உள்ளிடவும்.');
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+            if (!rawEmail || !emailRegex.test(rawEmail) || rawEmail.endsWith('@esevadraft.in') || rawEmail.endsWith('@esevadraft.com')) {
+                return showAuthError('சரியான தனிப்பட்ட மின்னஞ்சல் (எ.கா: yourname@gmail.com) முகவரியை உள்ளிடவும்.');
+            }
             if (!password || password.length < 6) return showAuthError('ரகசியக் கடவுச்சொல் குறைந்தது 6 எழுத்துகள் இருக்க வேண்டும்.');
             if (password !== confirmPassword) return showAuthError('கடவுச்சொல் மற்றும் உறுதிப்படுத்தல் கடவுச்சொல் பொருந்தவில்லை.');
 
-            const authEmail = `${cleanMobile}@esevadraft.in`;
+            const authEmail = rawEmail;
 
             const btn = document.getElementById('btnSignupSubmit');
             if (btn) {
@@ -455,10 +407,10 @@
             }
 
             try {
-                localStorage.setItem('eseva_user_mobile', cleanMobile);
                 localStorage.setItem('eseva_user_name', name);
                 localStorage.setItem('eseva_operator_name', name);
-                localStorage.setItem('eseva_operator_mobile', cleanMobile);
+                localStorage.setItem('eseva_last_auth_email', authEmail);
+                localStorage.setItem('eseva_auth_email', authEmail);
                 localStorage.setItem('eseva_user_role', 'operator');
 
                 let userCred = null;
@@ -478,12 +430,13 @@
                         } else {
                             const errObj = new Error(sJson?.error?.message || 'SIGNUP_FAILED');
                             if (String(sJson?.error?.message || '').includes('EMAIL_EXISTS')) errObj.code = 'auth/email-already-in-use';
+                            else if (String(sJson?.error?.message || '').includes('INVALID_EMAIL')) errObj.code = 'auth/invalid-email';
                             throw errObj;
                         }
                     }
                 } catch (signupErr) {
                     if (signupErr.code === 'auth/email-already-in-use') {
-                        // If operator already registered this number and entered the right password in signup, sign them in seamlessly!
+                        // If operator already registered this email and entered the right password in signup, sign them in seamlessly!
                         try {
                             if (window.signInWithEmailAndPassword && window.fbAuth) {
                                 userCred = await window.signInWithEmailAndPassword(window.fbAuth, authEmail, password);
@@ -495,12 +448,14 @@
                     }
                 }
                 console.log('Firebase operator signup success:', userCred.user.email);
-                await completeAuthSession(cleanMobile, name, userCred.user.email, userCred.user.uid, 'operator');
+                await completeAuthSession(cleanMobile, name, userCred.user.email || authEmail, userCred.user.uid, 'operator');
             } catch (e) {
                 console.error('Signup error:', e);
                 let msg = e.message;
                 if (e.code === 'auth/email-already-in-use') {
-                    msg = 'இந்த கைபேசி எண்ணில் ஏற்கனவே ஒரு கணக்கு உள்ளது. தயவுசெய்து உள்நுழையவும் (Sign In).';
+                    msg = 'இந்த மின்னஞ்சல் (Gmail) முகவரியில் ஏற்கனவே ஒரு கணக்கு உள்ளது. தயவுசெய்து உள்நுழையவும் (Sign In) அல்லது "கடவுச்சொல் மறந்துவிட்டதா?" என்பதைப் பயன்படுத்தவும்.';
+                } else if (e.code === 'auth/invalid-email') {
+                    msg = 'மின்னஞ்சல் முகவரி சரியான வடிவில் இல்லை.';
                 } else if (e.code === 'auth/weak-password') {
                     msg = 'கடவுச்சொல் மிகவும் எளிதாக உள்ளது. வலுவான கடவுச்சொல்லை உள்ளிடவும்.';
                 }
@@ -513,38 +468,251 @@
             }
         }
 
+        let _desktopGooglePollTimer = null;
+        let _desktopGoogleActiveState = null;
+
+        function cancelDesktopGoogleLogin() {
+            if (_desktopGooglePollTimer) {
+                clearInterval(_desktopGooglePollTimer);
+                _desktopGooglePollTimer = null;
+            }
+            _desktopGoogleActiveState = null;
+            const statusBox = document.getElementById('googleDesktopAuthStatus');
+            if (statusBox) statusBox.style.display = 'none';
+            const btn = document.getElementById('btnGoogleSignInTop');
+            if (btn) btn.disabled = false;
+        }
+
         async function handleFirebaseGoogleLogin() {
             hideAuthError();
+            const btn = document.getElementById('btnGoogleSignInTop');
+            if (isRunningInDesktopApp()) {
+                cancelDesktopGoogleLogin();
+                if (btn) btn.disabled = true;
+                try {
+                    const startRes = await fetch('/api/desktop/google-auth/start', { method: 'POST' });
+                    const startData = await startRes.json().catch(() => ({}));
+                    if (!startRes.ok || !startData.success || !startData.state) {
+                        throw new Error(startData.error || 'Chrome Google உள்நுழைவைத் தொடங்க முடியவில்லை.');
+                    }
+                    _desktopGoogleActiveState = startData.state;
+                    const statusBox = document.getElementById('googleDesktopAuthStatus');
+                    if (statusBox) statusBox.style.display = 'flex';
+
+                    const startedAt = Date.now();
+                    _desktopGooglePollTimer = setInterval(async () => {
+                        if (!_desktopGoogleActiveState) {
+                            cancelDesktopGoogleLogin();
+                            return;
+                        }
+                        if (Date.now() - startedAt > 180000) {
+                            cancelDesktopGoogleLogin();
+                            showAuthError('Google உள்நுழைவு நேரம் முடிந்துவிட்டது. மீண்டும் முயலவும்.');
+                            return;
+                        }
+                        try {
+                            const stRes = await fetch(`/api/desktop/google-auth/status?state=${encodeURIComponent(_desktopGoogleActiveState)}`);
+                            const stData = await stRes.json().catch(() => ({}));
+                            if (stData.status === 'completed' && stData.uid && stData.email) {
+                                cancelDesktopGoogleLogin();
+                                localStorage.setItem('eseva_last_auth_email', stData.email);
+                                localStorage.setItem('eseva_auth_email', stData.email);
+                                localStorage.setItem('eseva_operator_uid', stData.uid);
+                                localStorage.setItem('eseva_operator_name', stData.displayName || 'இ-சேவை மையம்');
+                                localStorage.setItem('eseva_user_role', 'operator');
+                                await completeAuthSession('', stData.displayName || 'இ-சேவை மையம்', stData.email, stData.uid, 'operator');
+                            } else if (stData.status === 'expired') {
+                                cancelDesktopGoogleLogin();
+                                showAuthError('Google உள்நுழைவு அமர்வு காலாவதியானது. மீண்டும் முயலவும்.');
+                            }
+                        } catch (_) {}
+                    }, 1000);
+                } catch (e) {
+                    cancelDesktopGoogleLogin();
+                    showAuthError(e?.message || 'Google உள்நுழைவில் பிழை ஏற்பட்டது.');
+                }
+                return;
+            }
+
             try {
                 if (!window.signInWithPopup || !window.fbAuth || !window.GoogleAuthProvider) {
                     throw new Error('Firebase Auth தயாராகவில்லை.');
                 }
+                if (btn) btn.disabled = true;
                 const provider = new window.GoogleAuthProvider();
+                provider.setCustomParameters({ prompt: 'select_account' });
                 const result = await window.signInWithPopup(window.fbAuth, provider);
                 const user = result.user;
-                const mobile = user.phoneNumber ? user.phoneNumber.replace(/\D/g, '').slice(-10) : '';
-                await completeAuthSession(mobile || '9876543210', user.displayName || 'Google பயனர்', user.email, user.uid);
+                if (user?.email) {
+                    localStorage.setItem('eseva_last_auth_email', user.email);
+                    localStorage.setItem('eseva_auth_email', user.email);
+                }
+                if (user?.uid) localStorage.setItem('eseva_operator_uid', user.uid);
+                localStorage.setItem('eseva_operator_name', user?.displayName || 'இ-சேவை மையம்');
+                localStorage.setItem('eseva_user_role', 'operator');
+                await completeAuthSession('', user.displayName || 'இ-சேவை மையம்', user.email, user.uid, 'operator');
             } catch (e) {
+                if (e?.code === 'auth/popup-closed-by-user' || e?.code === 'auth/cancelled-popup-request') return;
                 console.error('Google login error:', e);
-                showAuthError(e.message || 'Google உள்நுழைவில் பிழை ஏற்பட்டது.');
+                showAuthError(e?.message || 'Google உள்நுழைவில் பிழை ஏற்பட்டது.');
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        }
+
+        async function handleGoogleOneTapCredential(response) {
+            if (!response || !response.credential) return;
+            try {
+                if (!window.signInWithCredential || !window.fbAuth || !window.GoogleAuthProvider) return;
+                const cred = window.GoogleAuthProvider.credential(response.credential);
+                const result = await window.signInWithCredential(window.fbAuth, cred);
+                const user = result.user;
+                if (user?.email) {
+                    localStorage.setItem('eseva_last_auth_email', user.email);
+                    localStorage.setItem('eseva_auth_email', user.email);
+                }
+                if (user?.uid) localStorage.setItem('eseva_operator_uid', user.uid);
+                localStorage.setItem('eseva_operator_name', user?.displayName || 'இ-சேவை மையம்');
+                localStorage.setItem('eseva_user_role', 'operator');
+                await completeAuthSession('', user.displayName || 'இ-சேவை மையம்', user.email, user.uid, 'operator');
+            } catch (e) {
+                console.warn('Google One Tap sign-in skipped:', e?.message || e);
+            }
+        }
+
+        function initGoogleOneTapIfWeb() {
+            if (isRunningInDesktopApp()) return;
+            const host = String(window.location.hostname || '').toLowerCase();
+            if (host !== 'gen-lang-client-0792225149.firebaseapp.com' && host !== 'gen-lang-client-0792225149.web.app') return;
+            const screen = document.getElementById('authScreen');
+            if (!screen || screen.style.display === 'none') return;
+            if (localStorage.getItem('eseva_operator_uid')) return;
+            const clientId = window.googleOAuthClientId || '1005276687942-nffbs2jgvjj5014u9p637r88fs9m44ib.apps.googleusercontent.com';
+            const startPrompt = () => {
+                try {
+                    if (window.google && window.google.accounts && window.google.accounts.id) {
+                        window.google.accounts.id.initialize({
+                            client_id: clientId,
+                            callback: handleGoogleOneTapCredential,
+                            auto_select: false,
+                            cancel_on_tap_outside: true
+                        });
+                        window.google.accounts.id.prompt();
+                    }
+                } catch (_) {}
+            };
+            if (window.google && window.google.accounts && window.google.accounts.id) {
+                startPrompt();
+                return;
+            }
+            if (!document.getElementById('googleOneTapScript')) {
+                const s = document.createElement('script');
+                s.id = 'googleOneTapScript';
+                s.src = 'https://accounts.google.com/gsi/client';
+                s.async = true;
+                s.defer = true;
+                s.onload = startPrompt;
+                document.head.appendChild(s);
             }
         }
 
         async function handleForgotPassword() {
-            const rawInput = prompt('உங்கள் 10-இலக்க மொபைல் எண் அல்லது மின்னஞ்சலை உள்ளிடவும்:');
-            if (!rawInput) return;
-            let email = rawInput.trim();
-            if (!email.includes('@')) {
-                const digitsOnly = email.replace(/\D/g, '');
-                const clean = digitsOnly.length >= 10 ? digitsOnly.slice(-10) : digitsOnly;
-                if (clean.length === 10) email = `${clean}@esevadraft.in`;
-            }
+            hideAuthError();
             try {
-                if (!window.sendPasswordResetEmail || !window.fbAuth) throw new Error('Firebase Auth தயாராகவில்லை.');
-                await window.sendPasswordResetEmail(window.fbAuth, email);
-                alert('✅ கடவுச்சொல் மீட்டமைக்கும் இணைப்பு அனுப்பப்பட்டது. இன்பாக்ஸைச் சரிபார்க்கவும்.');
+                const rawPrefill = (document.getElementById('loginIdentifier')?.value || '').trim();
+                const prefill = (rawPrefill.includes('@') && !rawPrefill.toLowerCase().endsWith('@esevadraft.in') && !rawPrefill.toLowerCase().endsWith('@esevadraft.com'))
+                    ? rawPrefill
+                    : '';
+                const promptFn = window.showInAppPromptModal;
+                const rawInput = typeof promptFn === 'function'
+                    ? await promptFn({
+                        title: '🔑 கடவுச்சொல் மீட்டமைப்பு (Forgot Password)',
+                        message: 'நீங்கள் பதிவு செய்த மின்னஞ்சல் (Gmail) முகவரியை உள்ளிடவும்.\nஅந்த Gmail இன்பாக்ஸுக்கு இலவசமாக Password Reset இணைப்பு அனுப்பப்படும்:',
+                        placeholder: 'எ.கா: kumaranesevai@gmail.com',
+                        defaultValue: prefill,
+                        inputType: 'email',
+                        confirmText: '📧 Reset Link அனுப்பு'
+                    })
+                    : null;
+                if (!rawInput || !rawInput.trim()) return;
+
+                const email = rawInput.trim().toLowerCase().replace(/\s+/g, '');
+                const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+                if (!emailRegex.test(email) || email.endsWith('@esevadraft.in') || email.endsWith('@esevadraft.com')) {
+                    const invalidMsg = 'சரியான மின்னஞ்சல் (எ.கா: yourname@gmail.com) முகவரியை உள்ளிடவும்.';
+                    showAuthError(invalidMsg);
+                    if (typeof window.showInAppToast === 'function') window.showInAppToast('⚠️ ' + invalidMsg);
+                    return;
+                }
+
+                // Check whether this Gmail is already registered in our operator profile store
+                // (Firebase Email Enumeration Protection silently returns 200 without sending an email for unregistered addresses)
+                let isKnownRegistered = false;
+                try {
+                    const lRes = await fetch(`/api/auth/lookup-mobile?mobile=${encodeURIComponent(email)}`);
+                    const lData = await lRes.json();
+                    if (lData && lData.found) isKnownRegistered = true;
+                } catch (_) {}
+
+                const fbApiKey = window.firebaseApiKey || 'AIzaSyDliMuHXhnuE_k8TGaQVOnSAU56WNW-beA';
+                const sendResetViaRest = async () => {
+                    const resp = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key=${fbApiKey}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ requestType: 'PASSWORD_RESET', email })
+                    });
+                    const json = await resp.json().catch(() => ({}));
+                    if (!resp.ok) {
+                        const rawMsg = String(json?.error?.message || 'RESET_FAILED');
+                        const errObj = new Error(rawMsg);
+                        if (rawMsg.includes('EMAIL_NOT_FOUND')) errObj.code = 'auth/user-not-found';
+                        else if (rawMsg.includes('INVALID_EMAIL')) errObj.code = 'auth/invalid-email';
+                        else if (rawMsg.includes('TOO_MANY_ATTEMPTS_TRY_LATER')) errObj.code = 'auth/too-many-requests';
+                        throw errObj;
+                    }
+                };
+
+                if (window.sendPasswordResetEmail && window.fbAuth) {
+                    try {
+                        await window.sendPasswordResetEmail(window.fbAuth, email);
+                    } catch (sdkErr) {
+                        if (sdkErr?.code === 'auth/user-not-found' || sdkErr?.code === 'auth/invalid-email' || sdkErr?.code === 'auth/too-many-requests') {
+                            throw sdkErr;
+                        }
+                        await sendResetViaRest();
+                    }
+                } else {
+                    await sendResetViaRest();
+                }
+
+                if (isKnownRegistered) {
+                    const okMsg = `✅ ${email} முகவரிக்கு Password Reset இணைப்பு அனுப்பப்பட்டது! உங்கள் Gmail இன்பாக்ஸ் (அல்லது Spam) திறந்து Link-ஐ கிளிக் செய்து புதிய கடவுச்சொல்லை அமைக்கவும்.`;
+                    showAuthSuccess(okMsg);
+                    if (typeof window.showInAppToast === 'function') {
+                        window.showInAppToast(okMsg);
+                    }
+                } else {
+                    const warnMsg = `இந்த Gmail (${email}) இன்னும் ஆப்பில் பதிவு செய்யப்படவில்லை போல் தெரிகிறது. ஏற்கனவே பதிவு செய்திருந்தால் மட்டும் Gmail இன்பாக்ஸ்/Spam-க்கு Link வரும்; இல்லையெனில் முதலில் "புதிய பதிவு (Sign Up)" பக்கத்தில் இந்த Gmail-ல் கணக்கு உருவாக்கவும்.`;
+                    showAuthError(warnMsg);
+                    if (typeof window.showInAppToast === 'function') {
+                        window.showInAppToast('ℹ️ ' + warnMsg);
+                    }
+                }
             } catch (e) {
-                alert('பிழை: ' + e.message);
+                let errMsg = e?.message || 'கடவுச்சொல் மீட்டமைப்பில் பிழை ஏற்பட்டது.';
+                if (e?.code === 'auth/user-not-found') {
+                    errMsg = 'இந்த மின்னஞ்சல் முகவரியில் கணக்கு எதுவும் காணப்படவில்லை.';
+                } else if (e?.code === 'auth/invalid-email') {
+                    errMsg = 'மின்னஞ்சல் முகவரி சரியான வடிவில் இல்லை.';
+                } else if (e?.code === 'auth/too-many-requests') {
+                    errMsg = 'அதிக முறை முயற்சித்ததால் தற்காலிகமாக நிறுத்தப்பட்டுள்ளது. சற்று நேரம் கழித்து முயலவும்.';
+                }
+                showAuthError(errMsg);
+                if (typeof window.showInAppToast === 'function') {
+                    window.showInAppToast('⚠️ ' + errMsg);
+                } else {
+                    alert('பிழை: ' + errMsg);
+                }
             }
         }
 
@@ -613,7 +781,7 @@
                     applyRoleUi(actualRole, finalName);
 
                     if (actualRole === 'operator') {
-                        if (!window._instantOperatorBootDone || !localStorage.getItem('eseva_active_customer_mobile')) {
+                        if (!window._instantOperatorBootDone || (!window._operatorNavigatedManually && !localStorage.getItem('eseva_active_customer_mobile'))) {
                             localStorage.removeItem('eseva_active_customer_mobile');
                             localStorage.removeItem('eseva_active_draft_id');
                             localStorage.removeItem('eseva_active_customer_name');
@@ -623,7 +791,7 @@
                             } else {
                                 renderDefaultWelcomeMessage();
                             }
-                            switchTab('citizen');
+                            openDefaultOperatorLanding();
                         }
                         fetchOperatorDrafts();
                     } else {
@@ -670,8 +838,9 @@
             const passInput = document.getElementById('loginPassword');
             if (passInput) passInput.value = '';
             const idInput = document.getElementById('loginIdentifier');
-            if (idInput && !idInput.value) {
-                idInput.value = lastOpMobile || lastAuthEmail || '';
+            const realLastEmail = (lastAuthEmail && !lastAuthEmail.toLowerCase().endsWith('@esevadraft.in') && !lastAuthEmail.toLowerCase().endsWith('@esevadraft.com')) ? lastAuthEmail : '';
+            if (idInput && !idInput.value && realLastEmail) {
+                idInput.value = realLastEmail;
             }
 
             const desktopNavbar = document.querySelector('.navbar');
@@ -700,6 +869,12 @@
             if (btnTools) btnTools.style.display = 'none';
             const btnFieldLab = document.getElementById('btnHeaderFieldLab');
             if (btnFieldLab) btnFieldLab.style.display = 'none';
+            const btnAdminRadar = document.getElementById('btnAdminRadarNav');
+            if (btnAdminRadar) btnAdminRadar.style.display = 'none';
+            const btnFounderGal = document.getElementById('btnFounderGalleryNav');
+            if (btnFounderGal) btnFounderGal.style.display = 'none';
+            const btnNotif = document.getElementById('btnOperatorNotifications');
+            if (btnNotif) btnNotif.style.display = 'none';
             const btnReset = document.getElementById('btnHeaderReset');
             if (btnReset) btnReset.style.display = 'none';
             const btnSave = document.getElementById('btnSaveDraftTop');
@@ -718,10 +893,13 @@
                 const radioOp = document.querySelector('input[name="loginRole"][value="operator"]');
                 if (radioOp) radioOp.checked = true;
                 toggleLoginRoleSelection('operator');
+            } else {
+                setTimeout(() => initGoogleOneTapIfWeb(), 600);
             }
         }
 
         function goToHomePage() {
+            window._operatorNavigatedManually = true;
             const modals = ['operatorDraftsModal', 'newCustomerModal', 'tnegaCanSearchModal', 'directApplyServiceModal'];
             modals.forEach(id => {
                 const el = document.getElementById(id);
@@ -784,13 +962,14 @@
             }
 
             if (tabId === 'operator') {
+                window._operatorNavigatedManually = true;
+                const isOpAllowed = isRunningInDesktopApp() || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' || localStorage.getItem('eseva_allow_web_desk') === 'true';
+                const isOp = localStorage.getItem('eseva_user_role') === 'operator';
                 const backBtn = document.getElementById('btnBackToOperator');
-                if (backBtn) backBtn.style.display = 'none';
+                if (backBtn) backBtn.style.display = (isOp && isOpAllowed) ? 'inline-flex' : 'none';
                 const saveBtn = document.getElementById('btnSaveDraftTop');
                 if (saveBtn) saveBtn.style.display = 'none';
 
-                const isOpAllowed = isRunningInDesktopApp() || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' || localStorage.getItem('eseva_allow_web_desk') === 'true';
-                const isOp = localStorage.getItem('eseva_user_role') === 'operator';
                 const navTabs = document.getElementById('mainNavTabs');
                 const webDlView = document.getElementById('operatorWebDownloadView');
                 const workArea = document.getElementById('operatorDesktopWorkArea');
@@ -832,4 +1011,13 @@
             }
             if (tabId === 'locker') fetchDocuments();
             if (tabId === 'admin') fetchAdminStats();
+
+            const navHomeBtn = document.getElementById('btnHeaderHome');
+            const navDeskBtn = document.getElementById('btnBackToOperator');
+            const navToolsBtn = document.getElementById('btnHeaderTools');
+            const navFieldLabBtn = document.getElementById('btnHeaderFieldLab');
+            if (navHomeBtn) navHomeBtn.classList.toggle('nav-btn-current', tabId === 'citizen');
+            if (navDeskBtn) navDeskBtn.classList.toggle('nav-btn-current', tabId === 'operator');
+            if (navToolsBtn) navToolsBtn.classList.toggle('nav-btn-current', tabId === 'tools');
+            if (navFieldLabBtn) navFieldLabBtn.classList.toggle('nav-btn-current', tabId === 'field-lab');
         }

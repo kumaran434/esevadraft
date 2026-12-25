@@ -14,6 +14,7 @@ const { execFileSync } = require('child_process');
 const {
     HOTPATCH_PUBLIC_KEY_PEM,
     normalizeRelPath,
+    isAllowedUiHotpatchRelPath,
     isAllowedHotpatchRelPath,
     signManifestPayload,
     verifyManifestSignature,
@@ -28,7 +29,7 @@ const manifestOutPath = path.join(outDir, 'manifest.json');
 const cdnBase = 'https://gen-lang-client-0792225149.web.app/cloud_hotpatch';
 
 function parseArgs(argv) {
-    const opts = { files: [], notes: '', notice: null, clearNotice: false, level: 'warning', portal: 'ALL', deploy: false, patchVersion: '' };
+    const opts = { files: [], notes: '', notice: null, clearNotice: false, level: 'warning', portal: 'ALL', deploy: false, patchVersion: '', minAppVersion: '' };
     for (let i = 0; i < argv.length; i++) {
         const a = argv[i];
         if (a === '--files' && argv[i + 1]) {
@@ -45,6 +46,8 @@ function parseArgs(argv) {
             opts.portal = argv[++i];
         } else if (a === '--version' && argv[i + 1]) {
             opts.patchVersion = argv[++i];
+        } else if (a === '--min-app-version' && argv[i + 1]) {
+            opts.minAppVersion = argv[++i];
         } else if (a === '--deploy') {
             opts.deploy = true;
         }
@@ -67,7 +70,9 @@ function main() {
     }
 
     const patchVersion = opts.patchVersion || `${pkg.version}-p${Date.now().toString().slice(-5)}`;
+    const minAppVersion = opts.minAppVersion || pkg.version;
     const filesObj = {};
+    const uiFilesObj = {};
 
     for (const rawRel of opts.files) {
         const rel = normalizeRelPath(rawRel);
@@ -86,11 +91,16 @@ function main() {
         const outAbs = path.join(outDir, 'files', patchVersion, rel);
         fs.mkdirSync(path.dirname(outAbs), { recursive: true });
         fs.writeFileSync(outAbs, buf);
-        filesObj[rel] = {
+        const entry = {
             sha256: sha,
             sizeBytes: buf.length,
             url: `${cdnBase}/${outRel}`
         };
+        if (isAllowedUiHotpatchRelPath(rel)) {
+            uiFilesObj[rel] = entry;
+        } else {
+            filesObj[rel] = entry;
+        }
     }
 
     let liveNotice = existingManifest.liveNotice || { active: false, level: 'info', portal: 'ALL', messageTamil: '' };
@@ -108,12 +118,13 @@ function main() {
     const manifestPayload = {
         schemaVersion: 1,
         patchVersion,
-        minAppVersion: pkg.version,
+        minAppVersion,
         publishedAt: new Date().toISOString(),
         releaseNotesTamil: opts.notes || 'பாதுகாப்பான Cloud Hot-Patch & விதிகள் புதுப்பிப்பு',
         liveNotice,
         portalRules: existingManifest.portalRules || {},
-        files: filesObj
+        files: filesObj,
+        uiFiles: uiFilesObj
     };
 
     manifestPayload.signature = signManifestPayload(manifestPayload, privateKeyPem);
@@ -125,8 +136,9 @@ function main() {
 
     fs.writeFileSync(manifestOutPath, JSON.stringify(manifestPayload, null, 2), 'utf8');
     console.log(`✅ Signed Cloud Hot-Patch manifest written: ${manifestOutPath}`);
-    console.log(`   Patch Version : ${patchVersion} (minAppVersion=${pkg.version})`);
-    console.log(`   Files Signed  : ${Object.keys(filesObj).length}`);
+    console.log(`   Patch Version : ${patchVersion} (minAppVersion=${minAppVersion})`);
+    console.log(`   Portal Files  : ${Object.keys(filesObj).length}`);
+    console.log(`   UI Files      : ${Object.keys(uiFilesObj).length}`);
     console.log(`   Live Notice   : ${liveNotice.active ? liveNotice.messageTamil : '(inactive)'}`);
     console.log(`   Ed25519 Check : PASSED 🔒`);
 

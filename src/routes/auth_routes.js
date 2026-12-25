@@ -171,6 +171,7 @@ router.post('/api/auth/login', async (req, res) => {
     const rawMobile = customerMobile || req.body.mobileNumber || req.body.mobile || '';
     let cleanMobile = String(rawMobile).replace(/\D/g, '');
     if (cleanMobile.length === 12 && cleanMobile.startsWith('91')) cleanMobile = cleanMobile.slice(2);
+    const hasExplicitMobile = cleanMobile.length === 10 && cleanMobile !== '9876543210';
     
     if (!cleanMobile && email) {
         cleanMobile = '9876543210';
@@ -185,6 +186,9 @@ router.post('/api/auth/login', async (req, res) => {
     if (firebaseUid) {
         try {
             storedProfile = await getUserProfile(firebaseUid);
+            if (!hasExplicitMobile && storedProfile && storedProfile.mobileNumber && storedProfile.mobileNumber !== '9876543210') {
+                cleanMobile = storedProfile.mobileNumber;
+            }
             if (storedProfile && (storedProfile.role === 'operator' || storedProfile.role === 'admin')) {
                 userRole = storedProfile.role;
             } else if (role) {

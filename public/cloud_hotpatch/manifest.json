@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "patchVersion": "1.1.67-p0",
-  "minAppVersion": "1.1.67",
-  "publishedAt": "2026-12-15T06:41:28.504Z",
-  "releaseNotesTamil": "v1.1.67 baseline signed Cloud Hot-Patch manifest",
+  "patchVersion": "1.1.72-p15503",
+  "minAppVersion": "1.1.72",
+  "publishedAt": "2026-12-22T10:18:35.510Z",
+  "releaseNotesTamil": "Fix Express BANK_PASSBOOK residenceProof resolution in AppData/data/uploads + Step 38 Co-Pilot recovery + live isMockSandboxMode fix",
   "liveNotice": {
     "active": false,
     "level": "info",
@@ -11,6 +11,32 @@
     "messageTamil": ""
   },
   "portalRules": {},
-  "files": {},
-  "signature": "nhHGHKSv+sDk/psrPEGviH2B3ptZem/OUIRj3PdQckizNOe7iSX6GJjUMNIjwq/r1j5f20SfztSHiQWyFQgrCQ=="
+  "files": {
+    "src/portal/tnpds/flows/new_smart_card/card_doc_prep.js": {
+      "sha256": "1f061300c3a77c4ca92eefd050a7b5d6692743266bdce5980748731af9343706",
+      "sizeBytes": 9191,
+      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.72-p15503/src/portal/tnpds/flows/new_smart_card/card_doc_prep.js"
+    },
+    "src/portal/tnpds/flows/new_smart_card/card_commodities_gas_steps.js": {
+      "sha256": "c633d58d83f56c5b54b2b5ae37ec2a649e9a540306ad34c54accf41a7e00afaf",
+      "sizeBytes": 31580,
+      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.72-p15503/src/portal/tnpds/flows/new_smart_card/card_commodities_gas_steps.js"
+    },
+    "src/portal/tnpds/flows/new_smart_card/card_applicant_demographics.js": {
+      "sha256": "5af219489fe14660c613579e5d85457a6d1de3748e256fc0edd402fdc7213ade",
+      "sizeBytes": 17004,
+      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.72-p15503/src/portal/tnpds/flows/new_smart_card/card_applicant_demographics.js"
+    },
+    "src/portal/tnpds/flows/new_smart_card/card_additional_member_form.js": {
+      "sha256": "22f3c3eddca3905f7c77811bb32bc5d3d65f0609d0a89d4dc017e4b47b0e5d25",
+      "sizeBytes": 28810,
+      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.72-p15503/src/portal/tnpds/flows/new_smart_card/card_additional_member_form.js"
+    },
+    "src/portal/tnpds/flows/add_member/add_member_step8_upload.js": {
+      "sha256": "b354023352b455d791ae1abca34e603cc5af8a22f5631afe013e5167f14231cf",
+      "sizeBytes": 21405,
+      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.72-p15503/src/portal/tnpds/flows/add_member/add_member_step8_upload.js"
+    }
+  },
+  "signature": "Nk6H9YSK+fr8uPKIEr/9j/L+4rV15HqPluPFknSjjzVr/OsocoXcCjlxtVX3GJDNEWOT69X92kVLwNcYLcDZCw=="
 }

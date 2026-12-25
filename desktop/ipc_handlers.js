@@ -297,6 +297,97 @@ function registerIpcHandlers({ getMainWindow, getActiveModule, setActiveModule }
         }
         return { success: false, error: 'Updater unavailable' };
     });
+
+    ipcMain.handle('check-for-app-updates', async () => {
+        try {
+            const ds = require('./desktop_services');
+            if (typeof ds.checkForAppUpdatesNow === 'function') {
+                return await ds.checkForAppUpdatesNow();
+            }
+        } catch (e) {
+            return { success: false, error: e.message };
+        }
+        return { success: false, error: 'Updater unavailable' };
+    });
+
+    // Native Windows Toast Notification + Taskbar Unread Badge + Optional Background Tray
+    ipcMain.handle('show-native-notification', async (_event, payload = {}) => {
+        try {
+            const { Notification } = require('electron');
+            const wm = require('./window_manager');
+            if (!Notification || typeof Notification.isSupported !== 'function' || !Notification.isSupported()) {
+                return { success: false, reason: 'unsupported' };
+            }
+            const title = String(payload.title || 'eSevaDraft அறிவிப்பு').trim().slice(0, 140);
+            const body = String(payload.body || '').trim().slice(0, 300);
+            const notif = new Notification({
+                title,
+                body,
+                icon: wm.resolveAppIconPath ? wm.resolveAppIconPath() : undefined,
+                silent: Boolean(payload.silent)
+            });
+            notif.on('click', () => {
+                if (typeof wm.restoreMainWindowFromTray === 'function') {
+                    wm.restoreMainWindowFromTray(true);
+                } else {
+                    const win = getMainWindow();
+                    if (win && !win.isDestroyed()) {
+                        if (win.isMinimized()) win.restore();
+                        win.show();
+                        win.focus();
+                        try { win.webContents.send('open-notifications-drawer'); } catch (_) {}
+                    }
+                }
+            });
+            notif.show();
+            return { success: true };
+        } catch (e) {
+            return { success: false, error: e.message };
+        }
+    });
+
+    ipcMain.handle('set-taskbar-badge', async (_event, payload = {}) => {
+        try {
+            const { nativeImage } = require('electron');
+            const win = getMainWindow();
+            if (!win || win.isDestroyed() || typeof win.setOverlayIcon !== 'function') {
+                return { success: false };
+            }
+            const count = Math.max(0, Number(payload?.count || 0));
+            const dataUrl = String(payload?.badgeDataUrl || '');
+            if (count <= 0) {
+                win.setOverlayIcon(null, '');
+                return { success: true, count: 0 };
+            }
+            if (dataUrl.startsWith('data:image/')) {
+                const img = nativeImage.createFromDataURL(dataUrl);
+                win.setOverlayIcon(img, `${count} புதிய அறிவிப்புகள்`);
+                return { success: true, count };
+            }
+            return { success: false };
+        } catch (e) {
+            return { success: false, error: e.message };
+        }
+    });
+
+    ipcMain.handle('get-background-tray-pref', async () => {
+        try {
+            const wm = require('./window_manager');
+            return { enabled: typeof wm.getBackgroundTrayPref === 'function' ? wm.getBackgroundTrayPref() : false };
+        } catch (_) {
+            return { enabled: false };
+        }
+    });
+
+    ipcMain.handle('set-background-tray-pref', async (_event, enabled) => {
+        try {
+            const wm = require('./window_manager');
+            const saved = typeof wm.setBackgroundTrayPref === 'function' ? wm.setBackgroundTrayPref(Boolean(enabled)) : false;
+            return { success: true, enabled: saved };
+        } catch (e) {
+            return { success: false, error: e.message };
+        }
+    });
 }
 
 module.exports = { registerIpcHandlers };

@@ -4,10 +4,8 @@ const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
 
-const uploadDir = path.join(__dirname, '../../../uploads');
-if (!fs.existsSync(uploadDir)) {
-    fs.mkdirSync(uploadDir, { recursive: true });
-}
+const { getWritableUploadDir } = require('../../utils/runtime_paths');
+const uploadDir = getWritableUploadDir();
 
 const ALLOWED_MIME_TYPES = new Set([
     'image/jpeg',

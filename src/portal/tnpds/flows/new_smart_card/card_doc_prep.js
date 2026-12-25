@@ -42,8 +42,12 @@ async function prepareNewCardDocuments(citizenProfile, options = {}, isMockSandb
                            docCategory === 'gas' ? 'gasBook' :
                            docCategory === 'residenceProof' ? 'residenceProof' : docCategory;
 
-            const b64Data = b64Map[`${catKey}Base64`] || b64Map[catKey] || b64Map[`${docCategory}Base64`];
-            const docFileName = b64Map[`${catKey}Name`] || b64Map[`${docCategory}Name`] || `${catKey}.jpg`;
+            const b64Data = (docCategory === 'gas' || docCategory === 'residenceProof')
+                ? (b64Map.residenceProofBase64 || b64Map.residenceProof || b64Map.gasBookBase64 || b64Map.gasBook || b64Map[`${catKey}Base64`] || b64Map[catKey])
+                : (b64Map[`${catKey}Base64`] || b64Map[catKey] || b64Map[`${docCategory}Base64`]);
+            const docFileName = (docCategory === 'gas' || docCategory === 'residenceProof')
+                ? (b64Map.residenceProofName || b64Map.gasBookName || b64Map[`${catKey}Name`] || b64Map[`${docCategory}Name`] || `${catKey}.jpg`)
+                : (b64Map[`${catKey}Name`] || b64Map[`${docCategory}Name`] || `${catKey}.jpg`);
             if (b64Data && typeof b64Data === 'string' && b64Data.length > 50) {
                 try {
                     const targetFile = path.join(cacheDir, docFileName);
@@ -90,11 +94,18 @@ async function prepareNewCardDocuments(citizenProfile, options = {}, isMockSandb
             if (fs.existsSync(filePath)) return filePath;
             const appDataDir = process.env.APPDATA || 'C:\\Users\\ADMIN\\AppData\\Roaming';
             const mobClean = (citizenProfile.mobileNumber || options.draftData?.mobileNumber || '').replace(/\D/g, '');
+            const baseName = path.basename(filePath);
+            const strippedRel = filePath.replace(/\\/g, '/').replace(/^\/+/, '');
             const candidates = [
-                path.join(appDataDir, 'esevadraft-desktop', 'data', 'uploads', mobClean, path.basename(filePath)),
-                path.join(appDataDir, 'esevadraft-desktop', 'uploads', path.basename(filePath)),
-                path.join(cacheDir, path.basename(filePath)),
-                path.join('d:/downloads/ai assitant 2/uploads', path.basename(filePath))
+                path.join(appDataDir, 'esevadraft-desktop', 'data', 'uploads', baseName),
+                path.join(appDataDir, 'esevadraft-desktop', 'data', 'uploads', mobClean, baseName),
+                path.join(appDataDir, 'esevadraft-desktop', 'data', 'compressed', baseName),
+                path.join(appDataDir, 'esevadraft-desktop', 'uploads', baseName),
+                path.join(process.cwd(), strippedRel),
+                path.join(process.cwd(), 'uploads', baseName),
+                path.join(process.cwd(), 'compressed', baseName),
+                path.join(cacheDir, baseName),
+                path.join('d:/downloads/ai assitant 2/uploads', baseName)
             ];
             for (const cand of candidates) {
                 if (fs.existsSync(cand)) return cand;
@@ -122,14 +133,25 @@ async function prepareNewCardDocuments(citizenProfile, options = {}, isMockSandb
 
     const rawHeadPhoto = await resolveLocalDoc(citizenProfile.headPhotoPath || citizenProfile.documents?.profilePhoto, photoFallback, 'photo');
     const rawHeadAadhaar = await resolveLocalDoc(headMember.docPath || citizenProfile.documents?.headAadhaar, aadhaarFallback, 'aadhaar');
-    let rawGasBook = await resolveLocalDoc(
-        citizenProfile.gasDetails?.gasBookPath || 
-        citizenProfile.residenceProof?.docPath || 
-        citizenProfile.documents?.gasBook || 
+    let rawGasBook = null;
+    const residenceAndGasCandidates = [
+        citizenProfile.residenceProof?.docPath,
         citizenProfile.documents?.residenceProof,
-        gasFallback, 
-        'gas'
-    );
+        citizenProfile.expressChecklistSnapshot?.residenceProof?.webUrl,
+        citizenProfile.expressChecklistSnapshot?.residenceProof?.filePath,
+        citizenProfile.gasDetails?.gasBookPath,
+        citizenProfile.documents?.gasBook
+    ].filter(Boolean);
+    for (const cand of residenceAndGasCandidates) {
+        const resolved = await resolveLocalDoc(cand, null, 'residenceProof');
+        if (resolved && fs.existsSync(resolved)) {
+            rawGasBook = resolved;
+            break;
+        }
+    }
+    if (!rawGasBook && gasFallback) {
+        rawGasBook = await resolveLocalDoc(null, gasFallback, 'gas');
+    }
 
     const tnpdsPolicyOpts = { service: 'TNPDS_NEW_CARD', portal: 'TNPDS' };
     const optimizedHeadPhoto = rawHeadPhoto ? await produceCompliantPassportPhoto(rawHeadPhoto, tnpdsPolicyOpts) : null;
@@ -139,6 +161,7 @@ async function prepareNewCardDocuments(citizenProfile, options = {}, isMockSandb
     return {
         cacheDir,
         resolveLocalDoc,
+        isMockSandboxMode: Boolean(isMockSandboxMode),
         rawHeadPhoto,
         rawHeadAadhaar,
         rawGasBook,

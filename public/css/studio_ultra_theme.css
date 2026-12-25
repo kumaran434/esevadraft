@@ -194,6 +194,20 @@ body.eseva-studio-ui .nav-icon-btn:hover i {
     color: #0f172a !important;
 }
 
+/* Crisp Monochrome Black Active-Page Pill on Top Header (Home / Desk / Tools / Field Lab) */
+body.eseva-studio-ui .nav-icon-btn.nav-btn-current,
+body.eseva-studio-ui .nav-icon-btn.nav-btn-current:hover {
+    background: #18181b !important;
+    border-color: #18181b !important;
+    color: #ffffff !important;
+    box-shadow: 0 2px 6px rgba(24, 24, 27, 0.22) !important;
+    transform: none !important;
+}
+body.eseva-studio-ui .nav-icon-btn.nav-btn-current i,
+body.eseva-studio-ui .nav-icon-btn.nav-btn-current:hover i {
+    color: #ffffff !important;
+}
+
 body.eseva-studio-ui .nav-icon-btn.btn-desk-active:hover {
     background: #fef3c7 !important;
     border-color: #fde68a !important;

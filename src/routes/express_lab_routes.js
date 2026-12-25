@@ -151,10 +151,8 @@ async function normalizeSingleExpressFile(filePath, extracted, schema) {
     }
 }
 
-const EXPRESS_UPLOAD_DIR = path.join(__dirname, '..', '..', 'uploads');
-if (!fs.existsSync(EXPRESS_UPLOAD_DIR)) {
-    try { fs.mkdirSync(EXPRESS_UPLOAD_DIR, { recursive: true }); } catch (_) {}
-}
+const { getWritableUploadDir } = require('../utils/runtime_paths');
+const EXPRESS_UPLOAD_DIR = getWritableUploadDir();
 
 const expressStorage = multer.diskStorage({
     destination: (req, file, cb) => cb(null, EXPRESS_UPLOAD_DIR),

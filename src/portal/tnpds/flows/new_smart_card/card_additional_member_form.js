@@ -336,7 +336,7 @@ async function fillAdditionalMemberForm(page, mem, memNum, citizenProfile, sanit
             onProgress(`⚠️ **[கடும் புலக் கட்டுப்பாடு]** உறுப்பினர் ${memNum} (${targetMemTam || targetMemEng || ''}) அசல் ${docLabel} PDF தேவைப்படுகிறது...`);
             const replacement = await requestReplacementFileFromUser(
                 `⚠️ உறுப்பினர் ${memNum} (${targetMemTam || targetMemEng || ''}) ${docLabel} PDF ஆவணத்தைத் தேர்ந்தெடுக்கவும்:`,
-                onProgress, isBirthCertMember ? `MEMBER_${memNum}_BIRTH_CERT` : `MEMBER_${memNum}_AADHAAR`
+                onProgress, isBirthCertMember ? `MEMBER_${memNum}_BIRTH_CERT` : `MEMBER_${memNum}_AADHAAR`, isMockSandboxMode
             );
             if (replacement && fs.existsSync(replacement)) rawMemDoc = replacement;
             else {

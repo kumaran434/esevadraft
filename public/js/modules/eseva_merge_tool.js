@@ -1,0 +1,612 @@
+/**
+ * public/js/modules/eseva_merge_tool.js
+ * Tool 5: Front + Back Interactive Crop, Merge & Exact KB Compressor
+ * Supports Images (JPG/PNG/WebP), PDFs (Page 1), Clipboard Paste, 8-Handle Crop,
+ * Side-by-Side / Top-Bottom Merge, Swap, and Strict Target-KB JPG/PDF Download.
+ */
+(function (window) {
+    'use strict';
+
+    const state = {
+        front: { img: null, rot: 0, crop: { x: 0.04, y: 0.04, w: 0.92, h: 0.92 }, name: '', drawInfo: null },
+        back: { img: null, rot: 0, crop: { x: 0.04, y: 0.04, w: 0.92, h: 0.92 }, name: '', drawInfo: null },
+        layout: 'horizontal',
+        targetKb: 200,
+        bound: false,
+        drag: null,
+        previewTimer: null
+    };
+
+    let _pdfJsPromise = null;
+    async function ensurePdfJs() {
+        if (window.pdfjsLib) {
+            if (window.pdfjsLib.GlobalWorkerOptions) {
+                window.pdfjsLib.GlobalWorkerOptions.workerSrc = '/vendor/pdf.worker.min.js';
+            }
+            return window.pdfjsLib;
+        }
+        if (!_pdfJsPromise) {
+            _pdfJsPromise = new Promise((resolve, reject) => {
+                const sc = document.createElement('script');
+                sc.src = '/vendor/pdf.min.js';
+                sc.onload = resolve;
+                sc.onerror = () => { _pdfJsPromise = null; reject(new Error('PDF.js ஏற்ற முடியவில்லை')); };
+                document.head.appendChild(sc);
+            });
+        }
+        await _pdfJsPromise;
+        if (window.pdfjsLib?.GlobalWorkerOptions) {
+            window.pdfjsLib.GlobalWorkerOptions.workerSrc = '/vendor/pdf.worker.min.js';
+        }
+        return window.pdfjsLib;
+    }
+
+    let _pdfLibPromise = null;
+    async function ensurePdfLib() {
+        if (window.PDFLib) return window.PDFLib;
+        if (!_pdfLibPromise) {
+            _pdfLibPromise = new Promise((resolve, reject) => {
+                const sc = document.createElement('script');
+                sc.src = '/vendor/pdf-lib.min.js';
+                sc.onload = resolve;
+                sc.onerror = () => { _pdfLibPromise = null; reject(new Error('PDF-Lib ஏற்ற முடியவில்லை')); };
+                document.head.appendChild(sc);
+            });
+        }
+        await _pdfLibPromise;
+        return window.PDFLib;
+    }
+
+    function getRotatedCanvas(img, rotDeg) {
+        const rad = ((rotDeg % 360) + 360) % 360;
+        const swap = rad === 90 || rad === 270;
+        const w = swap ? img.height : img.width;
+        const h = swap ? img.width : img.height;
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        const ctx = c.getContext('2d');
+        ctx.translate(w / 2, h / 2);
+        ctx.rotate((rad * Math.PI) / 180);
+        ctx.drawImage(img, -img.width / 2, -img.height / 2);
+        return c;
+    }
+
+    function drawSideCanvas(side) {
+        const s = state[side];
+        const canvasId = side === 'front' ? 'tool5FrontCanvas' : 'tool5BackCanvas';
+        const canvas = document.getElementById(canvasId);
+        if (!canvas || !s.img) return;
+        const ctx = canvas.getContext('2d');
+        const cw = canvas.width;
+        const ch = canvas.height;
+        ctx.clearRect(0, 0, cw, ch);
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, 0, cw, ch);
+
+        const rotCanvas = getRotatedCanvas(s.img, s.rot);
+        const pad = 16;
+        const scale = Math.min((cw - pad * 2) / rotCanvas.width, (ch - pad * 2) / rotCanvas.height);
+        const dw = rotCanvas.width * scale;
+        const dh = rotCanvas.height * scale;
+        const dx = (cw - dw) / 2;
+        const dy = (ch - dh) / 2;
+        s.drawInfo = { dx, dy, dw, dh };
+
+        ctx.drawImage(rotCanvas, dx, dy, dw, dh);
+
+        const rx = dx + s.crop.x * dw;
+        const ry = dy + s.crop.y * dh;
+        const rw = s.crop.w * dw;
+        const rh = s.crop.h * dh;
+
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.56)';
+        ctx.fillRect(dx, dy, dw, ry - dy);
+        ctx.fillRect(dx, ry + rh, dw, (dy + dh) - (ry + rh));
+        ctx.fillRect(dx, ry, rx - dx, rh);
+        ctx.fillRect(rx + rw, ry, (dx + dw) - (rx + rw), rh);
+
+        ctx.strokeStyle = '#10b981';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 3]);
+        ctx.strokeRect(rx, ry, rw, rh);
+        ctx.setLineDash([]);
+
+        const handles = [
+            [rx, ry], [rx + rw / 2, ry], [rx + rw, ry],
+            [rx + rw, ry + rh / 2], [rx + rw, ry + rh],
+            [rx + rw / 2, ry + rh], [rx, ry + rh], [rx, ry + rh / 2]
+        ];
+        handles.forEach(([hx, hy]) => {
+            ctx.fillStyle = '#ffffff';
+            ctx.strokeStyle = '#059669';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.rect(hx - 4.5, hy - 4.5, 9, 9);
+            ctx.fill();
+            ctx.stroke();
+        });
+    }
+
+    function detectHitHandle(side, px, py) {
+        const s = state[side];
+        if (!s.drawInfo) return null;
+        const { dx, dy, dw, dh } = s.drawInfo;
+        const rx = dx + s.crop.x * dw;
+        const ry = dy + s.crop.y * dh;
+        const rw = s.crop.w * dw;
+        const rh = s.crop.h * dh;
+        const pts = {
+            nw: [rx, ry], n: [rx + rw / 2, ry], ne: [rx + rw, ry],
+            e: [rx + rw, ry + rh / 2], se: [rx + rw, ry + rh],
+            s: [rx + rw / 2, ry + rh], sw: [rx, ry + rh], w: [rx, ry + rh / 2]
+        };
+        for (const [k, [hx, hy]] of Object.entries(pts)) {
+            if (Math.abs(px - hx) <= 10 && Math.abs(py - hy) <= 10) return k;
+        }
+        if (px >= rx && px <= rx + rw && py >= ry && py <= ry + rh) return 'move';
+        return null;
+    }
+
+    function bindCanvasEvents(side) {
+        const canvas = document.getElementById(side === 'front' ? 'tool5FrontCanvas' : 'tool5BackCanvas');
+        if (!canvas || canvas.dataset.t5Bound === '1') return;
+        canvas.dataset.t5Bound = '1';
+
+        const toCoords = (e) => {
+            const rect = canvas.getBoundingClientRect();
+            return {
+                px: ((e.clientX - rect.left) / rect.width) * canvas.width,
+                py: ((e.clientY - rect.top) / rect.height) * canvas.height
+            };
+        };
+
+        canvas.addEventListener('pointerdown', (e) => {
+            if (!state[side].img || !state[side].drawInfo) return;
+            const { px, py } = toCoords(e);
+            const handle = detectHitHandle(side, px, py);
+            if (!handle) return;
+            e.preventDefault();
+            canvas.setPointerCapture(e.pointerId);
+            state.drag = { side, handle, startPx: px, startPy: py, origCrop: { ...state[side].crop } };
+        });
+
+        canvas.addEventListener('pointermove', (e) => {
+            if (!state[side].img || !state[side].drawInfo) return;
+            const { px, py } = toCoords(e);
+            if (!state.drag || state.drag.side !== side) {
+                const h = detectHitHandle(side, px, py);
+                canvas.style.cursor = h === 'move' ? 'grab' : (h ? `${h}-resize` : 'default');
+                return;
+            }
+            const { handle, startPx, startPy, origCrop } = state.drag;
+            const { dw, dh } = state[side].drawInfo;
+            const dxN = (px - startPx) / dw;
+            const dyN = (py - startPy) / dh;
+            let { x, y, w, h } = origCrop;
+            const minS = 0.08;
+
+            if (handle === 'move') {
+                x = Math.max(0, Math.min(1 - w, x + dxN));
+                y = Math.max(0, Math.min(1 - h, y + dyN));
+            } else {
+                if (handle.includes('e')) w = Math.max(minS, Math.min(1 - x, w + dxN));
+                if (handle.includes('s')) h = Math.max(minS, Math.min(1 - y, h + dyN));
+                if (handle.includes('w')) {
+                    const nx = Math.max(0, Math.min(x + w - minS, x + dxN));
+                    w = w + (x - nx);
+                    x = nx;
+                }
+                if (handle.includes('n')) {
+                    const ny = Math.max(0, Math.min(y + h - minS, y + dyN));
+                    h = h + (y - ny);
+                    y = ny;
+                }
+            }
+            state[side].crop = { x, y, w, h };
+            drawSideCanvas(side);
+            scheduleLivePreview();
+        });
+
+        const endDrag = () => { state.drag = null; };
+        canvas.addEventListener('pointerup', endDrag);
+        canvas.addEventListener('pointercancel', endDrag);
+    }
+
+    function cropSideToCanvas(side) {
+        const s = state[side];
+        if (!s.img) return null;
+        const rotC = getRotatedCanvas(s.img, s.rot);
+        const sx = Math.max(0, Math.round(s.crop.x * rotC.width));
+        const sy = Math.max(0, Math.round(s.crop.y * rotC.height));
+        const sw = Math.max(20, Math.round(s.crop.w * rotC.width));
+        const sh = Math.max(20, Math.round(s.crop.h * rotC.height));
+        const out = document.createElement('canvas');
+        out.width = Math.min(sw, rotC.width - sx);
+        out.height = Math.min(sh, rotC.height - sy);
+        out.getContext('2d').drawImage(rotC, sx, sy, out.width, out.height, 0, 0, out.width, out.height);
+        return out;
+    }
+
+    function buildMergedCanvas() {
+        const c1 = cropSideToCanvas('front');
+        const c2 = cropSideToCanvas('back');
+        if (!c1 && !c2) return null;
+        const parts = [c1, c2].filter(Boolean);
+        const pad = 28;
+        const gap = parts.length === 2 ? 24 : 0;
+
+        const out = document.createElement('canvas');
+        const ctx = out.getContext('2d');
+
+        if (parts.length === 1) {
+            const p = parts[0];
+            out.width = p.width + pad * 2;
+            out.height = p.height + pad * 2;
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, out.width, out.height);
+            ctx.drawImage(p, pad, pad);
+            return out;
+        }
+
+        if (state.layout === 'vertical') {
+            const targetW = Math.min(1400, Math.max(c1.width, c2.width));
+            const h1 = Math.round(c1.height * (targetW / c1.width));
+            const h2 = Math.round(c2.height * (targetW / c2.width));
+            out.width = targetW + pad * 2;
+            out.height = h1 + h2 + gap + pad * 2;
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, out.width, out.height);
+            ctx.drawImage(c1, pad, pad, targetW, h1);
+            ctx.drawImage(c2, pad, pad + h1 + gap, targetW, h2);
+        } else {
+            const targetH = Math.min(900, Math.max(c1.height, c2.height));
+            const w1 = Math.round(c1.width * (targetH / c1.height));
+            const w2 = Math.round(c2.width * (targetH / c2.height));
+            out.width = w1 + w2 + gap + pad * 2;
+            out.height = targetH + pad * 2;
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, out.width, out.height);
+            ctx.drawImage(c1, pad, pad, w1, targetH);
+            ctx.drawImage(c2, pad + w1 + gap, pad, w2, targetH);
+        }
+        return out;
+    }
+
+    function canvasToJpegBlob(canvas, quality) {
+        return new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality));
+    }
+
+    async function encodeMergedToTargetKb(mergedCanvas, maxKb) {
+        const targetBytes = Math.max(20, Number(maxKb || 200)) * 1024;
+        let working = mergedCanvas;
+        let bestBlob = null;
+
+        for (let scaleStep = 0; scaleStep < 8; scaleStep++) {
+            let low = 0.35;
+            let high = 0.94;
+            let stepBest = null;
+
+            for (let i = 0; i < 6; i++) {
+                const q = (low + high) / 2;
+                const b = await canvasToJpegBlob(working, q);
+                if (b && b.size <= targetBytes) {
+                    stepBest = b;
+                    low = q;
+                } else {
+                    high = q;
+                }
+            }
+            if (!stepBest) {
+                const floorBlob = await canvasToJpegBlob(working, 0.35);
+                if (floorBlob && floorBlob.size <= targetBytes) stepBest = floorBlob;
+                else bestBlob = floorBlob;
+            }
+            if (stepBest) {
+                return { blob: stepBest, width: working.width, height: working.height };
+            }
+            const nextC = document.createElement('canvas');
+            nextC.width = Math.max(260, Math.round(working.width * 0.86));
+            nextC.height = Math.max(180, Math.round(working.height * 0.86));
+            nextC.getContext('2d').drawImage(working, 0, 0, nextC.width, nextC.height);
+            working = nextC;
+        }
+        return { blob: bestBlob, width: working.width, height: working.height };
+    }
+
+    async function updateLivePreviewNow() {
+        const merged = buildMergedCanvas();
+        const box = document.getElementById('tool5PreviewBox');
+        const imgEl = document.getElementById('tool5MergedPreviewImg');
+        const badge = document.getElementById('tool5LiveSizeBadge');
+        if (!merged) {
+            if (box) box.style.display = 'none';
+            if (badge) badge.textContent = 'முன் & பின் படங்களைப் போடுங்கள்';
+            return;
+        }
+        const kb = getTargetKb();
+        const { blob, width, height } = await encodeMergedToTargetKb(merged, kb);
+        if (imgEl && blob) {
+            const oldUrl = imgEl.dataset.objUrl;
+            const url = URL.createObjectURL(blob);
+            imgEl.src = url;
+            imgEl.dataset.objUrl = url;
+            if (oldUrl) try { URL.revokeObjectURL(oldUrl); } catch (_) {}
+        }
+        if (box) box.style.display = 'block';
+        if (badge && blob) {
+            const kbActual = (blob.size / 1024).toFixed(1);
+            const sideNote = (state.front.img && state.back.img) ? 'முன்+பின்' : '1 பக்கம் மட்டும்';
+            badge.textContent = `✅ ${sideNote} • ${width}×${height}px • ~${kbActual} KB (வரம்பு < ${kb} KB)`;
+        }
+    }
+
+    function scheduleLivePreview() {
+        clearTimeout(state.previewTimer);
+        state.previewTimer = setTimeout(() => { updateLivePreviewNow().catch(() => {}); }, 160);
+    }
+
+    function getTargetKb() {
+        const inp = document.getElementById('tool5TargetKbInput');
+        const raw = Number(inp ? inp.value : state.targetKb);
+        const clamped = Math.max(20, Math.min(5000, isNaN(raw) ? 200 : raw));
+        state.targetKb = clamped;
+        return clamped;
+    }
+
+    async function loadFileIntoImage(file) {
+        if (!file) return null;
+        if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name || '')) {
+            const pdfjs = await ensurePdfJs();
+            const buf = await file.arrayBuffer();
+            const pdf = await pdfjs.getDocument({ data: buf }).promise;
+            const page = await pdf.getPage(1);
+            const vp = page.getViewport({ scale: 2.0 });
+            const c = document.createElement('canvas');
+            c.width = vp.width;
+            c.height = vp.height;
+            await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+            const img = new Image();
+            await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = c.toDataURL('image/png'); });
+            return img;
+        }
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        try {
+            await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
+            return img;
+        } finally {
+            URL.revokeObjectURL(url);
+        }
+    }
+
+    async function setSideFile(side, file) {
+        const resBox = document.getElementById('tool5ResultBox');
+        if (resBox) resBox.innerHTML = '';
+        const img = await loadFileIntoImage(file);
+        if (!img) return;
+        state[side].img = img;
+        state[side].rot = 0;
+        state[side].crop = { x: 0.03, y: 0.03, w: 0.94, h: 0.94 };
+        state[side].name = file.name || `${side}.jpg`;
+        const emptyEl = document.getElementById(side === 'front' ? 'tool5FrontEmpty' : 'tool5BackEmpty');
+        const stageEl = document.getElementById(side === 'front' ? 'tool5FrontStage' : 'tool5BackStage');
+        if (emptyEl) emptyEl.style.display = 'none';
+        if (stageEl) stageEl.style.display = 'flex';
+        bindCanvasEvents(side);
+        drawSideCanvas(side);
+        scheduleLivePreview();
+    }
+
+    window.handleTool5SideFile = async function (side, inputOrFile) {
+        const file = inputOrFile instanceof File ? inputOrFile : (inputOrFile?.files?.[0] || null);
+        if (!file) return;
+        try {
+            await setSideFile(side, file);
+        } catch (e) {
+            const box = document.getElementById('tool5ResultBox');
+            if (box) box.innerHTML = `<div style="color:#dc2626;font-size:12px;font-weight:700;">⚠️ கோப்பைப் படிக்க முடியவில்லை: ${e.message}</div>`;
+        }
+        if (inputOrFile && inputOrFile.value !== undefined) inputOrFile.value = '';
+    };
+
+    window.pasteTool5Side = async function (side) {
+        try {
+            if (navigator.clipboard && typeof navigator.clipboard.read === 'function') {
+                const items = await navigator.clipboard.read();
+                for (const item of items) {
+                    const imgType = (item.types || []).find(t => /^image\//i.test(t));
+                    if (imgType) {
+                        const blob = await item.getType(imgType);
+                        const f = new File([blob], `Paste_${side}.png`, { type: imgType });
+                        await setSideFile(side, f);
+                        return;
+                    }
+                }
+            }
+            const box = document.getElementById('tool5ResultBox');
+            if (box) box.innerHTML = '<div style="color:#b45309;font-size:12px;font-weight:700;">💡 கிளிப்போர்டில் படம் இல்லை — முதலில் படத்தை Copy செய்துவிட்டு ஒட்டுங்கள்!</div>';
+        } catch (_) {}
+    };
+
+    window.rotateTool5Side = function (side, delta) {
+        if (!state[side].img) return;
+        state[side].rot = ((state[side].rot + delta) % 360 + 360) % 360;
+        state[side].crop = { x: 0.03, y: 0.03, w: 0.94, h: 0.94 };
+        drawSideCanvas(side);
+        scheduleLivePreview();
+    };
+
+    window.resetTool5Crop = function (side) {
+        if (!state[side].img) return;
+        state[side].crop = { x: 0, y: 0, w: 1, h: 1 };
+        drawSideCanvas(side);
+        scheduleLivePreview();
+    };
+
+    window.setTool5Layout = function (layout) {
+        state.layout = layout === 'vertical' ? 'vertical' : 'horizontal';
+        const btnH = document.getElementById('btnTool5LayoutH');
+        const btnV = document.getElementById('btnTool5LayoutV');
+        if (btnH) {
+            btnH.style.borderColor = state.layout === 'horizontal' ? '#18181b' : '#e4e4e7';
+            btnH.style.background = state.layout === 'horizontal' ? '#18181b' : '#ffffff';
+            btnH.style.color = state.layout === 'horizontal' ? '#ffffff' : '#3f3f46';
+            btnH.style.fontWeight = state.layout === 'horizontal' ? '800' : '700';
+        }
+        if (btnV) {
+            btnV.style.borderColor = state.layout === 'vertical' ? '#18181b' : '#e4e4e7';
+            btnV.style.background = state.layout === 'vertical' ? '#18181b' : '#ffffff';
+            btnV.style.color = state.layout === 'vertical' ? '#ffffff' : '#3f3f46';
+            btnV.style.fontWeight = state.layout === 'vertical' ? '800' : '700';
+        }
+        scheduleLivePreview();
+    };
+
+    window.swapTool5Sides = function () {
+        const tmp = state.front;
+        state.front = state.back;
+        state.back = tmp;
+        ['front', 'back'].forEach(side => {
+            const emptyEl = document.getElementById(side === 'front' ? 'tool5FrontEmpty' : 'tool5BackEmpty');
+            const stageEl = document.getElementById(side === 'front' ? 'tool5FrontStage' : 'tool5BackStage');
+            if (state[side].img) {
+                if (emptyEl) emptyEl.style.display = 'none';
+                if (stageEl) stageEl.style.display = 'flex';
+                drawSideCanvas(side);
+            } else {
+                if (emptyEl) emptyEl.style.display = 'block';
+                if (stageEl) stageEl.style.display = 'none';
+            }
+        });
+        scheduleLivePreview();
+    };
+
+    window.clearTool5Merge = function () {
+        state.front = { img: null, rot: 0, crop: { x: 0.04, y: 0.04, w: 0.92, h: 0.92 }, name: '', drawInfo: null };
+        state.back = { img: null, rot: 0, crop: { x: 0.04, y: 0.04, w: 0.92, h: 0.92 }, name: '', drawInfo: null };
+        ['Front', 'Back'].forEach(p => {
+            const e = document.getElementById(`tool5${p}Empty`);
+            const s = document.getElementById(`tool5${p}Stage`);
+            if (e) e.style.display = 'block';
+            if (s) s.style.display = 'none';
+        });
+        const resBox = document.getElementById('tool5ResultBox');
+        if (resBox) resBox.innerHTML = '';
+        scheduleLivePreview();
+    };
+
+    window.setTool5TargetKb = function (kb, btnEl) {
+        state.targetKb = kb;
+        const inp = document.getElementById('tool5TargetKbInput');
+        if (inp) inp.value = String(kb);
+        document.querySelectorAll('.tool5-kb-pill').forEach(b => {
+            b.style.borderColor = '#e4e4e7';
+            b.style.background = '#ffffff';
+            b.style.color = '#3f3f46';
+            b.style.fontWeight = '700';
+        });
+        if (btnEl) {
+            btnEl.style.borderColor = '#18181b';
+            btnEl.style.background = '#18181b';
+            btnEl.style.color = '#ffffff';
+            btnEl.style.fontWeight = '800';
+        }
+        scheduleLivePreview();
+    };
+
+    window.onTool5TargetKbTyped = function () {
+        document.querySelectorAll('.tool5-kb-pill').forEach(b => {
+            b.style.borderColor = '#cbd5e1';
+            b.style.background = '#ffffff';
+            b.style.color = '#334155';
+        });
+        scheduleLivePreview();
+    };
+
+    async function saveBlobDownload(blob, filename) {
+        if (window.esevaDesktopBridge && typeof window.esevaDesktopBridge.saveFileDirect === 'function') {
+            try {
+                const base64Data = await new Promise((resolve, reject) => {
+                    const r = new FileReader();
+                    r.onloadend = () => resolve(r.result);
+                    r.onerror = reject;
+                    r.readAsDataURL(blob);
+                });
+                const res = await window.esevaDesktopBridge.saveFileDirect({ base64Data, filename });
+                if (res && res.success) return true;
+            } catch (_) {}
+        }
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 800);
+        return true;
+    }
+
+    window.downloadTool5Merged = async function (fmt) {
+        const resBox = document.getElementById('tool5ResultBox');
+        const merged = buildMergedCanvas();
+        if (!merged) {
+            if (resBox) resBox.innerHTML = '<div style="color:#dc2626;font-size:12px;font-weight:700;">⚠️ முதலில் முன் &amp; பின் படங்களை அப்லோட் செய்யவும்!</div>';
+            return;
+        }
+        const targetKb = getTargetKb();
+        const btn = document.getElementById(fmt === 'pdf' ? 'btnTool5DownloadPdf' : 'btnTool5DownloadJpg');
+        const origHtml = btn ? btn.innerHTML : '';
+        if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> தயாராகிறது...'; }
+
+        try {
+            if (fmt === 'pdf') {
+                const PDFLib = await ensurePdfLib();
+                const jpgBudgetKb = Math.max(14, targetKb - 8);
+                const { blob: jpgBlob, width, height } = await encodeMergedToTargetKb(merged, jpgBudgetKb);
+                const jpgBytes = new Uint8Array(await jpgBlob.arrayBuffer());
+                const pdfDoc = await PDFLib.PDFDocument.create();
+                const embedded = await pdfDoc.embedJpg(jpgBytes);
+                const isWide = width >= height;
+                const pageW = isWide ? 841.89 : 595.28;
+                const pageH = isWide ? 595.28 : 841.89;
+                const margin = 24;
+                const sc = Math.min((pageW - margin * 2) / width, (pageH - margin * 2) / height);
+                const drawW = width * sc;
+                const drawH = height * sc;
+                const page = pdfDoc.addPage([pageW, pageH]);
+                page.drawImage(embedded, {
+                    x: (pageW - drawW) / 2,
+                    y: (pageH - drawH) / 2,
+                    width: drawW,
+                    height: drawH
+                });
+                const pdfBytes = await pdfDoc.save();
+                const pdfBlob = new Blob([pdfBytes], { type: 'application/pdf' });
+                const fileName = `eSevaDraft_Merged_FrontBack_${targetKb}KB.pdf`;
+                await saveBlobDownload(pdfBlob, fileName);
+                if (resBox) {
+                    resBox.innerHTML = `<div style="background:#ecfdf5;border:1.5px solid #86efac;border-radius:9px;padding:10px 13px;color:#065f46;font-size:12px;font-weight:800;">✅ PDF பதிவிறக்கப்பட்டது: ${fileName} (${(pdfBlob.size / 1024).toFixed(1)} KB • ${width}×${height}px)</div>`;
+                }
+            } else {
+                const { blob, width, height } = await encodeMergedToTargetKb(merged, targetKb);
+                const fileName = `eSevaDraft_Merged_FrontBack_${targetKb}KB.jpg`;
+                await saveBlobDownload(blob, fileName);
+                if (resBox) {
+                    resBox.innerHTML = `<div style="background:#eff6ff;border:1.5px solid #93c5fd;border-radius:9px;padding:10px 13px;color:#1e40af;font-size:12px;font-weight:800;">✅ JPG பதிவிறக்கப்பட்டது: ${fileName} (${(blob.size / 1024).toFixed(1)} KB • ${width}×${height}px)</div>`;
+                }
+            }
+        } catch (err) {
+            if (resBox) resBox.innerHTML = `<div style="color:#dc2626;font-size:12px;font-weight:700;">⚠️ பிழை: ${err.message}</div>`;
+        } finally {
+            if (btn) { btn.disabled = false; btn.innerHTML = origHtml; }
+        }
+    };
+
+    window.initTool5MergeTool = function () {
+        bindCanvasEvents('front');
+        bindCanvasEvents('back');
+        if (state.front.img) drawSideCanvas('front');
+        if (state.back.img) drawSideCanvas('back');
+    };
+})(window);

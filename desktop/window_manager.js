@@ -1,12 +1,100 @@
 // =========================================================================
 // eSevaDraft Desktop App — Window Manager & Anti-Tamper Shield
 // =========================================================================
-const { app, BrowserWindow, shell, screen } = require('electron');
+const { app, BrowserWindow, shell, screen, Tray, Menu, Notification } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const localServer = require('./local_server');
 
 let mainWindow = null;
+let appTray = null;
+let trayHintShown = false;
+
+function getTrayPrefPath() {
+    try {
+        if (typeof app !== 'undefined' && app.getPath) {
+            return path.join(app.getPath('userData'), 'tray_prefs.json');
+        }
+    } catch (_) {}
+    return path.join(__dirname, 'tray_prefs.json');
+}
+
+function getBackgroundTrayPref() {
+    try {
+        const p = getTrayPrefPath();
+        if (fs.existsSync(p)) {
+            const parsed = JSON.parse(fs.readFileSync(p, 'utf8'));
+            return Boolean(parsed && parsed.enabled === true);
+        }
+    } catch (_) {}
+    return false;
+}
+
+function setBackgroundTrayPref(enabled) {
+    const val = Boolean(enabled);
+    try {
+        const p = getTrayPrefPath();
+        fs.writeFileSync(p, JSON.stringify({ enabled: val, updatedAt: new Date().toISOString() }), 'utf8');
+    } catch (_) {}
+    if (val) {
+        ensureSystemTray();
+    } else {
+        destroySystemTray();
+    }
+    return val;
+}
+
+function restoreMainWindowFromTray(openNotifs = false) {
+    if (!mainWindow || mainWindow.isDestroyed()) {
+        createMainWindow();
+        return;
+    }
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.show();
+    mainWindow.moveTop();
+    mainWindow.focus();
+    if (openNotifs && mainWindow.webContents) {
+        try { mainWindow.webContents.send('open-notifications-drawer'); } catch (_) {}
+    }
+}
+
+function ensureSystemTray() {
+    if (appTray && !appTray.isDestroyed()) return appTray;
+    try {
+        const iconPath = resolveAppIconPath();
+        if (!iconPath) return null;
+        appTray = new Tray(iconPath);
+        appTray.setToolTip('eSevaDraft — தமிழ்நாடு அரசு சேவைகள் ஏஐ');
+        const menu = Menu.buildFromTemplate([
+            { label: 'eSevaDraft திற (Open App)', click: () => restoreMainWindowFromTray(false) },
+            { label: '🔔 அறிவிப்புகள் பார் (Notifications)', click: () => restoreMainWindowFromTray(true) },
+            { type: 'separator' },
+            {
+                label: 'முழுமையாக வெளியேறு (Quit)',
+                click: () => {
+                    global.__esevaForceQuit = true;
+                    destroySystemTray();
+                    app.quit();
+                }
+            }
+        ]);
+        appTray.setContextMenu(menu);
+        appTray.on('click', () => restoreMainWindowFromTray(false));
+        appTray.on('double-click', () => restoreMainWindowFromTray(false));
+        return appTray;
+    } catch (_) {
+        return null;
+    }
+}
+
+function destroySystemTray() {
+    try {
+        if (appTray && !appTray.isDestroyed()) {
+            appTray.destroy();
+        }
+    } catch (_) {}
+    appTray = null;
+}
 
 function resolveAppIconPath() {
     const candidates = [
@@ -267,9 +355,34 @@ function createMainWindow() {
         }
     })();
 
+    mainWindow.on('close', (event) => {
+        if (!global.__esevaForceQuit && !global.__esevaUpdating && getBackgroundTrayPref()) {
+            event.preventDefault();
+            ensureSystemTray();
+            mainWindow.hide();
+            if (!trayHintShown && Notification && typeof Notification.isSupported === 'function' && Notification.isSupported()) {
+                trayHintShown = true;
+                try {
+                    const hint = new Notification({
+                        title: 'eSevaDraft பின்னணியில் இயங்குகிறது 🔔',
+                        body: 'புதிய அறிவிப்புகள் வந்தவுடன் உடனே தெரிவிப்போம்! திறக்க Tray ஐகானை கிளிக் செய்யவும்.',
+                        icon: resolveAppIconPath(),
+                        silent: true
+                    });
+                    hint.on('click', () => restoreMainWindowFromTray(false));
+                    hint.show();
+                } catch (_) {}
+            }
+        }
+    });
+
     mainWindow.on('closed', () => {
         mainWindow = null;
     });
+
+    if (getBackgroundTrayPref()) {
+        ensureSystemTray();
+    }
 
     return mainWindow;
 }
@@ -281,5 +394,11 @@ function getMainWindow() {
 module.exports = {
     createMainWindow,
     getMainWindow,
-    applyAntiTamperShield
+    applyAntiTamperShield,
+    resolveAppIconPath,
+    getBackgroundTrayPref,
+    setBackgroundTrayPref,
+    ensureSystemTray,
+    destroySystemTray,
+    restoreMainWindowFromTray
 };

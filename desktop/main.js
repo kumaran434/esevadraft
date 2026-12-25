@@ -6,8 +6,13 @@ const { app, BrowserWindow, Menu } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
-// Strip default Windows application menu
+// Strip default Windows application menu & set explicit AppUserModelId for native Windows Toast Notifications
 Menu.setApplicationMenu(null);
+try {
+    if (app && typeof app.setAppUserModelId === 'function') {
+        app.setAppUserModelId('in.esevadraft.desktop');
+    }
+} catch (_) {}
 
 // Windows 10 CoreMessaging.dll (0xc0000602) & Native Window Occlusion crash shield
 try {
@@ -292,6 +297,11 @@ async function cleanupAutomation() {
 }
 
 app.on('before-quit', () => {
+    global.__esevaForceQuit = true;
+    try {
+        const wm = require('./window_manager');
+        if (typeof wm.destroySystemTray === 'function') wm.destroySystemTray();
+    } catch (_) {}
     flushAllBrowserStorage();
     cleanupAutomation();
     try {

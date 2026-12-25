@@ -156,15 +156,15 @@ router.get(['/api/download/desktop-app', '/download/desktop-app'], (req, res) =>
             return res.download(path.join(distDir, latestExe), latestExe);
         }
     }
-    let latestVer = '1.1.72';
-    try { latestVer = require('../../package.json').version || '1.1.72'; } catch (_) {}
+    let latestVer = '1.1.74';
+    try { latestVer = require('../../package.json').version || '1.1.74'; } catch (_) {}
     return res.redirect(`https://github.com/kumaran434/esevadraft/releases/download/v${latestVer}/eSevaDraft-Desktop-Setup-${latestVer}.exe`);
 });
 
 // 8. GET /api/download/version - Returns latest available desktop application version info
 router.get('/api/download/version', (req, res) => {
-    let latestVer = '1.1.72';
-    try { latestVer = require('../../package.json').version || '1.1.72'; } catch (_) {}
+    let latestVer = '1.1.74';
+    try { latestVer = require('../../package.json').version || '1.1.74'; } catch (_) {}
     res.json({
         success: true,
         latestVersion: latestVer,
@@ -200,9 +200,12 @@ router.get('/api/download/funnel-summary', async (req, res) => {
 // 8D. Universal Operator Notifications & Founder Broadcast Endpoints
 router.get('/api/notifications', async (req, res) => {
     try {
-        const { listNotifications } = require('../services/notifications_service');
+        const { isNotificationAdminAuthorized, listNotifications } = require('../services/notifications_service');
         const limit = Math.max(1, Math.min(50, Number(req.query?.limit || 30)));
-        const notifications = await listNotifications({ limit });
+        const operatorUid = String(req.headers['x-operator-uid'] || req.query?.uid || '').trim();
+        const operatorMobile = String(req.headers['x-operator-mobile'] || req.query?.mobile || '').replace(/\D/g, '').slice(-10);
+        const includeAll = String(req.query?.scope || '').toLowerCase() === 'admin' && isNotificationAdminAuthorized(req);
+        const notifications = await listNotifications({ limit, operatorUid, operatorMobile, includeAll });
         return res.json({ success: true, notifications });
     } catch (e) {
         return res.status(500).json({ success: false, error: e.message, notifications: [] });
@@ -274,6 +277,36 @@ router.get('/api/system/live-notice', (req, res) => {
         });
     } catch (e) {
         return res.json({ success: true, liveNotice: { active: false, messageTamil: '' }, hotpatch: null });
+    }
+});
+
+// 10B. POST /api/system/sync-hotpatch — Immediately pulls & applies Signed Cloud Hot-Patch + clears stale require.cache
+router.post('/api/system/sync-hotpatch', async (req, res) => {
+    try {
+        const { checkAndApplyCloudHotpatch, getHotpatchStatus } = require('../services/cloud_hotpatch_service');
+        const result = await checkAndApplyCloudHotpatch();
+        if (result && (result.applied || result.uiFilesApplied > 0)) {
+            for (const key of Object.keys(require.cache)) {
+                const norm = key.replace(/\\/g, '/');
+                if (norm.includes('/src/portal/') || norm.includes('/src/cartridges/') || norm.includes('cloud_hotpatch_cache')) {
+                    delete require.cache[key];
+                }
+            }
+            try {
+                const localSrv = require('../../desktop/local_server');
+                if (typeof localSrv.clearStaticFilePathCache === 'function') {
+                    localSrv.clearStaticFilePathCache();
+                }
+            } catch (_) {}
+        }
+        return res.json({
+            success: true,
+            ...(result || {}),
+            uiReloadRequired: Boolean(result && (result.requiresUiReload || result.uiFilesApplied > 0)),
+            hotpatch: getHotpatchStatus()
+        });
+    } catch (e) {
+        return res.status(500).json({ success: false, error: e.message });
     }
 });
 

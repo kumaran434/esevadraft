@@ -527,13 +527,67 @@ function checkRemoteVersionFallback(getMainWindow, getPromptShown, setPromptShow
     } catch (_) {}
 }
 
+let hotpatchSchedulerStarted = false;
+function startCloudHotpatchScheduler() {
+    if (hotpatchSchedulerStarted) return;
+    hotpatchSchedulerStarted = true;
+    const runHotpatchSyncSafe = () => {
+        try {
+            const { checkAndApplyCloudHotpatch } = require('../src/services/cloud_hotpatch_service');
+            checkAndApplyCloudHotpatch().then((res) => {
+                if (res && res.applied) {
+                    try {
+                        const localSrv = require('./local_server');
+                        if (typeof localSrv.clearStaticFilePathCache === 'function') {
+                            localSrv.clearStaticFilePathCache();
+                        }
+                    } catch (_) {}
+                }
+            }).catch(() => {});
+        } catch (_) {}
+    };
+    const _hpInitTimer = setTimeout(runHotpatchSyncSafe, 6000);
+    if (typeof _hpInitTimer.unref === 'function') _hpInitTimer.unref();
+    const _hpPollTimer = setInterval(runHotpatchSyncSafe, 30 * 60 * 1000);
+    if (typeof _hpPollTimer.unref === 'function') _hpPollTimer.unref();
+}
+
+async function checkForAppUpdatesNow() {
+    try {
+        if (currentAppUpdateState.status === 'ready') {
+            return installDownloadedUpdateNow();
+        }
+        if (currentAppUpdateState.status === 'downloading') {
+            return { success: true, mode: 'downloading', state: currentAppUpdateState };
+        }
+        if (process.windowsStore) {
+            return { success: true, mode: 'store-managed', state: currentAppUpdateState };
+        }
+        if (!autoUpdater) {
+            try { autoUpdater = require('electron-updater').autoUpdater; } catch (_) {}
+        }
+        if (autoUpdater && typeof autoUpdater.checkForUpdates === 'function') {
+            await autoUpdater.checkForUpdates().catch(() => null);
+            return { success: true, mode: 'checked', state: currentAppUpdateState };
+        }
+        return { success: true, mode: 'unavailable', state: currentAppUpdateState };
+    } catch (e) {
+        return { success: false, error: e.message, state: currentAppUpdateState };
+    }
+}
+
 function setupAutoUpdater(getMainWindow) {
     latestGetMainWindowRef = getMainWindow;
     let promptShown = false;
     let updateDownloading = false;
+    startCloudHotpatchScheduler();
     const isLocalDev = process.env.USERNAME === 'ADMIN' && fs.existsSync('d:\\downloads\\ai assitant 2');
     if (!app.isPackaged && isLocalDev && process.env.NODE_ENV !== 'production') {
         console.log('[AutoUpdater] Development mode: skipping automatic update check.');
+        return;
+    }
+    if (process.windowsStore) {
+        console.log('[AutoUpdater] Microsoft Store runtime detected: Store manages app updates natively.');
         return;
     }
     if (!autoUpdater) {
@@ -674,18 +728,6 @@ function setupAutoUpdater(getMainWindow) {
             checkRemoteVersionFallback(getMainWindow, () => promptShown, (v) => { promptShown = v; });
         }
     }, 60000);
-
-    // Silent Signed Cloud Hot-Patch & Live Govt Portal Notice Sync (post-paint, zero startup latency!)
-    const runHotpatchSyncSafe = () => {
-        try {
-            const { checkAndApplyCloudHotpatch } = require('../src/services/cloud_hotpatch_service');
-            checkAndApplyCloudHotpatch().catch(() => {});
-        } catch (_) {}
-    };
-    const _hpInitTimer = setTimeout(runHotpatchSyncSafe, 6000);
-    if (typeof _hpInitTimer.unref === 'function') _hpInitTimer.unref();
-    const _hpPollTimer = setInterval(runHotpatchSyncSafe, 30 * 60 * 1000);
-    if (typeof _hpPollTimer.unref === 'function') _hpPollTimer.unref();
 }
 
 function detectOrphanedMidRunOnStartup(telemetryReporter = reportOperatorTelemetry) {
@@ -724,6 +766,8 @@ module.exports = {
     reportOperatorCorrection,
     launchVisibleBrowser,
     setupAutoUpdater,
+    startCloudHotpatchScheduler,
+    checkForAppUpdatesNow,
     getAppUpdateState,
     installDownloadedUpdateNow,
     getActiveFlightFilePath,

@@ -7,10 +7,8 @@ const multer = require('multer');
 const { processUploadedDocument } = require('../services/document_upload_processor');
 const { generateDraftApplicationPdf } = require('../services/tnega_receipt_generator');
 
-const uploadDir = path.join(__dirname, '..', '..', 'uploads');
-if (!fs.existsSync(uploadDir)) {
-    fs.mkdirSync(uploadDir, { recursive: true });
-}
+const { getWritableUploadDir } = require('../utils/runtime_paths');
+const uploadDir = getWritableUploadDir();
 
 const uploadStorage = multer.diskStorage({
     destination: (req, file, cb) => cb(null, uploadDir),

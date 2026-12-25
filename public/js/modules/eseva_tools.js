@@ -95,7 +95,15 @@
             return await tryOpen(pdfBytes);
         } catch (firstErr) {
             if (firstErr && firstErr.name === 'PasswordException') {
-                const pwd = window.prompt('🔒 இந்த PDF கோப்பு கடவுச்சொல் (Password) பாதுகாக்கப்பட்டுள்ளது. கடவுச்சொல்லை உள்ளிடவும்:');
+                const pwd = typeof window.showInAppPromptModal === 'function'
+                    ? await window.showInAppPromptModal({
+                        title: '🔒 கடவுச்சொல் பாதுகாக்கப்பட்ட PDF',
+                        message: 'இந்த PDF கோப்பு கடவுச்சொல் (Password) பாதுகாக்கப்பட்டுள்ளது.\nகடவுச்சொல்லை உள்ளிடவும் (e-Aadhaar எனில் பெயரின் முதல் 4 எழுத்து + பிறந்த ஆண்டு):',
+                        placeholder: 'PDF கடவுச்சொல்',
+                        inputType: 'password',
+                        confirmText: '🔓 திற'
+                    })
+                    : null;
                 if (pwd === null) throw new Error('கடவுச்சொல் உள்ளிடப்படவில்லை.');
                 try {
                     return await tryOpen(pdfBytes, { password: pwd });
@@ -158,7 +166,7 @@
     // Switch between the 4 Tools inside #panel-tools
     window.switchEsevaToolSubTab = function (toolKey) {
         ensurePdfJsWorker();
-        const keys = ['pdf-comp-split', 'jpg-pdf', 'photo-crop', 'digital-sign'];
+        const keys = ['pdf-comp-split', 'jpg-pdf', 'photo-crop', 'digital-sign', 'front-back-merge'];
         keys.forEach(k => {
             const pane = document.getElementById(`toolPane-${k}`);
             const btn = document.getElementById(`toolTabBtn-${k}`);
@@ -180,6 +188,9 @@
             }
         });
 
+        if (toolKey === 'front-back-merge' && typeof window.initTool5MergeTool === 'function') {
+            window.initTool5MergeTool();
+        }
         if (toolKey === 'field-lab' && typeof window.refreshFieldLabState === 'function') {
             window.refreshFieldLabState();
         }
@@ -255,8 +266,20 @@
         file: null,
         totalPages: 0,
         targetKb: 200,
-        splitMode: 'n_parts'
+        splitMode: 'none'
     };
+
+    function syncTool1ActionButtons() {
+        const isSplitActive = tool1State.splitMode !== 'none';
+        const btnComp = document.getElementById('btnTool1CompressNow');
+        const btnSplit = document.getElementById('btnTool1SplitNow');
+        const btnBoth = document.getElementById('btnTool1CompressAndSplit');
+        const nWrap = document.getElementById('tool1CustomPartsWrap');
+        if (btnComp) btnComp.style.display = isSplitActive ? 'none' : 'flex';
+        if (btnSplit) btnSplit.style.display = isSplitActive ? 'flex' : 'none';
+        if (btnBoth) btnBoth.style.display = isSplitActive ? 'flex' : 'none';
+        if (nWrap) nWrap.style.display = (tool1State.splitMode === 'n_parts') ? 'flex' : 'none';
+    }
 
     window.handleTool1PdfSelected = async function (inputOrFile) {
         ensurePdfJsWorker();
@@ -342,14 +365,14 @@
         if (customInput) customInput.value = tool1State.targetKb;
         document.querySelectorAll('.tool1-kb-pill').forEach(b => {
             b.style.background = '#ffffff';
-            b.style.color = '#334155';
-            b.style.borderColor = '#cbd5e1';
+            b.style.color = '#3f3f46';
+            b.style.borderColor = '#e4e4e7';
             b.style.fontWeight = '700';
         });
         if (btnEl) {
-            btnEl.style.background = '#ecfdf5';
-            btnEl.style.color = '#065f46';
-            btnEl.style.borderColor = '#10b981';
+            btnEl.style.background = '#18181b';
+            btnEl.style.color = '#ffffff';
+            btnEl.style.borderColor = '#18181b';
             btnEl.style.fontWeight = '800';
         }
     };
@@ -357,40 +380,38 @@
     window.setTool1QuickSplitCount = function (count, btnEl) {
         tool1State.splitMode = 'n_parts';
         const numInput = document.getElementById('tool1NumPartsInput');
-        if (numInput) numInput.value = Number(count) || 5;
-        const nWrap = document.getElementById('tool1CustomPartsWrap');
-        if (nWrap) nWrap.style.display = 'flex';
+        if (numInput) numInput.value = Number(count) || 2;
 
         document.querySelectorAll('.tool1-split-pill').forEach(b => {
             b.style.background = '#ffffff';
-            b.style.color = '#334155';
-            b.style.borderColor = '#cbd5e1';
+            b.style.color = '#3f3f46';
+            b.style.borderColor = '#e4e4e7';
             b.style.fontWeight = '700';
         });
         if (btnEl) {
-            btnEl.style.background = '#eff6ff';
-            btnEl.style.color = '#1e40af';
-            btnEl.style.borderColor = '#3b82f6';
+            btnEl.style.background = '#18181b';
+            btnEl.style.color = '#ffffff';
+            btnEl.style.borderColor = '#18181b';
             btnEl.style.fontWeight = '800';
         }
+        syncTool1ActionButtons();
     };
 
     window.setTool1SplitMode = function (mode, btnEl) {
-        tool1State.splitMode = mode;
+        tool1State.splitMode = mode || 'none';
         document.querySelectorAll('.tool1-split-pill').forEach(b => {
             b.style.background = '#ffffff';
-            b.style.color = '#334155';
-            b.style.borderColor = '#cbd5e1';
+            b.style.color = '#3f3f46';
+            b.style.borderColor = '#e4e4e7';
             b.style.fontWeight = '700';
         });
         if (btnEl) {
-            btnEl.style.background = '#eff6ff';
-            btnEl.style.color = '#1e40af';
-            btnEl.style.borderColor = '#3b82f6';
+            btnEl.style.background = '#18181b';
+            btnEl.style.color = '#ffffff';
+            btnEl.style.borderColor = '#18181b';
             btnEl.style.fontWeight = '800';
         }
-        const nWrap = document.getElementById('tool1CustomPartsWrap');
-        if (nWrap) nWrap.style.display = (mode === 'each_page') ? 'none' : 'flex';
+        syncTool1ActionButtons();
     };
 
     async function renderAllPdfPagesToDataUrls(file, scale = 1.45, statusCallback) {
@@ -496,13 +517,16 @@
         } finally {
             if (btn) {
                 btn.disabled = false;
-                btn.innerHTML = '<i class="fa-solid fa-download"></i> 📥 சுருக்கு & பதிவிறக்கு (Compress & Download)';
+                btn.innerHTML = '<i class="fa-solid fa-download"></i> 📥 சுருக்கிப் பதிவிறக்கு (Compress & Download PDF)';
             }
         }
     };
 
     // Execute Combined PDF Compression + N-Part Split (Does BOTH at once!)
     window.runTool1CompressAndSplit = async function () {
+        if (tool1State.splitMode === 'none') {
+            return window.runTool1PdfCompress();
+        }
         if (!tool1State.file) {
             if (typeof showInAppToast === 'function') showInAppToast('⚠️ முதலில் மேலே உள்ள பெட்டியில் ஒரு PDF கோப்பை அப்லோட் செய்யவும்.', 'warn');
             return;
@@ -1454,14 +1478,14 @@
     window.applyTool3Preset = function (presetKey, btnEl) {
         document.querySelectorAll('.tool3-preset-pill').forEach(b => {
             b.style.background = '#ffffff';
-            b.style.color = '#334155';
-            b.style.borderColor = '#cbd5e1';
+            b.style.color = '#3f3f46';
+            b.style.borderColor = '#e4e4e7';
             b.style.fontWeight = '700';
         });
         if (btnEl) {
-            btnEl.style.background = '#ecfdf5';
-            btnEl.style.color = '#065f46';
-            btnEl.style.borderColor = '#10b981';
+            btnEl.style.background = '#18181b';
+            btnEl.style.color = '#ffffff';
+            btnEl.style.borderColor = '#18181b';
             btnEl.style.fontWeight = '800';
         }
 
@@ -1921,7 +1945,7 @@
             if (panes[k]) panes[k].style.display = (k === mode) ? 'block' : 'none';
             if (btns[k]) {
                 if (k === mode) {
-                    btns[k].style.background = '#059669';
+                    btns[k].style.background = '#18181b';
                     btns[k].style.color = '#ffffff';
                 } else {
                     btns[k].style.background = 'transparent';
@@ -2809,5 +2833,12 @@
             }
         }
     };
+
+    try {
+        const toolsPanel = document.getElementById('panel-tools');
+        if (toolsPanel && toolsPanel.classList.contains('active-panel') && !window.__esevaToolsInitialized) {
+            window.openEsevaToolsPage('pdf-comp-split');
+        }
+    } catch (_) {}
 
 })(window);

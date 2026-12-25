@@ -155,11 +155,15 @@ async function syncAllToDesktop() {
         try { if (fs.existsSync(buildIconPng)) fs.copyFileSync(buildIconPng, path.join(dest, 'icon.png')); } catch (_) {}
     }
     const installedIconIco = path.join(PROGRAM_RESOURCES_DIR, 'icon.ico');
-    if (process.platform === 'win32' && fs.existsSync(installedIconIco)) {
+    const installedDir = path.dirname(PROGRAM_RESOURCES_DIR);
+    const installedExe = path.join(installedDir, 'eSevaDraft Desktop.exe');
+    if (process.platform === 'win32' && fs.existsSync(installedIconIco) && fs.existsSync(installedExe)) {
         try {
             const { execFileSync } = require('child_process');
             const psRefreshShortcuts = `
                 $iconPath = '${installedIconIco.replace(/'/g, "''")}';
+                $exePath = '${installedExe.replace(/'/g, "''")}';
+                $exeDir = '${installedDir.replace(/'/g, "''")}';
                 $ws = New-Object -ComObject WScript.Shell;
                 $candidates = @(
                     (Join-Path ([Environment]::GetFolderPath('Desktop')) 'eSevaDraft Desktop.lnk'),
@@ -169,6 +173,12 @@ async function syncAllToDesktop() {
                 foreach ($lnk in $candidates) {
                     if (Test-Path $lnk) {
                         $sc = $ws.CreateShortcut($lnk);
+                        if (-not $sc.TargetPath -or -not (Test-Path $sc.TargetPath)) {
+                            $sc.TargetPath = $exePath;
+                        }
+                        if (-not $sc.WorkingDirectory) {
+                            $sc.WorkingDirectory = $exeDir;
+                        }
                         $sc.IconLocation = "$iconPath,0";
                         $sc.Save();
                     }

@@ -9,6 +9,53 @@
     let radarSnapshot = null;
     let activeTab = 'critical';
     let pollTimer = null;
+    let broadcastItems = [];
+    const RADAR_SEEN_MAP_KEY = 'eseva_admin_radar_seen_v1';
+
+    function readRadarSeenMap() {
+        try {
+            const parsed = JSON.parse(localStorage.getItem(RADAR_SEEN_MAP_KEY) || '{}');
+            return parsed && typeof parsed === 'object' ? parsed : {};
+        } catch (_) {
+            return {};
+        }
+    }
+
+    function writeRadarSeenMap(mapObj) {
+        try {
+            const entries = Object.entries(mapObj || {});
+            const trimmed = entries.length > 300 ? Object.fromEntries(entries.slice(-300)) : (mapObj || {});
+            localStorage.setItem(RADAR_SEEN_MAP_KEY, JSON.stringify(trimmed));
+        } catch (_) {}
+    }
+
+    function countUnseenRadarAlerts(snap) {
+        if (!snap) return 0;
+        const seenMap = readRadarSeenMap();
+        const groups = [...(snap.criticalGroups || []), ...(snap.silentGroups || [])];
+        return groups.filter(g => {
+            if (!g || g.isResolved || !g.fingerprint) return false;
+            const seenTs = seenMap[g.fingerprint];
+            if (!seenTs) return true;
+            return String(g.lastSeenAt || '') > String(seenTs);
+        }).length;
+    }
+
+    function markRadarSnapshotSeen(snap) {
+        const seenMap = readRadarSeenMap();
+        const groups = [...((snap && snap.criticalGroups) || []), ...((snap && snap.silentGroups) || [])];
+        let changed = false;
+        groups.forEach(g => {
+            if (!g || !g.fingerprint) return;
+            const ts = String(g.lastSeenAt || new Date().toISOString());
+            if (!seenMap[g.fingerprint] || ts > String(seenMap[g.fingerprint])) {
+                seenMap[g.fingerprint] = ts;
+                changed = true;
+            }
+        });
+        if (changed) writeRadarSeenMap(seenMap);
+        if (radarEnabled) updateBellVisibility(true, 0);
+    }
 
     function getOperatorUid() {
         try {
@@ -46,8 +93,12 @@
     function updateBellVisibility(visible, unreadCount) {
         const btn = document.getElementById('btnAdminRadarNav');
         const badge = document.getElementById('adminRadarUnreadBadge');
+        const fieldLabBtn = document.getElementById('btnHeaderFieldLab');
         if (btn) {
             btn.style.display = visible ? 'inline-flex' : 'none';
+        }
+        if (fieldLabBtn) {
+            fieldLabBtn.style.display = visible ? 'inline-flex' : 'none';
         }
         if (badge) {
             const n = Number(unreadCount) || 0;
@@ -85,7 +136,7 @@
             }
             radarEnabled = true;
             radarSnapshot = data;
-            updateBellVisibility(true, data.unreadCount || 0);
+            updateBellVisibility(true, countUnseenRadarAlerts(data));
             return data;
         } catch (e) {
             if (!silent) console.warn('[AdminRadar] Fetch failed:', e.message);
@@ -182,6 +233,11 @@
                             <button type="button" onclick="window.__adminRadarCopyGroup('${copyKey}')" style="height:28px; padding:0 10px; border-radius:7px; border:1px solid #cbd5e1; background:#ffffff; color:#1e293b; font-size:11px; font-weight:700; cursor:pointer;">
                                 📋 AI-க்கு நகலெடு
                             </button>
+                            ${Array.isArray(g.operatorTargets) && g.operatorTargets.length > 0 ? `
+                                <button type="button" onclick="window.__adminRadarResolveAndNotify('${copyKey}')" style="height:28px; padding:0 10px; border-radius:7px; border:none; background:#0284c7; color:#ffffff; font-size:11px; font-weight:700; cursor:pointer;">
+                                    🔔 சரி ஆனது + அறிவி
+                                </button>
+                            ` : ''}
                             <button type="button" onclick="window.__adminRadarToggleResolve('${fpEncoded}', ${g.isResolved ? 'false' : 'true'})" style="height:28px; padding:0 10px; border-radius:7px; border:none; background:${g.isResolved ? '#64748b' : '#16a34a'}; color:#ffffff; font-size:11px; font-weight:700; cursor:pointer;">
                                 ${g.isResolved ? '↩️ மீண்டும் திற' : '✅ சரி ஆனது'}
                             </button>
@@ -379,6 +435,186 @@
         return html;
     }
 
+    function collectRadarOperatorTargets() {
+        const byKey = new Map();
+        const groups = [
+            ...(Array.isArray(radarSnapshot?.criticalGroups) ? radarSnapshot.criticalGroups : []),
+            ...(Array.isArray(radarSnapshot?.silentGroups) ? radarSnapshot.silentGroups : [])
+        ];
+        for (const g of groups) {
+            for (const t of (Array.isArray(g.operatorTargets) ? g.operatorTargets : [])) {
+                if (!t || (!t.uid && !t.mobile)) continue;
+                const k = t.uid || `mob_${t.mobile}`;
+                if (!byKey.has(k)) byKey.set(k, t);
+            }
+        }
+        return Array.from(byKey.values());
+    }
+
+    function renderBroadcastTab() {
+        const list = Array.isArray(broadcastItems) ? broadcastItems : [];
+        const opTargets = collectRadarOperatorTargets();
+        const catNames = {
+            PORTAL_STATUS: '🏛️ அரசு போர்ட்டல் நிலை',
+            UPDATE: '🎉 புதிய அப்டேட் / சேவை',
+            ERROR_FIXED: '✅ உங்கள் எரர் சரி ஆனது',
+            ANNOUNCEMENT: '📢 சிறப்பு அறிவிப்பு',
+            TIP: '💡 ஆபரேட்டர் உதவிக்குறிப்பு'
+        };
+        const targetOptionsHtml = opTargets.map(t => {
+            const payloadVal = encodeURIComponent(JSON.stringify({ uid: t.uid || '', mobile: t.mobile || '', name: t.name || 'Operator' }));
+            const detail = t.mobile ? t.mobile : (t.uid ? t.uid.slice(0, 10) : '');
+            return `<option value="${payloadVal}">👤 ${escapeHtml(t.name || 'Operator')}${detail ? ` (${escapeHtml(detail)})` : ''} மட்டும்</option>`;
+        }).join('');
+        let html = `
+            <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:12px; padding:14px; margin-bottom:14px;">
+                <div style="font-size:13px; font-weight:800; color:#0f172a; margin-bottom:10px;">📢 ஆபரேட்டர்களுக்கு அறிவிப்பு அனுப்புக (பொது / தனிநபர்)</div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
+                    <select id="adminBroadcastTarget" style="height:36px; padding:0 10px; border-radius:8px; border:1px solid #cbd5e1; background:#ffffff; font-size:12px; font-weight:700; color:#0f172a;">
+                        <option value="ALL" selected>🌐 அனைத்து ஆபரேட்டர்களுக்கும் (All Operators)</option>
+                        ${targetOptionsHtml}
+                    </select>
+                    <select id="adminBroadcastCategory" style="height:36px; padding:0 10px; border-radius:8px; border:1px solid #cbd5e1; background:#ffffff; font-size:12px; font-weight:700; color:#0f172a;">
+                        <option value="PORTAL_STATUS">🏛️ அரசு போர்ட்டல் நிலை</option>
+                        <option value="UPDATE">🎉 புதிய அப்டேட் / சேவை</option>
+                        <option value="ERROR_FIXED">✅ உங்கள் எரர் சரி ஆனது</option>
+                        <option value="ANNOUNCEMENT" selected>📢 சிறப்பு அறிவிப்பு</option>
+                        <option value="TIP">💡 ஆபரேட்டர் உதவிக்குறிப்பு</option>
+                    </select>
+                </div>
+                <div style="display:grid; grid-template-columns:1.5fr 1fr; gap:8px; margin-bottom:8px;">
+                    <input id="adminBroadcastTitle" type="text" maxlength="120" placeholder="தலைப்பு (எ.கா: புதிய அப்டேட் / எரர் சரி ஆனது!)" style="height:36px; padding:0 11px; border-radius:8px; border:1px solid #cbd5e1; font-size:12.5px; font-weight:700;">
+                    <input id="adminBroadcastActionUrl" type="text" maxlength="250" placeholder="அப்டேட் லிங்க் (விருப்பம்: https://esevadraft.in)" style="height:36px; padding:0 11px; border-radius:8px; border:1px solid #cbd5e1; font-size:12px;">
+                </div>
+                <textarea id="adminBroadcastMessage" rows="3" maxlength="500" placeholder="ஆபரேட்டர்களுக்குக் காட்ட வேண்டிய சுருக்கமான தெளிவான செய்தியை எழுதுங்கள்..." style="width:100%; box-sizing:border-box; padding:9px 11px; border-radius:8px; border:1px solid #cbd5e1; font-size:12.5px; resize:vertical; font-family:inherit; margin-bottom:9px;"></textarea>
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+                    <span style="font-size:11px; color:#64748b; font-weight:600;">⚡ 'புதிய அப்டேட்' அறிவிப்பை ஆபரேட்டர் கிளிக் செய்தால் 3-வினாடி UI Hot-Patch / ஆப் Auto-Update உடனே இயங்கும்!</span>
+                    <button type="button" id="btnSendAdminBroadcast" onclick="sendAdminBroadcastNotification()" style="height:34px; padding:0 16px; border-radius:9px; border:none; background:#059669; color:#ffffff; font-size:12px; font-weight:800; cursor:pointer;">🚀 அறிவிப்பு அனுப்பு</button>
+                </div>
+            </div>
+        `;
+
+        html += `<div style="font-size:12px; font-weight:800; color:#0f172a; margin-bottom:8px;">📋 தற்போது நேரலையில் உள்ள அறிவிப்புகள் (${list.length})</div>`;
+        if (list.length === 0) {
+            html += `<div style="text-align:center; padding:22px; color:#64748b; background:#f8fafc; border:1px dashed #cbd5e1; border-radius:10px; font-size:12px;">இன்னும் எந்த அறிவிப்பும் அனுப்பப்படவில்லை.</div>`;
+        } else {
+            html += list.map(n => {
+                const scopeBadge = n.targetScope === 'OPERATOR'
+                    ? `<span style="background:#fef3c7; color:#92400e; border:1px solid #fde68a; padding:1px 7px; border-radius:999px; font-size:10px; font-weight:800;">🎯 ${escapeHtml(n.targetOperatorName || n.targetMobile || 'Operator')} மட்டும்</span>`
+                    : `<span style="background:#ecfdf5; color:#047857; border:1px solid #a7f3d0; padding:1px 7px; border-radius:999px; font-size:10px; font-weight:800;">🌐 அனைவருக்கும்</span>`;
+                return `
+                <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:10px; padding:10px 12px; margin-bottom:8px; display:flex; align-items:flex-start; justify-content:space-between; gap:10px;">
+                    <div style="flex:1; min-width:0;">
+                        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:3px;">
+                            <span style="font-size:10.5px; font-weight:800; color:#059669;">${escapeHtml(catNames[n.category] || '📢 அறிவிப்பு')}</span>
+                            ${scopeBadge}
+                            <span style="color:#64748b; font-size:10.5px; font-weight:600;">• ${escapeHtml(formatTimeTamil(n.createdAt))}</span>
+                        </div>
+                        <div style="font-size:13px; font-weight:800; color:#0f172a;">${escapeHtml(n.title)}</div>
+                        <div style="font-size:12px; color:#475569; margin-top:2px; white-space:pre-line;">${escapeHtml(n.message)}</div>
+                    </div>
+                    <button type="button" onclick="deleteAdminBroadcastNotification('${escapeHtml(n.id)}')" style="height:28px; padding:0 10px; border-radius:7px; border:1px solid #fecaca; background:#fef2f2; color:#dc2626; font-size:11px; font-weight:800; cursor:pointer; flex-shrink:0;">🗑️ நீக்கு</button>
+                </div>
+            `;
+            }).join('');
+        }
+        return html;
+    }
+
+    async function loadAdminBroadcastList() {
+        try {
+            const resp = await fetch('/api/notifications?limit=30&scope=admin', {
+                headers: { 'x-operator-uid': getOperatorUid() }
+            });
+            if (!resp.ok) return;
+            const data = await resp.json();
+            if (data && data.success && Array.isArray(data.notifications)) {
+                broadcastItems = data.notifications;
+            }
+        } catch (_) {}
+    }
+
+    window.sendAdminBroadcastNotification = async function () {
+        const titleEl = document.getElementById('adminBroadcastTitle');
+        const msgEl = document.getElementById('adminBroadcastMessage');
+        const catEl = document.getElementById('adminBroadcastCategory');
+        const targetEl = document.getElementById('adminBroadcastTarget');
+        const urlEl = document.getElementById('adminBroadcastActionUrl');
+        const btn = document.getElementById('btnSendAdminBroadcast');
+        const title = String(titleEl?.value || '').trim();
+        const message = String(msgEl?.value || '').trim();
+        const category = String(catEl?.value || 'ANNOUNCEMENT');
+        const rawTarget = String(targetEl?.value || 'ALL');
+        const actionUrl = String(urlEl?.value || '').trim();
+        if (!title || !message) {
+            showToastMsg('⚠️ தலைப்பு மற்றும் செய்தி இரண்டையும் எழுதுங்கள்!');
+            return;
+        }
+        let targetInfo = null;
+        if (rawTarget && rawTarget !== 'ALL') {
+            try { targetInfo = JSON.parse(decodeURIComponent(rawTarget)); } catch (_) {}
+        }
+        const actionType = category === 'ERROR_FIXED' ? 'RELOAD_HOTPATCH' : (category === 'UPDATE' ? 'UPDATE_APP' : '');
+        if (btn) btn.disabled = true;
+        try {
+            const resp = await fetch('/api/notifications', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'x-operator-uid': getOperatorUid()
+                },
+                body: JSON.stringify({
+                    title,
+                    message,
+                    category,
+                    actionType,
+                    actionUrl,
+                    ...(targetInfo ? {
+                        targetUid: targetInfo.uid || '',
+                        targetMobile: targetInfo.mobile || '',
+                        targetOperatorName: targetInfo.name || ''
+                    } : {})
+                })
+            });
+            const data = await resp.json();
+            if (data && data.success) {
+                if (titleEl) titleEl.value = '';
+                if (msgEl) msgEl.value = '';
+                if (urlEl) urlEl.value = '';
+                await loadAdminBroadcastList();
+                renderAdminRadarModal();
+                if (typeof window.refreshOperatorNotifications === 'function') {
+                    window.refreshOperatorNotifications(true);
+                }
+                showToastMsg(targetInfo
+                    ? `🎯 ${targetInfo.name || 'ஆபரேட்டர்'}-க்கு தனிப்பட்ட அறிவிப்பு அனுப்பப்பட்டது!`
+                    : '🚀 அறிவிப்பு அனைத்து ஆபரேட்டர்களுக்கும் அனுப்பப்பட்டது!');
+            } else {
+                showToastMsg('⚠️ ' + (data?.error || 'அனுப்ப முடியவில்லை'));
+            }
+        } catch (_) {
+            showToastMsg('⚠️ இணைப்புப் பிழை — மீண்டும் முயற்சிக்கவும்');
+        } finally {
+            if (btn) btn.disabled = false;
+        }
+    };
+
+    window.deleteAdminBroadcastNotification = async function (id) {
+        if (!id) return;
+        try {
+            await fetch(`/api/notifications/${encodeURIComponent(id)}`, {
+                method: 'DELETE',
+                headers: { 'x-operator-uid': getOperatorUid() }
+            });
+            await loadAdminBroadcastList();
+            renderAdminRadarModal();
+            if (typeof window.refreshOperatorNotifications === 'function') {
+                window.refreshOperatorNotifications(true);
+            }
+            showToastMsg('🗑️ அறிவிப்பு நீக்கப்பட்டது!');
+        } catch (_) {}
+    };
+
     function renderAdminRadarModal() {
         const snap = radarSnapshot;
         if (!snap) return;
@@ -408,6 +644,8 @@
             body.innerHTML = renderFeedbackTab(snap.feedbacks);
         } else if (activeTab === 'downloads') {
             body.innerHTML = renderDownloadFunnelTab(snap.downloadFunnel);
+        } else if (activeTab === 'broadcast') {
+            body.innerHTML = renderBroadcastTab();
         } else {
             body.innerHTML = renderLearnedTab(snap.learnedMemory, snap.minPromoteCount || 2);
         }
@@ -417,12 +655,14 @@
         const modal = document.getElementById('adminRadarModal');
         if (!modal) return;
         modal.style.display = 'flex';
+        if (radarSnapshot) markRadarSnapshotSeen(radarSnapshot);
         const body = document.getElementById('adminRadarBody');
         if (body && !radarSnapshot) {
             body.innerHTML = '<div style="text-align:center; padding:36px; color:#64748b; font-weight:700;">📡 Cloud & Local எரர் விவரங்கள் ஏற்றப்படுகின்றன...</div>';
         }
         const data = await fetchAdminRadarSummary(false);
         if (data) {
+            markRadarSnapshotSeen(data);
             // Auto-focus Silent tab if no critical alerts exist but silent alerts exist
             if (activeTab === 'critical' && (data.unreadCritical || 0) === 0 && (data.unreadSilent || 0) > 0) {
                 activeTab = 'silent';
@@ -434,12 +674,16 @@
     };
 
     window.closeAdminRadarModal = function () {
+        if (radarSnapshot) markRadarSnapshotSeen(radarSnapshot);
         const modal = document.getElementById('adminRadarModal');
         if (modal) modal.style.display = 'none';
     };
 
-    window.switchAdminRadarTab = function (tabName) {
+    window.switchAdminRadarTab = async function (tabName) {
         activeTab = tabName || 'critical';
+        if (activeTab === 'broadcast') {
+            await loadAdminBroadcastList();
+        }
         renderAdminRadarModal();
     };
 
@@ -472,6 +716,56 @@
         const item = list && list[Number(idxStr)];
         if (item && item.copyText) {
             copyTextToClipboard(item.copyText, '📋 இந்த எரர் விவரம் AI-க்கு நகலெடுக்கப்பட்டது!');
+        }
+    };
+
+    window.__adminRadarResolveAndNotify = async function (copyKey) {
+        const uid = getOperatorUid();
+        const g = groupPayloadCache.get(copyKey);
+        if (!uid || !g) return;
+        const targets = Array.isArray(g.operatorTargets) ? g.operatorTargets.filter(t => t && (t.uid || t.mobile)) : [];
+        if (targets.length === 0) return;
+
+        try {
+            await fetch('/api/admin-radar/resolve', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'x-operator-uid': uid
+                },
+                body: JSON.stringify({ fingerprint: g.fingerprint, resolved: true })
+            });
+
+            const svcName = String(g.serviceName || 'அரசு சேவை').split('(')[0].trim();
+            const title = `✅ ${svcName} சிக்கல் சரி செய்யப்பட்டது!`;
+            const message = `உங்களுக்கு முன்பு வந்த "${String(g.sampleMessage || 'ஆட்டோமேஷன்').slice(0, 120)}" சிக்கல் சரி செய்யப்பட்டுவிட்டது. கீழே "⚡ திருத்தத்தைப் புதுப்பி" அழுத்தி உடனே மீண்டும் Start பண்ணலாம்!`;
+
+            const sentNames = [];
+            for (const t of targets) {
+                const resp = await fetch('/api/notifications', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'x-operator-uid': uid
+                    },
+                    body: JSON.stringify({
+                        category: 'ERROR_FIXED',
+                        title,
+                        message,
+                        targetUid: t.uid || '',
+                        targetMobile: t.mobile || '',
+                        targetOperatorName: t.name || 'Operator',
+                        actionType: 'RELOAD_HOTPATCH'
+                    })
+                });
+                if (resp.ok) sentNames.push(t.name || t.mobile || 'Operator');
+            }
+
+            showToastMsg(`✅ சரி ஆனதாகக் குறித்து ${sentNames.join(', ') || 'ஆபரேட்டர்'}-க்கு தனிப்பட்ட அறிவிப்பு அனுப்பப்பட்டது!`);
+            await fetchAdminRadarSummary(true);
+            renderAdminRadarModal();
+        } catch (_) {
+            showToastMsg('⚠️ அறிவிப்பு அனுப்புவதில் சிக்கல்');
         }
     };
 

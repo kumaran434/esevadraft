@@ -147,7 +147,7 @@ async function executeStep8Upload(page, memberContext, options, onProgress, shar
 
     if (!rawDocPath || !fs.existsSync(rawDocPath)) {
         if (!isMockSandboxMode && !isDryRunActive) {
-            const replacement = await requestReplacementFileFromUser('⚠️ உறுப்பினர் ஆதார் / பிறப்பு சான்றிதழ் ஆவணத்தைத் தேர்ந்தெடுக்கவும்:', onProgress, 'MEMBER_DOC');
+            const replacement = await requestReplacementFileFromUser('⚠️ உறுப்பினர் ஆதார் / பிறப்பு சான்றிதழ் ஆவணத்தைத் தேர்ந்தெடுக்கவும்:', onProgress, 'MEMBER_DOC', isMockSandboxMode);
             if (replacement && fs.existsSync(replacement)) rawDocPath = replacement;
             else throw new Error('MEMBER_DOC_GATE_HALT: உறுப்பினர் ஆவணம் இல்லாமல் அடுத்த படிக்குச் செல்ல முடியாது!');
         } else {

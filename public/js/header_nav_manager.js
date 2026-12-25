@@ -44,6 +44,12 @@
             if (btnShare) btnShare.style.display = 'none';
             if (btnFeedback) btnFeedback.style.display = 'none';
             if (btnFieldLab) btnFieldLab.style.display = 'none';
+            const btnAdminRadar = document.getElementById('btnAdminRadarNav');
+            if (btnAdminRadar) btnAdminRadar.style.display = 'none';
+            const btnFounderGal = document.getElementById('btnFounderGalleryNav');
+            if (btnFounderGal) btnFounderGal.style.display = 'none';
+            const btnNotif = document.getElementById('btnOperatorNotifications');
+            if (btnNotif) btnNotif.style.display = 'none';
             if (btnReset) btnReset.style.display = 'none';
             if (btnCounterQr) btnCounterQr.style.display = 'none';
             if (profileBadge) profileBadge.style.display = 'none';
@@ -60,14 +66,13 @@
         if (btnTools) btnTools.style.display = 'inline-flex';
         if (btnShare) btnShare.style.display = isOp ? 'inline-flex' : 'none';
         if (btnFeedback) btnFeedback.style.display = isOp ? 'inline-flex' : 'none';
-        if (btnFieldLab) btnFieldLab.style.display = 'inline-flex';
         if (devMockBadge) devMockBadge.style.display = 'none';
 
         // 3. Tab-specific display logic
         if (currentTab === 'operator') {
             // Operator Dashboard / Table view:
-            // Desk button: Hidden (already on desk)
-            if (btnBackDesk) btnBackDesk.style.display = 'none';
+            // Desk button: Keep persistently visible so header icons never jump or vanish
+            if (btnBackDesk) btnBackDesk.style.display = isOp ? 'inline-flex' : 'none';
             // Counter QR button: Visible for instant customer scanning
             if (btnCounterQr) btnCounterQr.style.display = isOp ? 'inline-flex' : 'none';
             // Reset button: Hidden on desk overview (operator uses desk table controls)
@@ -91,6 +96,10 @@
             if (btnCounterQr) btnCounterQr.style.display = isOp ? 'inline-flex' : 'none';
             if (btnReset) btnReset.style.display = 'none';
         }
+
+        if (btnHome) btnHome.classList.toggle('nav-btn-current', currentTab === 'citizen');
+        if (btnBackDesk) btnBackDesk.classList.toggle('nav-btn-current', currentTab === 'operator');
+        if (btnTools) btnTools.classList.toggle('nav-btn-current', currentTab === 'tools');
 
         // 4. Update dynamic button labels / tooltips
         if (btnBackDesk) {

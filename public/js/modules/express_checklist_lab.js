@@ -827,6 +827,9 @@
                         </div>
                         <div style="font-size:14px; font-weight:800; color:#111827; letter-spacing:-0.2px; line-height:1.35;">அனைத்து ஆவணங்களையும் ஒரே நேரத்தில் பதிவேற்றம் செய்யவும்</div>
                         <div style="font-size:11.5px; color:#71717a; font-weight:500; margin-top:4px; line-height:1.45;">அனைத்துக் கோப்புகளையும் ஒன்றாக இழுத்துப் போடவும் — AI தானாகவே பிரித்து மேலே டிக் செய்யும்</div>
+                        <div style="margin-top:8px; display:inline-block; background:#ecfdf5; border:1px solid #a7f3d0; color:#065f46; border-radius:999px; padding:4px 12px; font-size:11px; font-weight:700;">
+                            ✨ கிராப் (Crop), முன்-பின் மெர்ஜ் (Merge), KB சுருக்கம் தேவையில்லை — WhatsApp படங்களை அப்படியே போடலாம்!
+                        </div>
                         <div style="margin-top:14px; display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap;">
                             <span style="display:inline-flex; align-items:center; gap:7px; height:36px; padding:0 16px; border-radius:9px; background:#059669; color:#ffffff; font-size:12px; font-weight:700; box-shadow:0 2px 8px rgba(5,150,105,0.25);">
                                 <i class="fa-solid fa-folder-open"></i> ஆவணங்களைத் தேர்ந்தெடு
@@ -895,10 +898,131 @@
         syncSaveSubmitButtonsUi();
     }
 
+    function showExpressBulkUploadGuideOnce() {
+        try {
+            if (localStorage.getItem('eseva_bulk_upload_guide_seen_v1') === '1') return;
+        } catch (_) {
+            return;
+        }
+        let overlay = document.getElementById('esevaBulkUploadGuideOverlay');
+        if (overlay) overlay.remove();
+
+        overlay = document.createElement('div');
+        overlay.id = 'esevaBulkUploadGuideOverlay';
+        overlay.style.cssText = 'position:fixed;inset:0;z-index:100096;background:rgba(15,23,42,0.58);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:16px;';
+        overlay.innerHTML = `
+            <div style="background:#ffffff;border-radius:16px;max-width:460px;width:100%;padding:22px 24px;box-shadow:0 24px 50px rgba(0,0,0,0.28);border:2px solid #10b981;font-family:inherit;">
+                <div style="font-size:16px;font-weight:800;color:#065f46;margin-bottom:10px;display:flex;align-items:center;gap:8px;">
+                    <span>⚡ நேரத்தை மிச்சப்படுத்துங்கள் — Crop / Merge செய்ய வேண்டாம்!</span>
+                </div>
+                <div style="font-size:12.5px;color:#334155;line-height:1.6;margin-bottom:16px;">
+                    <div style="margin-bottom:6px;">❌ படங்களை Photoshop / Paint-ல் <b>Crop</b> செய்ய வேண்டாம்</div>
+                    <div style="margin-bottom:6px;">❌ ஆதார் / ஸ்மார்ட் கார்டு முன் + பின் <b>Merge</b> செய்ய வேண்டாம்</div>
+                    <div style="margin-bottom:10px;">❌ <b>KB Size</b> சுருக்கவோ PDF மாற்றவோ வேண்டாம்</div>
+                    <div style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:10px;padding:10px 12px;color:#065f46;font-weight:700;">
+                        ✅ WhatsApp-ல் வந்த படங்களை அப்படியே மொத்தமாகப் போடுங்கள் — AI அனைத்தையும் தானே சரியான அளவில் தயார் செய்துவிடும்!
+                    </div>
+                </div>
+                <div style="display:flex;justify-content:flex-end;">
+                    <button type="button" id="esevaBulkGuideAckBtn" style="height:38px;padding:0 20px;border-radius:9px;border:none;background:#059669;color:#ffffff;font-size:13px;font-weight:800;cursor:pointer;box-shadow:0 2px 8px rgba(5,150,105,0.3);">✅ புரிந்தது, தொடரவும்</button>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(overlay);
+
+        const dismiss = () => {
+            try { localStorage.setItem('eseva_bulk_upload_guide_seen_v1', '1'); } catch (_) {}
+            document.removeEventListener('keydown', onKey);
+            overlay.remove();
+            fetch('/api/desktop/window-action?action=focus').catch(() => {});
+        };
+        const onKey = (ev) => {
+            if (ev.key === 'Escape') dismiss();
+        };
+        document.addEventListener('keydown', onKey);
+        overlay.addEventListener('click', (ev) => {
+            if (ev.target === overlay) dismiss();
+        });
+        const ackBtn = document.getElementById('esevaBulkGuideAckBtn');
+        if (ackBtn) ackBtn.onclick = dismiss;
+    }
+
+    function showLowQualityImageWarningModal(lowQualityFiles) {
+        const list = Array.isArray(lowQualityFiles) ? lowQualityFiles.filter(Boolean) : [];
+        if (list.length === 0) return;
+
+        let overlay = document.getElementById('esevaLowQualityWarningOverlay');
+        if (overlay) overlay.remove();
+
+        overlay = document.createElement('div');
+        overlay.id = 'esevaLowQualityWarningOverlay';
+        overlay.style.cssText = 'position:fixed;inset:0;z-index:100097;background:rgba(15,23,42,0.58);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:16px;';
+
+        const itemsHtml = list.map((f) => {
+            const url = esc(toWebUploadUrl(f.webUrl || ''));
+            const isPdf = /\.pdf(\?|$)/i.test(String(f.webUrl || f.fileName || ''));
+            const thumb = isPdf || !url
+                ? `<div style="width:46px;height:46px;border-radius:8px;background:#fef3c7;color:#b45309;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;"><i class="fa-solid fa-file-pdf"></i></div>`
+                : `<img src="${url}" alt="" style="width:46px;height:46px;border-radius:8px;object-fit:cover;border:1px solid #fde68a;flex-shrink:0;">`;
+            return `
+                <div style="display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:#fffbeb;border:1px solid #fde68a;">
+                    ${thumb}
+                    <div style="min-width:0;flex:1;">
+                        <div style="font-size:12px;font-weight:800;color:#78350f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(f.fileName || 'ஆவணம்')}</div>
+                        <div style="font-size:11.5px;color:#92400e;line-height:1.4;margin-top:2px;">${esc(f.reasonTamil || 'படம் தெளிவில்லாமல் உள்ளது.')}</div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        overlay.innerHTML = `
+            <div style="background:#ffffff;border-radius:16px;max-width:470px;width:100%;padding:22px;box-shadow:0 24px 50px rgba(0,0,0,0.28);border:2px solid #f59e0b;font-family:inherit;">
+                <div style="font-size:15.5px;font-weight:800;color:#92400e;margin-bottom:8px;display:flex;align-items:center;gap:8px;">
+                    <span>⚠️ இந்தப் படம் மிகவும் மங்கலாக உள்ளது</span>
+                </div>
+                <div style="font-size:12.5px;color:#475569;line-height:1.55;margin-bottom:12px;">
+                    கீழே உள்ள படத்தில் விவரங்கள் தெளிவாகப் படிக்க முடியவில்லை. அரசு போர்ட்டலில் நிராகரிக்கப்பட வாய்ப்புள்ளது — முடிந்தால் தெளிவான படத்தைப் பதிவேற்றவும்.
+                </div>
+                <div style="display:flex;flex-direction:column;gap:8px;max-height:220px;overflow-y:auto;margin-bottom:16px;">
+                    ${itemsHtml}
+                </div>
+                <div style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;">
+                    <button type="button" id="esevaLowQualContinueBtn" style="height:36px;padding:0 14px;border-radius:8px;border:1px solid #cbd5e1;background:#f8fafc;color:#475569;font-size:12px;font-weight:700;cursor:pointer;">பரவாயில்லை, இப்படியே தொடரவும்</button>
+                    <button type="button" id="esevaLowQualReuploadBtn" style="height:36px;padding:0 16px;border-radius:8px;border:none;background:#d97706;color:#ffffff;font-size:12px;font-weight:800;cursor:pointer;box-shadow:0 2px 6px rgba(217,119,6,0.3);">📸 தெளிவான படம் பதிவேற்று</button>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(overlay);
+
+        const close = () => {
+            document.removeEventListener('keydown', onKey);
+            overlay.remove();
+            fetch('/api/desktop/window-action?action=focus').catch(() => {});
+        };
+        const onKey = (ev) => {
+            if (ev.key === 'Escape') close();
+        };
+        document.addEventListener('keydown', onKey);
+        overlay.addEventListener('click', (ev) => {
+            if (ev.target === overlay) close();
+        });
+        const contBtn = document.getElementById('esevaLowQualContinueBtn');
+        if (contBtn) contBtn.onclick = close;
+        const reupBtn = document.getElementById('esevaLowQualReuploadBtn');
+        if (reupBtn) {
+            reupBtn.onclick = () => {
+                close();
+                const inp = document.getElementById('expressLabFileInput');
+                if (inp) inp.click();
+            };
+        }
+    }
+
     window.selectExpressService = function (serviceId) {
         selectedSchema = supportedServices.find(s => s.id === serviceId) || supportedServices[0] || null;
         labState = createEmptyLabState(selectedSchema);
         renderActiveServiceView();
+        setTimeout(() => showExpressBulkUploadGuideOnce(), 250);
     };
 
     window.backToExpressServicePicker = function () {
@@ -1006,6 +1130,9 @@
             labState._isSaved = false;
             captureExpressAiSnapshot();
             renderActiveServiceView();
+            if (Array.isArray(data.lowQualityFiles) && data.lowQualityFiles.length > 0) {
+                setTimeout(() => showLowQualityImageWarningModal(data.lowQualityFiles), 150);
+            }
             const footer = document.getElementById('expressHomeFooterStatus');
             if (footer) footer.textContent = `✅ ${files.length} ஆவணங்கள் படிக்கப்பட்டன — சரிபார்த்து நேரடியாக சமர்ப்பிக்கலாம்!`;
         } catch (err) {

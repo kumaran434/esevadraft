@@ -200,7 +200,7 @@ router.get('/api/telemetry/corrections', async (req, res) => {
 // FOUNDER-ONLY GOLDEN SAMPLE GALLERY (STRICTLY LOCKED TO FOUNDER PC & UID)
 // Never exposed to external franchise operators, citizens, or production hosts.
 // =========================================================================
-const FOUNDER_UIDS = new Set(['z9tsoaph0hh69du0xpk2gdxk2kr2', 'local_op_dev']);
+const FOUNDER_UIDS = new Set(['z9tsoaph0hh69du0xpk2gdxk2kr2', 'oqer5o23pbw2n9pzuxgoap8anfo2', 'local_op_dev']);
 const FOUNDER_GOLDEN_ROOT = path.resolve('d:\\downloads\\ai assitant 2\\data\\golden_samples');
 const KUMARAN_GALLERY_DIR = path.join(FOUNDER_GOLDEN_ROOT, 'kumaran_gallery');
 

@@ -17,7 +17,10 @@ const path = require('path');
 const https = require('https');
 const http = require('http');
 
-function fetchCloudJsonSafe(urlPath, timeoutMs = 4500) {
+let lastGoodCloudErrors = null;
+let lastGoodCloudFeedbacks = null;
+
+function fetchCloudJsonSafe(urlPath, timeoutMs = 10000) {
     if (isTestMode()) return Promise.resolve(null);
     return new Promise((resolve) => {
         try {
@@ -53,9 +56,12 @@ function fetchCloudJsonSafe(urlPath, timeoutMs = 4500) {
     });
 }
 
-const FOUNDER_ADMIN_UIDS = new Set(['z9tsoaph0hh69du0xpk2gdxk2kr2', 'local_op_dev']);
-const RADAR_STATE_DIR = path.join(__dirname, '..', '..', 'data', 'telemetry');
+const { getWritableTelemetryDir } = require('../utils/runtime_paths');
+
+const FOUNDER_ADMIN_UIDS = new Set(['z9tsoaph0hh69du0xpk2gdxk2kr2', 'oqer5o23pbw2n9pzuxgoap8anfo2', 'local_op_dev']);
+const RADAR_STATE_DIR = getWritableTelemetryDir();
 const RADAR_STATE_FILE = path.join(RADAR_STATE_DIR, 'admin_radar_state.json');
+const LEGACY_RADAR_STATE_FILE = path.join(__dirname, '..', '..', 'data', 'telemetry', 'admin_radar_state.json');
 
 const SILENT_ERROR_TYPES = new Set([
     'SILENT_PORTAL_MISMATCH',
@@ -91,25 +97,28 @@ function isAdminRadarAuthorized(req) {
 }
 
 function readRadarState() {
-    try {
-        if (fs.existsSync(RADAR_STATE_FILE)) {
-            const parsed = JSON.parse(fs.readFileSync(RADAR_STATE_FILE, 'utf8'));
-            if (parsed && typeof parsed === 'object') {
-                return {
-                    resolvedFingerprints: parsed.resolvedFingerprints && typeof parsed.resolvedFingerprints === 'object'
-                        ? parsed.resolvedFingerprints
-                        : {},
-                    dismissedFingerprints: parsed.dismissedFingerprints && typeof parsed.dismissedFingerprints === 'object'
-                        ? parsed.dismissedFingerprints
-                        : {},
-                    dismissedFeedbackIds: parsed.dismissedFeedbackIds && typeof parsed.dismissedFeedbackIds === 'object'
-                        ? parsed.dismissedFeedbackIds
-                        : {},
-                    lastViewedAt: parsed.lastViewedAt || null
-                };
+    const candidates = [RADAR_STATE_FILE, LEGACY_RADAR_STATE_FILE];
+    for (const file of candidates) {
+        try {
+            if (fs.existsSync(file)) {
+                const parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
+                if (parsed && typeof parsed === 'object') {
+                    return {
+                        resolvedFingerprints: parsed.resolvedFingerprints && typeof parsed.resolvedFingerprints === 'object'
+                            ? parsed.resolvedFingerprints
+                            : {},
+                        dismissedFingerprints: parsed.dismissedFingerprints && typeof parsed.dismissedFingerprints === 'object'
+                            ? parsed.dismissedFingerprints
+                            : {},
+                        dismissedFeedbackIds: parsed.dismissedFeedbackIds && typeof parsed.dismissedFeedbackIds === 'object'
+                            ? parsed.dismissedFeedbackIds
+                            : {},
+                        lastViewedAt: parsed.lastViewedAt || null
+                    };
+                }
             }
-        }
-    } catch (_) {}
+        } catch (_) {}
+    }
     return { resolvedFingerprints: {}, dismissedFingerprints: {}, dismissedFeedbackIds: {}, lastViewedAt: null };
 }
 
@@ -214,6 +223,7 @@ function groupRadarEntries(entries = [], resolvedMap = {}, dismissedMap = {}) {
                 latestExtraSummary: summarizeExtraInfo(item.extraInfo),
                 count: 0,
                 operators: [],
+                operatorTargets: [],
                 appVersions: [],
                 firstSeenAt: ts,
                 lastSeenAt: ts,
@@ -224,6 +234,17 @@ function groupRadarEntries(entries = [], resolvedMap = {}, dismissedMap = {}) {
 
         group.count += 1;
         if (opName && !group.operators.includes(opName)) group.operators.push(opName);
+        const rawUid = String(item.operatorUid || '').trim();
+        const rawMob = String(item.operatorMobile || item.customerMobile || '').replace(/\D/g, '').slice(-10);
+        const targetId = rawUid || (rawMob.length === 10 ? `mob_${rawMob}` : '');
+        if (targetId && !group.operatorTargets.some(t => (t.uid && t.uid === rawUid) || (rawMob && t.mobile === rawMob) || t.key === targetId)) {
+            group.operatorTargets.push({
+                key: targetId,
+                uid: rawUid,
+                mobile: rawMob.length === 10 ? rawMob : '',
+                name: opName
+            });
+        }
         if (item.appVersion && !group.appVersions.includes(item.appVersion)) group.appVersions.push(item.appVersion);
         if (String(ts) > String(group.lastSeenAt)) {
             group.lastSeenAt = ts;
@@ -469,10 +490,23 @@ async function buildAdminRadarSnapshot(options = {}) {
         needCloudHttpFallback ? fetchCloudJsonSafe('/api/feedback?limit=30') : Promise.resolve(null)
     ]);
 
+    if (cloudErrResp && Array.isArray(cloudErrResp.errors)) {
+        lastGoodCloudErrors = cloudErrResp.errors;
+    }
+    if (cloudFbResp && Array.isArray(cloudFbResp.items)) {
+        lastGoodCloudFeedbacks = cloudFbResp.items;
+    }
+    const effectiveCloudErrors = (cloudErrResp && Array.isArray(cloudErrResp.errors))
+        ? cloudErrResp.errors
+        : (needCloudHttpFallback && Array.isArray(lastGoodCloudErrors) ? lastGoodCloudErrors : []);
+    const effectiveCloudFeedbacks = (cloudFbResp && Array.isArray(cloudFbResp.items))
+        ? cloudFbResp.items
+        : (needCloudHttpFallback && Array.isArray(lastGoodCloudFeedbacks) ? lastGoodCloudFeedbacks : []);
+
     // Merge local + Cloud Run errors cleanly without duplicates
     const seenErrIds = new Set();
     const rawErrors = [];
-    for (const item of [...(cloudErrResp?.errors || []), ...(localErrors || [])]) {
+    for (const item of [...effectiveCloudErrors, ...(localErrors || [])]) {
         if (!item || typeof item !== 'object') continue;
         const key = item.id || `${item.timestamp}_${item.operatorKey}_${item.step}`;
         if (seenErrIds.has(key)) continue;
@@ -483,7 +517,7 @@ async function buildAdminRadarSnapshot(options = {}) {
 
     const seenFbIds = new Set();
     const feedbacks = [];
-    for (const fb of [...(cloudFbResp?.items || []), ...(localFeedbacks || [])]) {
+    for (const fb of [...effectiveCloudFeedbacks, ...(localFeedbacks || [])]) {
         if (!fb || typeof fb !== 'object') continue;
         const key = fb.id || `${fb.createdAt}_${fb.operatorUid}`;
         if (seenFbIds.has(key)) continue;

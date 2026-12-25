@@ -7,6 +7,7 @@
             createUserWithEmailAndPassword, 
             signInWithEmailAndPassword, 
             signInWithPopup, 
+            signInWithCredential,
             GoogleAuthProvider, 
             sendPasswordResetEmail, 
             onAuthStateChanged, 
@@ -35,6 +36,8 @@
         window.firebaseApiKey = firebaseConfig.apiKey;
         window.GoogleAuthProvider = GoogleAuthProvider;
         window.signInWithPopup = signInWithPopup;
+        window.signInWithCredential = signInWithCredential;
+        window.googleOAuthClientId = "1005276687942-nffbs2jgvjj5014u9p637r88fs9m44ib.apps.googleusercontent.com";
         window.signInWithEmailAndPassword = signInWithEmailAndPassword;
         window.createUserWithEmailAndPassword = createUserWithEmailAndPassword;
         window.sendPasswordResetEmail = sendPasswordResetEmail;

@@ -2071,14 +2071,9 @@
             setInterval(syncAutomationProgress, 1500);
         }, 3000);
 
-        // On page load: sync Dev Mock badge and show dev buttons only on localhost
+        // On page load: sync Dev Mock badge and clear stale dev mode on non-local hosts
         (function initDevVisibility() {
             const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-            // Show auth screen dev test buttons only on localhost
-            const devAuthBtns = document.getElementById('devOnlyAuthButtons');
-            if (devAuthBtns) {
-                devAuthBtns.style.display = isLocal ? 'block' : 'none';
-            }
             // Clear any stale eseva_dev_mock_mode stored on non-local machines so operators don't get stuck in dev mode
             if (!isLocal) {
                 const storedMode = localStorage.getItem('eseva_dev_mock_mode');

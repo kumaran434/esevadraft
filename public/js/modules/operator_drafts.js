@@ -495,6 +495,129 @@
         }
         window.showInAppConfirmModal = showInAppConfirmModal;
 
+        function showInAppPromptModal(options = {}) {
+            const {
+                title = 'உள்ளீடு தேவை',
+                message = '',
+                placeholder = '',
+                defaultValue = '',
+                inputType = 'text',
+                confirmText = 'சரி',
+                cancelText = 'ரத்து'
+            } = options || {};
+
+            return new Promise((resolve) => {
+                let overlay = document.getElementById('esevaInAppPromptOverlay');
+                if (overlay) overlay.remove();
+
+                overlay = document.createElement('div');
+                overlay.id = 'esevaInAppPromptOverlay';
+                overlay.style.cssText = 'position:fixed;inset:0;z-index:100098;background:rgba(15,23,42,0.55);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:16px;';
+
+                const card = document.createElement('div');
+                card.style.cssText = 'background:#ffffff;border-radius:14px;max-width:440px;width:100%;padding:22px;box-shadow:0 20px 40px rgba(0,0,0,0.3);border:1.5px solid #cbd5e1;font-family:inherit;';
+
+                const titleEl = document.createElement('div');
+                titleEl.style.cssText = 'font-size:15px;font-weight:800;color:#0f172a;margin-bottom:8px;display:flex;align-items:center;gap:8px;';
+                titleEl.textContent = String(title || 'உள்ளீடு தேவை');
+                card.appendChild(titleEl);
+
+                if (message) {
+                    const msgEl = document.createElement('div');
+                    msgEl.style.cssText = 'font-size:12.5px;color:#475569;line-height:1.55;margin-bottom:14px;white-space:pre-line;';
+                    msgEl.textContent = String(message);
+                    card.appendChild(msgEl);
+                }
+
+                const inputWrap = document.createElement('div');
+                inputWrap.style.cssText = 'position:relative;display:flex;align-items:center;margin-bottom:18px;';
+
+                const input = document.createElement('input');
+                input.type = (inputType === 'password' || inputType === 'email' || inputType === 'tel') ? inputType : 'text';
+                input.placeholder = String(placeholder || '');
+                input.value = String(defaultValue || '');
+                input.autocomplete = 'off';
+                input.style.cssText = 'width:100%;height:40px;border-radius:9px;border:1.5px solid #cbd5e1;padding:0 40px 0 12px;font-size:13.5px;color:#0f172a;outline:none;box-sizing:border-box;font-family:inherit;';
+                inputWrap.appendChild(input);
+
+                if (inputType === 'password') {
+                    const eyeBtn = document.createElement('button');
+                    eyeBtn.type = 'button';
+                    eyeBtn.title = 'கடவுச்சொல்லைக் காட்டு/மறை';
+                    eyeBtn.style.cssText = 'position:absolute;right:8px;background:none;border:none;color:#64748b;cursor:pointer;padding:4px 6px;font-size:13px;';
+                    eyeBtn.innerHTML = '<i class="fa-solid fa-eye"></i>';
+                    eyeBtn.onclick = () => {
+                        const isPwd = input.type === 'password';
+                        input.type = isPwd ? 'text' : 'password';
+                        const icon = eyeBtn.querySelector('i');
+                        if (icon) {
+                            icon.classList.toggle('fa-eye', !isPwd);
+                            icon.classList.toggle('fa-eye-slash', isPwd);
+                        }
+                    };
+                    inputWrap.appendChild(eyeBtn);
+                }
+                card.appendChild(inputWrap);
+
+                const btnRow = document.createElement('div');
+                btnRow.style.cssText = 'display:flex;justify-content:flex-end;gap:10px;';
+
+                const cancelBtn = document.createElement('button');
+                cancelBtn.type = 'button';
+                cancelBtn.textContent = String(cancelText || 'ரத்து');
+                cancelBtn.style.cssText = 'height:36px;padding:0 16px;border-radius:8px;border:1px solid #cbd5e1;background:#f8fafc;color:#475569;font-size:12.5px;font-weight:700;cursor:pointer;';
+
+                const okBtn = document.createElement('button');
+                okBtn.type = 'button';
+                okBtn.textContent = String(confirmText || 'சரி');
+                okBtn.style.cssText = 'height:36px;padding:0 18px;border-radius:8px;border:none;background:#0f766e;color:#ffffff;font-size:12.5px;font-weight:700;cursor:pointer;box-shadow:0 2px 6px rgba(15,118,110,0.28);';
+
+                btnRow.appendChild(cancelBtn);
+                btnRow.appendChild(okBtn);
+                card.appendChild(btnRow);
+
+                overlay.appendChild(card);
+                document.body.appendChild(overlay);
+
+                let settled = false;
+                const onKeyDown = (ev) => {
+                    if (ev.key === 'Escape') {
+                        ev.preventDefault();
+                        cleanup(null);
+                    }
+                };
+                const cleanup = (result) => {
+                    if (settled) return;
+                    settled = true;
+                    document.removeEventListener('keydown', onKeyDown);
+                    overlay.remove();
+                    fetch('/api/desktop/window-action?action=focus').catch(() => {});
+                    resolve(result);
+                };
+
+                document.addEventListener('keydown', onKeyDown);
+                overlay.addEventListener('click', (ev) => {
+                    if (ev.target === overlay) cleanup(null);
+                });
+                input.addEventListener('keydown', (ev) => {
+                    if (ev.key === 'Enter') {
+                        ev.preventDefault();
+                        cleanup(input.value);
+                    }
+                });
+                cancelBtn.onclick = () => cleanup(null);
+                okBtn.onclick = () => cleanup(input.value);
+
+                setTimeout(() => {
+                    try {
+                        input.focus();
+                        if (defaultValue) input.select();
+                    } catch (_) {}
+                }, 20);
+            });
+        }
+        window.showInAppPromptModal = showInAppPromptModal;
+
         async function permanentDeleteCustomerDraft(draftKey, name, displayMob) {
             const targetKey = String(draftKey || '').trim();
             const shownMob = displayMob || (targetKey.includes('_') ? targetKey.split('_')[0] : targetKey);

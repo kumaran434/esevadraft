@@ -137,6 +137,11 @@
             color: #a7f3d0 !important;
         }
 
+        .nav-icon-btn.nav-btn-current {
+            box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85), 0 4px 12px rgba(15, 23, 42, 0.28) !important;
+            transform: translateY(-1px);
+        }
+
         .nav-icon-btn.btn-profile {
             background: rgba(0, 0, 0, 0.25) !important;
             border: 1.5px solid rgba(253, 224, 71, 0.7) !important;
@@ -324,7 +329,7 @@
                         <h1 style="margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.45px; color: #ffffff; display: inline-flex; align-items: baseline; line-height: 1.05;">
                             <span class="brand-word-eseva">eSeva</span><span class="brand-word-draft">Draft</span>
                         </h1>
-                        <span id="headerAppVersionBadge" title="தற்போதைய பதிப்பு (App Version)" style="font-size: 9.5px; font-weight: 800; padding: 1.5px 6px; border-radius: 5px; background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(52, 211, 153, 0.42); color: #6ee7b7; letter-spacing: 0.3px; line-height: 1.3; vertical-align: middle;">v1.1.72</span>
+                        <span id="headerAppVersionBadge" title="தற்போதைய பதிப்பு (App Version)" style="font-size: 9.5px; font-weight: 800; padding: 1.5px 6px; border-radius: 5px; background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(52, 211, 153, 0.42); color: #6ee7b7; letter-spacing: 0.3px; line-height: 1.3; vertical-align: middle;">v1.1.74</span>
                     </div>
                     <span class="brand-subtitle-text" style="font-size: 10.5px; color: #94a3b8; font-weight: 600; display: block; margin-top: 2px;">தமிழ்நாடு அரசு சேவைகள் ஏஐ • Smart AI</span>
                 </div>
@@ -354,7 +359,7 @@
                     })();
                 </script>
                 <!-- 1. Home / Interface Page Quick Icon Button (FIRST primary nav icon) -->
-                <button id="btnHeaderHome" class="nav-icon-btn btn-home" onclick="goToHomePage()" data-tooltip="முகப்பு (Home)" title="முகப்பு (Home)" style="display: none;">
+                <button id="btnHeaderHome" class="nav-icon-btn btn-home nav-btn-current" onclick="goToHomePage()" data-tooltip="முகப்பு (Home)" title="முகப்பு (Home)" style="display: none;">
                     <i class="fa-solid fa-house" style="color: #ffffff;"></i>
                 </button>
 
@@ -477,12 +482,12 @@
         <!-- Universal Web Browser Download Notification Banner -->
         <div id="universalWebDownloadBanner" style="display: none; background: linear-gradient(90deg, #064e3b 0%, #065f46 50%, #047857 100%); color: #ffffff; padding: 9px 18px; font-size: 13px; font-weight: 600; align-items: center; justify-content: space-between; border-bottom: 1.5px solid #10b981; box-shadow: 0 2px 8px rgba(0,0,0,0.18); z-index: 100000; flex-shrink: 0;">
             <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                <span class="app-version-tag" style="background: rgba(255,255,255,0.22); padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 800; letter-spacing: 0.5px; border: 1px solid rgba(255,255,255,0.3);">புதிய பதிப்பு v1.1.72</span>
+                <span class="app-version-tag" style="background: rgba(255,255,255,0.22); padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 800; letter-spacing: 0.5px; border: 1px solid rgba(255,255,255,0.3);">புதிய பதிப்பு v1.1.74</span>
                 <span>💻 தமிழ்நாடு அரசு சேவைகளை (TNeGA & TNPDS) உங்கள் கம்ப்யூட்டரில் அதிவேகமாக ஆட்டோமேஷன் செய்ய எங்கள் விண்டோஸ் ஆப்பை உடனே டவுன்லோட் செய்து பயன்படுத்தவும்!</span>
             </div>
             <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
                 <a href="/api/download/desktop-app" download="eSevaDraft-Desktop-Setup.exe" style="display: inline-flex; align-items: center; gap: 6px; background: #ffffff; color: #065f46; font-weight: 800; font-size: 12px; padding: 6px 14px; border-radius: 6px; text-decoration: none; box-shadow: 0 2px 6px rgba(0,0,0,0.2); transition: transform 0.15s;">
-                    <i class="fa-brands fa-windows" style="color: #0284c7; font-size: 14px;"></i> 📥 விண்டோஸ் ஆப் பதிவிறக்குக (<span class="app-version-num">v1.1.72</span>)
+                    <i class="fa-brands fa-windows" style="color: #0284c7; font-size: 14px;"></i> 📥 விண்டோஸ் ஆப் பதிவிறக்குக (<span class="app-version-num">v1.1.74</span>)
                 </a>
                 <button type="button" onclick="document.getElementById('universalWebDownloadBanner').style.display='none'" style="background: transparent; border: none; color: #a7f3d0; font-size: 16px; cursor: pointer; padding: 0 6px;" title="மூடுக">✕</button>
             </div>
@@ -544,7 +549,7 @@
                                     <div>
                                         <div style="display: flex; align-items: center; gap: 6px;">
                                             <h4 style="margin: 0; font-size: 14.5px; font-weight: 800; color: #ffffff;">விண்டோஸ் டெஸ்க்டாப் ஆப்</h4>
-                                            <span class="app-version-num" style="background: #10b981; color: #ffffff; padding: 1px 7px; border-radius: 6px; font-size: 10px; font-weight: 800;">v1.1.72</span>
+                                            <span class="app-version-num" style="background: #10b981; color: #ffffff; padding: 1px 7px; border-radius: 6px; font-size: 10px; font-weight: 800;">v1.1.74</span>
                                         </div>
                                         <p style="margin: 2px 0 0 0; font-size: 11.5px; color: #cbd5e1;">அரசு போர்ட்டல் அதிவேக ஃபார்ம் ஆட்டோமேஷனை உங்கள் கம்ப்யூட்டரில் இயக்க</p>
                                     </div>
@@ -646,7 +651,7 @@
                                     அரசு போர்ட்டல் ஃபார்ம் ஆட்டோமேஷனை உங்கள் கம்ப்யூட்டரில் இயக்க எங்கள் ஆப்பைப் பயன்படுத்தவும்.
                                 </div>
                                 <a href="/api/download/desktop-app" download="eSevaDraft-Desktop-Setup.exe" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 16px; background: #16a34a; color: white; border-radius: 6px; font-size: 11.5px; font-weight: 800; text-decoration: none; box-shadow: 0 2px 6px rgba(22,163,74,0.3);">
-                                    <i class="fa-solid fa-download"></i> 📥 Download Windows Setup (v1.1.72)
+                                    <i class="fa-solid fa-download"></i> 📥 Download Windows Setup (v1.1.74)
                                 </a>
                             </div>
                         </div>
@@ -1437,7 +1442,7 @@
                         <!-- Big Download Button -->
                         <div style="margin-bottom: 20px;">
                             <a id="hubDownloadBtn" href="/api/download/desktop-app" download="eSevaDraft-Desktop-Setup.exe" style="display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 14px 32px; background: linear-gradient(135deg, #16a34a 0%, #15803d 100%); color: white; border-radius: 12px; font-weight: 800; font-size: 16px; text-decoration: none; box-shadow: 0 6px 18px rgba(22,163,74,0.35); transition: transform 0.2s;">
-                                <i class="fa-brands fa-windows" style="font-size: 20px;"></i> 📥 விண்டோஸ் ஆப் பதிவிறக்குக (Download App <span class="app-version-num">v1.1.72</span>)
+                                <i class="fa-brands fa-windows" style="font-size: 20px;"></i> 📥 விண்டோஸ் ஆப் பதிவிறக்குக (Download App <span class="app-version-num">v1.1.74</span>)
                             </a>
                         </div>
 
@@ -1632,27 +1637,27 @@
 
             <!-- 5. E-SEVA OPERATOR UTILITY TOOLS SUITE (#panel-tools — Unified 90-10 Minimalist Studio) -->
             <div id="panel-tools" class="tab-panel" style="overflow-y: auto; background: #fafafa; padding: 18px 24px;">
-                <div style="max-width: 960px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px;">
+                <div style="max-width: 1060px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px;">
                     
-                    <!-- Compact Top Bar: 4 Tool Tabs + Back Icon Button -->
-                    <div style="background: #ffffff; border-radius: 12px; padding: 8px 10px; border: 1px solid #e4e4e7; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
-                        <div style="display: flex; gap: 6px; flex-wrap: wrap; flex: 1;">
-                            <button type="button" id="toolTabBtn-pdf-comp-split" onclick="switchEsevaToolSubTab('pdf-comp-split')" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #111827; background: #111827; color: #ffffff; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 700;">
+                    <!-- Compact Top Bar: All 5 Tool Tabs on 1 Clean Row -->
+                    <div style="background: #ffffff; border-radius: 12px; padding: 8px 10px; border: 1px solid #e4e4e7; display: flex; align-items: center;">
+                        <div style="display: flex; gap: 6px; flex-wrap: nowrap; width: 100%; overflow-x: auto;">
+                            <button type="button" id="toolTabBtn-pdf-comp-split" onclick="switchEsevaToolSubTab('pdf-comp-split')" style="flex: 1; height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid #111827; background: #111827; color: #ffffff; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; font-weight: 700; white-space: nowrap;">
                                 <i class="fa-solid fa-file-pdf"></i> 1. PDF சுருக்கி & பிரிப்பான்
                             </button>
-                            <button type="button" id="toolTabBtn-jpg-pdf" onclick="switchEsevaToolSubTab('jpg-pdf')" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #e4e4e7; background: #ffffff; color: #3f3f46; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 700;">
+                            <button type="button" id="toolTabBtn-jpg-pdf" onclick="switchEsevaToolSubTab('jpg-pdf')" style="flex: 1; height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid #e4e4e7; background: #ffffff; color: #3f3f46; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; font-weight: 700; white-space: nowrap;">
                                 <i class="fa-solid fa-rotate"></i> 2. JPG ⇄ PDF
                             </button>
-                            <button type="button" id="toolTabBtn-photo-crop" onclick="switchEsevaToolSubTab('photo-crop')" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #e4e4e7; background: #ffffff; color: #3f3f46; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 700;">
+                            <button type="button" id="toolTabBtn-photo-crop" onclick="switchEsevaToolSubTab('photo-crop')" style="flex: 1; height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid #e4e4e7; background: #ffffff; color: #3f3f46; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; font-weight: 700; white-space: nowrap;">
                                 <i class="fa-solid fa-crop-simple"></i> 3. போட்டோ கிராப்
                             </button>
-                            <button type="button" id="toolTabBtn-digital-sign" onclick="switchEsevaToolSubTab('digital-sign')" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #e4e4e7; background: #ffffff; color: #3f3f46; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 700;">
+                            <button type="button" id="toolTabBtn-digital-sign" onclick="switchEsevaToolSubTab('digital-sign')" style="flex: 1; height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid #e4e4e7; background: #ffffff; color: #3f3f46; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; font-weight: 700; white-space: nowrap;">
                                 <i class="fa-solid fa-signature"></i> 4. டிஜிட்டல் கையொப்பம்
                             </button>
+                            <button type="button" id="toolTabBtn-front-back-merge" onclick="switchEsevaToolSubTab('front-back-merge')" style="flex: 1; height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid #e4e4e7; background: #ffffff; color: #3f3f46; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; font-weight: 700; white-space: nowrap;">
+                                <i class="fa-solid fa-object-group"></i> 5. முன்+பின் மெர்ஜ்
+                            </button>
                         </div>
-                        <button type="button" onclick="goToHomePage()" title="முகப்புக்குத் திரும்பு" style="height: 36px; padding: 0 12px; background: #ffffff; border: 1px solid #e4e4e7; color: #18181b; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
-                            <i class="fa-solid fa-arrow-left" style="color: #52525b;"></i> முகப்பு
-                        </button>
                     </div>
 
                     <!-- ================================================================== -->
@@ -1692,56 +1697,57 @@
                             </div>
                         </div>
 
-                        <!-- 2. COMPACT OPTIONS BELOW THE PREVIEW BOX -->
+                        <!-- 2. COMPACT OPTIONS BELOW THE PREVIEW BOX (Unified Monochrome Black Pills + 2-Color Actions) -->
                         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px;">
                             
                             <!-- Option Box A: Compress Size -->
-                            <div style="background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px;">
+                            <div style="background: #fafafa; border: 1px solid #e4e4e7; border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px;">
                                 <div style="display: flex; justify-content: space-between; align-items: center;">
-                                    <span style="font-size: 13px; font-weight: 800; color: #065f46;"><i class="fa-solid fa-compress"></i> PDF அளவு (Size)</span>
+                                    <span style="font-size: 12.5px; font-weight: 800; color: #111827;"><i class="fa-solid fa-compress" style="color: #059669;"></i> PDF அளவு (Target Size)</span>
                                     <div style="display: flex; align-items: center; gap: 4px;">
-                                        <input type="number" id="tool1CustomKbInput" value="200" min="20" max="10000" style="width: 70px; height: 30px; padding: 0 8px; border: 1.5px solid #10b981; border-radius: 6px; font-size: 12px; font-weight: 800; text-align: center;">
-                                        <span style="font-size: 11px; font-weight: 700; color: #059669;">KB</span>
+                                        <input type="number" id="tool1CustomKbInput" value="200" min="20" max="10000" style="width: 70px; height: 30px; padding: 0 8px; border: 1.5px solid #d4d4d8; border-radius: 6px; font-size: 12px; font-weight: 800; text-align: center; color: #111827; background: #ffffff;">
+                                        <span style="font-size: 11px; font-weight: 700; color: #52525b;">KB</span>
                                     </div>
                                 </div>
                                 <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-                                    <button type="button" class="tool1-kb-pill" onclick="setTool1TargetKb(100, this)" style="flex: 1; height: 32px; border-radius: 6px; border: 1.5px solid #cbd5e1; background: white; color: #334155; font-size: 11.5px; font-weight: 700; cursor: pointer;">&lt; 100 KB</button>
-                                    <button type="button" class="tool1-kb-pill" onclick="setTool1TargetKb(200, this)" style="flex: 1; height: 32px; border-radius: 6px; border: 1.5px solid #10b981; background: #ecfdf5; color: #065f46; font-size: 11.5px; font-weight: 800; cursor: pointer;">&lt; 200 KB</button>
-                                    <button type="button" class="tool1-kb-pill" onclick="setTool1TargetKb(300, this)" style="flex: 1; height: 32px; border-radius: 6px; border: 1.5px solid #cbd5e1; background: white; color: #334155; font-size: 11.5px; font-weight: 700; cursor: pointer;">&lt; 300 KB</button>
-                                    <button type="button" class="tool1-kb-pill" onclick="setTool1TargetKb(500, this)" style="flex: 1; height: 32px; border-radius: 6px; border: 1.5px solid #cbd5e1; background: white; color: #334155; font-size: 11.5px; font-weight: 700; cursor: pointer;">&lt; 500 KB</button>
-                                    <button type="button" class="tool1-kb-pill" onclick="setTool1TargetKb(1000, this)" style="flex: 1; height: 32px; border-radius: 6px; border: 1.5px solid #cbd5e1; background: white; color: #334155; font-size: 11.5px; font-weight: 700; cursor: pointer;">&lt; 1 MB</button>
+                                    <button type="button" class="tool1-kb-pill" onclick="setTool1TargetKb(100, this)" style="flex: 1; height: 32px; border-radius: 7px; border: 1px solid #e4e4e7; background: #ffffff; color: #3f3f46; font-size: 11.5px; font-weight: 700; cursor: pointer;">&lt; 100 KB</button>
+                                    <button type="button" class="tool1-kb-pill" onclick="setTool1TargetKb(200, this)" style="flex: 1; height: 32px; border-radius: 7px; border: 1px solid #18181b; background: #18181b; color: #ffffff; font-size: 11.5px; font-weight: 800; cursor: pointer;">&lt; 200 KB</button>
+                                    <button type="button" class="tool1-kb-pill" onclick="setTool1TargetKb(300, this)" style="flex: 1; height: 32px; border-radius: 7px; border: 1px solid #e4e4e7; background: #ffffff; color: #3f3f46; font-size: 11.5px; font-weight: 700; cursor: pointer;">&lt; 300 KB</button>
+                                    <button type="button" class="tool1-kb-pill" onclick="setTool1TargetKb(500, this)" style="flex: 1; height: 32px; border-radius: 7px; border: 1px solid #e4e4e7; background: #ffffff; color: #3f3f46; font-size: 11.5px; font-weight: 700; cursor: pointer;">&lt; 500 KB</button>
+                                    <button type="button" class="tool1-kb-pill" onclick="setTool1TargetKb(1000, this)" style="flex: 1; height: 32px; border-radius: 7px; border: 1px solid #e4e4e7; background: #ffffff; color: #3f3f46; font-size: 11.5px; font-weight: 700; cursor: pointer;">&lt; 1 MB</button>
                                 </div>
-                                <button type="button" id="btnTool1CompressNow" onclick="runTool1PdfCompress()" style="height: 38px; width: 100%; background: #16a34a; color: white; border: none; border-radius: 8px; font-size: 12.5px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; box-shadow: 0 2px 6px rgba(22,163,74,0.3);">
-                                    <i class="fa-solid fa-download"></i> 📥 சுருக்கு & பதிவிறக்கு (Compress & Download)
-                                </button>
                             </div>
 
-                            <!-- Option Box B: Split Count -->
-                            <div style="background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px;">
+                            <!-- Option Box B: Split Count (Optional — Default: No Split!) -->
+                            <div style="background: #fafafa; border: 1px solid #e4e4e7; border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px;">
                                 <div style="display: flex; justify-content: space-between; align-items: center;">
-                                    <span style="font-size: 13px; font-weight: 800; color: #1e40af;"><i class="fa-solid fa-scissors"></i> எத்தனை பாகம் (Split)</span>
-                                    <div id="tool1CustomPartsWrap" style="display: flex; align-items: center; gap: 4px;">
-                                        <input type="number" id="tool1NumPartsInput" value="5" min="2" max="50" style="width: 60px; height: 30px; padding: 0 8px; border: 1.5px solid #3b82f6; border-radius: 6px; font-size: 12px; font-weight: 800; text-align: center;">
-                                        <span style="font-size: 11px; font-weight: 700; color: #1e40af;">பாகம்</span>
+                                    <span style="font-size: 12.5px; font-weight: 800; color: #111827;"><i class="fa-solid fa-scissors" style="color: #52525b;"></i> பக்கப் பிரிப்பு (Split — விருப்பம்)</span>
+                                    <div id="tool1CustomPartsWrap" style="display: none; align-items: center; gap: 4px;">
+                                        <input type="number" id="tool1NumPartsInput" value="2" min="2" max="50" style="width: 60px; height: 30px; padding: 0 8px; border: 1.5px solid #d4d4d8; border-radius: 6px; font-size: 12px; font-weight: 800; text-align: center; color: #111827; background: #ffffff;">
+                                        <span style="font-size: 11px; font-weight: 700; color: #52525b;">பாகம்</span>
                                     </div>
                                 </div>
                                 <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-                                    <button type="button" class="tool1-split-pill" onclick="setTool1QuickSplitCount(2, this)" style="flex: 1; height: 32px; border-radius: 6px; border: 1.5px solid #cbd5e1; background: white; color: #334155; font-size: 11.5px; font-weight: 700; cursor: pointer;">2 பாகம்</button>
-                                    <button type="button" class="tool1-split-pill" onclick="setTool1QuickSplitCount(3, this)" style="flex: 1; height: 32px; border-radius: 6px; border: 1.5px solid #cbd5e1; background: white; color: #334155; font-size: 11.5px; font-weight: 700; cursor: pointer;">3 பாகம்</button>
-                                    <button type="button" class="tool1-split-pill" onclick="setTool1QuickSplitCount(4, this)" style="flex: 1; height: 32px; border-radius: 6px; border: 1.5px solid #cbd5e1; background: white; color: #334155; font-size: 11.5px; font-weight: 700; cursor: pointer;">4 பாகம்</button>
-                                    <button type="button" class="tool1-split-pill" onclick="setTool1QuickSplitCount(5, this)" style="flex: 1; height: 32px; border-radius: 6px; border: 1.5px solid #3b82f6; background: #eff6ff; color: #1e40af; font-size: 11.5px; font-weight: 800; cursor: pointer;">5 பாகம்</button>
-                                    <button type="button" class="tool1-split-pill" onclick="setTool1SplitMode('each_page', this)" style="flex: 1; height: 32px; border-radius: 6px; border: 1.5px solid #cbd5e1; background: white; color: #334155; font-size: 11.5px; font-weight: 700; cursor: pointer;">தனிப் பக்கம்</button>
+                                    <button type="button" class="tool1-split-pill" onclick="setTool1SplitMode('none', this)" style="flex: 1.4; min-width: 108px; height: 32px; border-radius: 7px; border: 1px solid #18181b; background: #18181b; color: #ffffff; font-size: 11.5px; font-weight: 800; cursor: pointer;">பிரிப்பு வேண்டாம்</button>
+                                    <button type="button" class="tool1-split-pill" onclick="setTool1QuickSplitCount(2, this)" style="flex: 1; height: 32px; border-radius: 7px; border: 1px solid #e4e4e7; background: #ffffff; color: #3f3f46; font-size: 11.5px; font-weight: 700; cursor: pointer;">2 பாகம்</button>
+                                    <button type="button" class="tool1-split-pill" onclick="setTool1QuickSplitCount(3, this)" style="flex: 1; height: 32px; border-radius: 7px; border: 1px solid #e4e4e7; background: #ffffff; color: #3f3f46; font-size: 11.5px; font-weight: 700; cursor: pointer;">3 பாகம்</button>
+                                    <button type="button" class="tool1-split-pill" onclick="setTool1QuickSplitCount(4, this)" style="flex: 1; height: 32px; border-radius: 7px; border: 1px solid #e4e4e7; background: #ffffff; color: #3f3f46; font-size: 11.5px; font-weight: 700; cursor: pointer;">4 பாகம்</button>
+                                    <button type="button" class="tool1-split-pill" onclick="setTool1QuickSplitCount(5, this)" style="flex: 1; height: 32px; border-radius: 7px; border: 1px solid #e4e4e7; background: #ffffff; color: #3f3f46; font-size: 11.5px; font-weight: 700; cursor: pointer;">5 பாகம்</button>
+                                    <button type="button" class="tool1-split-pill" onclick="setTool1SplitMode('each_page', this)" style="flex: 1.2; min-width: 84px; height: 32px; border-radius: 7px; border: 1px solid #e4e4e7; background: #ffffff; color: #3f3f46; font-size: 11.5px; font-weight: 700; cursor: pointer;">தனிப் பக்கம்</button>
                                 </div>
-                                <button type="button" id="btnTool1SplitNow" onclick="runTool1PdfSplit()" style="height: 38px; width: 100%; background: #2563eb; color: white; border: none; border-radius: 8px; font-size: 12.5px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; box-shadow: 0 2px 6px rgba(37,99,235,0.3);">
-                                    <i class="fa-solid fa-scissors"></i> ✂️ பிரித்துப் பதிவிறக்கு (Split & Download)
-                                </button>
                             </div>
                         </div>
 
-                        <!-- Combined Action Button: Compress + Split Both at Once -->
-                        <div style="margin-top: 12px;">
-                            <button type="button" id="btnTool1CompressAndSplit" onclick="runTool1CompressAndSplit()" style="height: 42px; width: 100%; background: #059669; color: #ffffff; border: none; border-radius: 9px; font-size: 13px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 2px 10px rgba(5, 150, 105, 0.28); transition: all 0.15s;">
-                                <i class="fa-solid fa-bolt-lightning"></i> சுருக்கி & பாகங்களாகப் பிரித்துப் பதிவிறக்கு (Compress + Split & Download)
+                        <!-- Unified Action Bar: 1 Clean Button for Compress-Only; 2 Clean Universal Buttons (Dark Charcoal + Emerald) when Split is active! -->
+                        <div style="margin-top: 12px; display: flex; gap: 10px; flex-wrap: wrap;">
+                            <button type="button" id="btnTool1CompressNow" onclick="runTool1PdfCompress()" style="flex: 1; min-width: 200px; height: 42px; background: #059669; color: #ffffff; border: none; border-radius: 9px; font-size: 13px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 7px; box-shadow: 0 2px 8px rgba(5, 150, 105, 0.24);">
+                                <i class="fa-solid fa-download"></i> 📥 சுருக்கிப் பதிவிறக்கு (Compress & Download PDF)
+                            </button>
+                            <button type="button" id="btnTool1SplitNow" onclick="runTool1PdfSplit()" style="display: none; flex: 1; min-width: 200px; height: 42px; background: #18181b; color: #ffffff; border: none; border-radius: 9px; font-size: 13px; font-weight: 800; cursor: pointer; align-items: center; justify-content: center; gap: 7px;">
+                                <i class="fa-solid fa-scissors"></i> ✂️ அளவு மாற்றாமல் பிரித்துப் பதிவிறக்கு (Split Only)
+                            </button>
+                            <button type="button" id="btnTool1CompressAndSplit" onclick="runTool1CompressAndSplit()" style="display: none; flex: 1; min-width: 200px; height: 42px; background: #059669; color: #ffffff; border: none; border-radius: 9px; font-size: 13px; font-weight: 800; cursor: pointer; align-items: center; justify-content: center; gap: 7px; box-shadow: 0 2px 8px rgba(5, 150, 105, 0.24);">
+                                <i class="fa-solid fa-bolt-lightning"></i> 📥 சுருக்கி & பிரித்துப் பதிவிறக்கு (Compress + Split PDF)
                             </button>
                         </div>
 
@@ -1792,13 +1798,13 @@
                                             <span style="font-size: 11px; color: #047857; font-weight: 700;">💡 ஒவ்வொரு படத்திலும் <b>✂️ கிராப் (Free Crop)</b> செய்து தேவையான பகுதியை மட்டும் PDF ஆக்கலாம்</span>
                                         </div>
                                         <div style="display: flex; gap: 6px; align-items: center;">
-                                            <button type="button" onclick="openTool2ImageCropper(0)" style="height: 30px; padding: 0 12px; background: #d97706; color: white; border: none; border-radius: 6px; font-size: 11.5px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
+                                            <button type="button" onclick="openTool2ImageCropper(0)" style="height: 30px; padding: 0 12px; background: #18181b; color: #ffffff; border: none; border-radius: 7px; font-size: 11.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
                                                 <i class="fa-solid fa-crop-simple"></i> ✂️ படங்களை வரிசையாக கிராப் செய் (Free Crop)
                                             </button>
-                                            <button type="button" onclick="document.getElementById('tool2ImagesInput').click()" style="height: 30px; padding: 0 12px; background: #059669; color: white; border: none; border-radius: 6px; font-size: 11.5px; font-weight: 700; cursor: pointer;">
+                                            <button type="button" onclick="document.getElementById('tool2ImagesInput').click()" style="height: 30px; padding: 0 12px; background: #059669; color: #ffffff; border: none; border-radius: 7px; font-size: 11.5px; font-weight: 700; cursor: pointer;">
                                                 <i class="fa-solid fa-plus"></i> மேலும் சேர்
                                             </button>
-                                            <button type="button" onclick="clearTool2Images()" title="அனைத்தையும் நீக்கு" style="height: 30px; width: 32px; background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; border-radius: 6px; font-size: 12px; cursor: pointer;">
+                                            <button type="button" onclick="clearTool2Images()" title="அனைத்தையும் நீக்கு" style="height: 30px; width: 32px; background: #ffffff; color: #dc2626; border: 1px solid #fecaca; border-radius: 7px; font-size: 12px; cursor: pointer;">
                                                 <i class="fa-solid fa-trash-can"></i>
                                             </button>
                                         </div>
@@ -1847,10 +1853,10 @@
                                                 ✕ மூடு (Close)
                                             </button>
                                             <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                                                <button type="button" onclick="applyTool2ImageCrop(false)" style="height: 34px; padding: 0 16px; background: #059669; color: white; border: none; border-radius: 7px; font-size: 12px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
+                                                <button type="button" onclick="applyTool2ImageCrop(false)" style="height: 34px; padding: 0 16px; background: #059669; color: #ffffff; border: none; border-radius: 7px; font-size: 12px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
                                                     <i class="fa-solid fa-check"></i> ✅ இந்தப் படத்தை கிராப் செய் (Save Crop)
                                                 </button>
-                                                <button type="button" id="btnTool2CropAndNext" onclick="applyTool2ImageCrop(true)" style="height: 34px; padding: 0 16px; background: #2563eb; color: white; border: none; border-radius: 7px; font-size: 12px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
+                                                <button type="button" id="btnTool2CropAndNext" onclick="applyTool2ImageCrop(true)" style="height: 34px; padding: 0 16px; background: #18181b; color: #ffffff; border: none; border-radius: 7px; font-size: 12px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
                                                     <i class="fa-solid fa-forward-step"></i> ✅ சேமி & அடுத்த படம் ➔ (Crop & Next)
                                                 </button>
                                             </div>
@@ -1875,7 +1881,7 @@
                                     <option value="500">&lt; 500 KB</option>
                                     <option value="0">அசல் தரம் (No Limit)</option>
                                 </select>
-                                <button type="button" id="btnTool2ConvertJpgToPdf" onclick="runTool2JpgToPdf()" style="height: 36px; padding: 0 20px; background: #16a34a; color: white; border: none; border-radius: 8px; font-size: 12.5px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
+                                <button type="button" id="btnTool2ConvertJpgToPdf" onclick="runTool2JpgToPdf()" style="height: 36px; padding: 0 20px; background: #059669; color: #ffffff; border: none; border-radius: 8px; font-size: 12.5px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
                                     <i class="fa-solid fa-file-pdf"></i> PDF உருவாக்கு
                                 </button>
                             </div>
@@ -1887,19 +1893,19 @@
                             <input type="file" id="tool2PdfInput" accept="application/pdf" style="display: none;" onchange="handleTool2PdfToJpgSelected(this)">
 
                             <!-- 1. TOP UPLOAD & PDF-TO-JPG PREVIEW BOX -->
-                            <div style="border: 2px dashed #60a5fa; background: #f8fafc; border-radius: 12px; min-height: 210px; padding: 14px; margin-bottom: 14px; display: flex; flex-direction: column; justify-content: center;">
+                            <div style="border: 1.5px dashed #d4d4d8; background: #fafafa; border-radius: 12px; min-height: 210px; padding: 14px; margin-bottom: 14px; display: flex; flex-direction: column; justify-content: center;">
                                 <div id="tool2PdfEmptyPrompt" onclick="document.getElementById('tool2PdfInput').click()" style="text-align: center; cursor: pointer; padding: 24px 10px;">
-                                    <div style="width: 52px; height: 52px; border-radius: 50%; background: #dbeafe; color: #2563eb; display: inline-flex; align-items: center; justify-content: center; font-size: 24px; margin-bottom: 8px;">
+                                    <div style="width: 48px; height: 48px; border-radius: 12px; background: #ecfdf5; border: 1px solid #d1fae5; color: #059669; display: inline-flex; align-items: center; justify-content: center; font-size: 21px; margin-bottom: 10px;">
                                         <i class="fa-solid fa-file-pdf"></i>
                                     </div>
-                                    <div style="font-size: 15px; font-weight: 800; color: #0f172a; margin-bottom: 4px;">PDF கோப்பை அப்லோட் செய்க</div>
-                                    <div style="font-size: 11.5px; color: #64748b;">ஒவ்வொரு பக்கமும் தெளிவான JPG படமாக இங்கே காட்டப்படும்</div>
+                                    <div style="font-size: 14.5px; font-weight: 800; color: #111827; margin-bottom: 4px;">PDF கோப்பை அப்லோட் செய்க</div>
+                                    <div style="font-size: 11.5px; color: #71717a;">ஒவ்வொரு பக்கமும் தெளிவான JPG படமாக இங்கே காட்டப்படும்</div>
                                 </div>
 
                                 <div id="tool2PdfUploadedWrap" style="display: none; flex-direction: column; gap: 10px;">
                                     <div style="display: flex; justify-content: space-between; align-items: center;">
-                                        <div id="tool2PdfToJpgStatus" style="font-size: 12px; font-weight: 800; color: #1e40af;"></div>
-                                        <button type="button" onclick="document.getElementById('tool2PdfInput').click()" style="height: 30px; padding: 0 12px; background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 11.5px; font-weight: 700; cursor: pointer;">
+                                        <div id="tool2PdfToJpgStatus" style="font-size: 12px; font-weight: 800; color: #111827;"></div>
+                                        <button type="button" onclick="document.getElementById('tool2PdfInput').click()" style="height: 30px; padding: 0 12px; background: #ffffff; border: 1px solid #d4d4d8; color: #18181b; border-radius: 7px; font-size: 11.5px; font-weight: 700; cursor: pointer;">
                                             <i class="fa-solid fa-folder-open"></i> வேறு PDF
                                         </button>
                                     </div>
@@ -1908,16 +1914,16 @@
                             </div>
 
                             <!-- 2. COMPACT ACTION BAR BELOW -->
-                            <div id="tool2PdfToJpgBulkBar" style="display: none; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; background: #f8fafc; padding: 10px 14px; border-radius: 10px; border: 1.5px solid #e2e8f0;">
-                                <select id="tool2PdfDpiSelect" style="height: 34px; padding: 0 10px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 12px; font-weight: 700; background: white;">
+                            <div id="tool2PdfToJpgBulkBar" style="display: none; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; background: #fafafa; padding: 10px 14px; border-radius: 10px; border: 1px solid #e4e4e7;">
+                                <select id="tool2PdfDpiSelect" style="height: 34px; padding: 0 10px; border: 1px solid #d4d4d8; border-radius: 8px; font-size: 12px; font-weight: 700; background: #ffffff;">
                                     <option value="2.2">300 DPI (High Quality JPG)</option>
                                     <option value="1.5">150 DPI (Standard JPG)</option>
                                 </select>
                                 <div style="display: flex; gap: 8px;">
-                                    <button type="button" onclick="mergeFirstTwoPdfPagesAsSingleJpg()" style="height: 34px; padding: 0 14px; background: #059669; color: white; border: none; border-radius: 8px; font-size: 12px; font-weight: 800; cursor: pointer;">
+                                    <button type="button" onclick="mergeFirstTwoPdfPagesAsSingleJpg()" style="height: 34px; padding: 0 14px; background: #059669; color: #ffffff; border: none; border-radius: 8px; font-size: 12px; font-weight: 800; cursor: pointer;">
                                         🪪 பக்கம் 1 & 2 இணை (2-in-1 JPG)
                                     </button>
-                                    <button type="button" onclick="downloadAllPdfToJpgPages()" style="height: 34px; padding: 0 16px; background: #2563eb; color: white; border: none; border-radius: 8px; font-size: 12px; font-weight: 800; cursor: pointer;">
+                                    <button type="button" onclick="downloadAllPdfToJpgPages()" style="height: 34px; padding: 0 16px; background: #18181b; color: #ffffff; border: none; border-radius: 8px; font-size: 12px; font-weight: 800; cursor: pointer;">
                                         📥 அனைத்து JPG பதிவிறக்கு
                                     </button>
                                 </div>
@@ -1964,25 +1970,25 @@
                             </div>
                         </div>
 
-                        <!-- 2. COMPACT PRESETS & SIZE OPTIONS BELOW -->
-                        <div style="background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 10px; padding: 12px 14px;">
+                        <!-- 2. COMPACT PRESETS & SIZE OPTIONS BELOW (Unified Monochrome Black Active Pills) -->
+                        <div style="background: #fafafa; border: 1px solid #e4e4e7; border-radius: 10px; padding: 12px 14px;">
                             <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px;">
-                                <button type="button" class="tool3-preset-pill" onclick="applyTool3Preset('free', this)" style="padding: 6px 12px; border-radius: 6px; border: 1.5px solid #10b981; background: #ecfdf5; color: #065f46; font-size: 11.5px; font-weight: 800; cursor: pointer;">
+                                <button type="button" class="tool3-preset-pill" onclick="applyTool3Preset('free', this)" style="padding: 6px 12px; border-radius: 7px; border: 1px solid #18181b; background: #18181b; color: #ffffff; font-size: 11.5px; font-weight: 800; cursor: pointer;">
                                     📐 Free Crop (மவுஸ் அளவு)
                                 </button>
-                                <button type="button" class="tool3-preset-pill" onclick="applyTool3Preset('tnpds_photo', this)" style="padding: 6px 12px; border-radius: 6px; border: 1.5px solid #cbd5e1; background: white; color: #334155; font-size: 11.5px; font-weight: 700; cursor: pointer;">
+                                <button type="button" class="tool3-preset-pill" onclick="applyTool3Preset('tnpds_photo', this)" style="padding: 6px 12px; border-radius: 7px; border: 1px solid #e4e4e7; background: #ffffff; color: #3f3f46; font-size: 11.5px; font-weight: 700; cursor: pointer;">
                                     🪪 TNPDS (200×230 • &lt;20KB)
                                 </button>
-                                <button type="button" class="tool3-preset-pill" onclick="applyTool3Preset('tnega_photo', this)" style="padding: 6px 12px; border-radius: 6px; border: 1.5px solid #cbd5e1; background: white; color: #334155; font-size: 11.5px; font-weight: 700; cursor: pointer;">
+                                <button type="button" class="tool3-preset-pill" onclick="applyTool3Preset('tnega_photo', this)" style="padding: 6px 12px; border-radius: 7px; border: 1px solid #e4e4e7; background: #ffffff; color: #3f3f46; font-size: 11.5px; font-weight: 700; cursor: pointer;">
                                     🏛️ TNeGA (200×230 • &lt;50KB)
                                 </button>
-                                <button type="button" class="tool3-preset-pill" onclick="applyTool3Preset('passport_std', this)" style="padding: 6px 12px; border-radius: 6px; border: 1.5px solid #cbd5e1; background: white; color: #334155; font-size: 11.5px; font-weight: 700; cursor: pointer;">
+                                <button type="button" class="tool3-preset-pill" onclick="applyTool3Preset('passport_std', this)" style="padding: 6px 12px; border-radius: 7px; border: 1px solid #e4e4e7; background: #ffffff; color: #3f3f46; font-size: 11.5px; font-weight: 700; cursor: pointer;">
                                     📸 Passport (3.5×4.5cm)
                                 </button>
-                                <button type="button" class="tool3-preset-pill" onclick="applyTool3Preset('signature', this)" style="padding: 6px 12px; border-radius: 6px; border: 1.5px solid #cbd5e1; background: white; color: #334155; font-size: 11.5px; font-weight: 700; cursor: pointer;">
+                                <button type="button" class="tool3-preset-pill" onclick="applyTool3Preset('signature', this)" style="padding: 6px 12px; border-radius: 7px; border: 1px solid #e4e4e7; background: #ffffff; color: #3f3f46; font-size: 11.5px; font-weight: 700; cursor: pointer;">
                                     ✍️ Sign (140×60 • &lt;20KB)
                                 </button>
-                                <button type="button" class="tool3-preset-pill" onclick="applyTool3Preset('pan_photo', this)" style="padding: 6px 12px; border-radius: 6px; border: 1.5px solid #cbd5e1; background: white; color: #334155; font-size: 11.5px; font-weight: 700; cursor: pointer;">
+                                <button type="button" class="tool3-preset-pill" onclick="applyTool3Preset('pan_photo', this)" style="padding: 6px 12px; border-radius: 7px; border: 1px solid #e4e4e7; background: #ffffff; color: #3f3f46; font-size: 11.5px; font-weight: 700; cursor: pointer;">
                                     💳 PAN (213×213)
                                 </button>
                             </div>
@@ -1990,17 +1996,17 @@
                             <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
                                 <div style="display: flex; align-items: center; gap: 4px;">
                                     <span style="font-size: 11.5px; font-weight: 700; color: #475569;">W:</span>
-                                    <input type="number" id="tool3WidthInput" value="200" min="30" max="3000" style="width: 68px; height: 34px; padding: 0 6px; border: 1.5px solid #cbd5e1; border-radius: 6px; font-size: 12px; font-weight: 800; text-align: center;">
+                                    <input type="number" id="tool3WidthInput" value="200" min="30" max="3000" style="width: 68px; height: 34px; padding: 0 6px; border: 1px solid #d4d4d8; border-radius: 6px; font-size: 12px; font-weight: 800; text-align: center; background: #ffffff;">
                                 </div>
                                 <div style="display: flex; align-items: center; gap: 4px;">
                                     <span style="font-size: 11.5px; font-weight: 700; color: #475569;">H:</span>
-                                    <input type="number" id="tool3HeightInput" value="230" min="30" max="3000" style="width: 68px; height: 34px; padding: 0 6px; border: 1.5px solid #cbd5e1; border-radius: 6px; font-size: 12px; font-weight: 800; text-align: center;">
+                                    <input type="number" id="tool3HeightInput" value="230" min="30" max="3000" style="width: 68px; height: 34px; padding: 0 6px; border: 1px solid #d4d4d8; border-radius: 6px; font-size: 12px; font-weight: 800; text-align: center; background: #ffffff;">
                                 </div>
                                 <div style="display: flex; align-items: center; gap: 4px;">
-                                    <span style="font-size: 11.5px; font-weight: 700; color: #059669;">Max KB:</span>
-                                    <input type="number" id="tool3TargetKbInput" value="20" min="5" max="2000" style="width: 68px; height: 34px; padding: 0 6px; border: 1.5px solid #10b981; border-radius: 6px; font-size: 12px; font-weight: 800; text-align: center;">
+                                    <span style="font-size: 11.5px; font-weight: 700; color: #52525b;">Max KB:</span>
+                                    <input type="number" id="tool3TargetKbInput" value="20" min="5" max="2000" style="width: 68px; height: 34px; padding: 0 6px; border: 1px solid #d4d4d8; border-radius: 6px; font-size: 12px; font-weight: 800; text-align: center; background: #ffffff;">
                                 </div>
-                                <button type="button" id="btnTool3ProcessNow" onclick="runTool3CropAndResize()" style="flex: 1; min-width: 180px; height: 36px; background: #16a34a; color: white; border: none; border-radius: 8px; font-size: 12.5px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;">
+                                <button type="button" id="btnTool3ProcessNow" onclick="runTool3CropAndResize()" style="flex: 1; min-width: 180px; height: 36px; background: #059669; color: #ffffff; border: none; border-radius: 8px; font-size: 12.5px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;">
                                     <i class="fa-solid fa-crop-simple"></i> கிராப் & சுருக்கு
                                 </button>
                             </div>
@@ -2014,10 +2020,10 @@
                     <!-- ================================================================== -->
                     <div id="toolPane-digital-sign" style="display: none; background: #ffffff; border-radius: 14px; padding: 18px; border: 1px solid #e4e4e7;">
                         
-                        <!-- 3 Signature Mode Selector Tabs: 1. Draw, 2. Type, 3. Photo Upload + Quick Document Upload -->
+                        <!-- 3 Signature Mode Selector Tabs (Unified Monochrome Black Active) + Quick Document Upload -->
                         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 10px;">
-                            <div style="display: inline-flex; background: #f4f4f5; padding: 4px; border-radius: 10px; gap: 4px; flex-wrap: wrap;">
-                                <button type="button" id="btnTool4ModeDraw" onclick="switchTool4SigMode('draw')" style="height: 34px; padding: 0 14px; border: none; border-radius: 8px; background: #059669; color: white; font-size: 12px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
+                            <div style="display: inline-flex; background: #f4f4f5; padding: 4px; border-radius: 10px; gap: 4px; flex-wrap: wrap; border: 1px solid #e4e4e7;">
+                                <button type="button" id="btnTool4ModeDraw" onclick="switchTool4SigMode('draw')" style="height: 34px; padding: 0 14px; border: none; border-radius: 8px; background: #18181b; color: #ffffff; font-size: 12px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
                                     <i class="fa-solid fa-pen-nib"></i> 1. வரைக (Draw)
                                 </button>
                                 <button type="button" id="btnTool4ModeType" onclick="switchTool4SigMode('type')" style="height: 34px; padding: 0 14px; border: none; border-radius: 8px; background: transparent; color: #3f3f46; font-size: 12px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
@@ -2026,8 +2032,8 @@
                                 <button type="button" id="btnTool4ModeUpload" onclick="switchTool4SigMode('upload')" style="height: 34px; padding: 0 14px; border: none; border-radius: 8px; background: transparent; color: #3f3f46; font-size: 12px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
                                     <i class="fa-solid fa-camera"></i> 3. கையொப்பப் போட்டோ
                                 </button>
-                                <button type="button" onclick="document.getElementById('tool4DocSignInput').click()" style="height: 34px; padding: 0 14px; border: 1.5px solid #059669; border-radius: 8px; background: #ecfdf5; color: #065f46; font-size: 12px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
-                                    <i class="fa-solid fa-file-arrow-up"></i> 📄 ஆவணம் அப்லோட் (Sign Document)
+                                <button type="button" onclick="document.getElementById('tool4DocSignInput').click()" style="height: 34px; padding: 0 14px; border: 1px solid #d4d4d8; border-radius: 8px; background: #ffffff; color: #18181b; font-size: 12px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
+                                    <i class="fa-solid fa-file-arrow-up" style="color: #059669;"></i> 📄 ஆவணம் அப்லோட் (Sign Document)
                                 </button>
                             </div>
 
@@ -2092,7 +2098,7 @@
                                 <button type="button" onclick="downloadActiveTransparentSignature()" title="வெறும் கையொப்பம் மட்டும் PNG ஆக" style="height: 34px; padding: 0 12px; background: #ffffff; color: #18181b; border: 1px solid #d4d4d8; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
                                     <i class="fa-solid fa-download"></i> கையொப்பம் PNG
                                 </button>
-                                <button type="button" onclick="downloadActiveSignatureAsGovtJpg()" title="வெறும் கையொப்பம் மட்டும் <20KB JPG ஆக" style="height: 34px; padding: 0 12px; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
+                                <button type="button" onclick="downloadActiveSignatureAsGovtJpg()" title="வெறும் கையொப்பம் மட்டும் <20KB JPG ஆக" style="height: 34px; padding: 0 12px; background: #18181b; color: #ffffff; border: none; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
                                     <i class="fa-solid fa-file-image"></i> கையொப்பம் JPG (&lt;20 KB)
                                 </button>
                             </div>
@@ -2175,10 +2181,10 @@
                                         </select>
                                     </div>
                                     <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                                        <button type="button" id="btnTool4DownloadSignedJpg" onclick="downloadTool4SignedDocumentJpg()" style="height: 38px; padding: 0 16px; background: #2563eb; color: white; border: none; border-radius: 8px; font-size: 12.5px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 2px 6px rgba(37,99,235,0.28);">
+                                        <button type="button" id="btnTool4DownloadSignedJpg" onclick="downloadTool4SignedDocumentJpg()" style="height: 38px; padding: 0 16px; background: #18181b; color: #ffffff; border: none; border-radius: 8px; font-size: 12.5px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
                                             <i class="fa-solid fa-file-image"></i> 🖼️ கையொப்பமிட்ட ஆவணம் (JPG) பதிவிறக்கு
                                         </button>
-                                        <button type="button" id="btnTool4DownloadSignedPdf" onclick="downloadTool4SignedDocumentPdf()" style="height: 38px; padding: 0 20px; background: linear-gradient(135deg, #16a34a 0%, #059669 100%); color: white; border: none; border-radius: 8px; font-size: 13px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 4px 12px rgba(22,163,74,0.35);">
+                                        <button type="button" id="btnTool4DownloadSignedPdf" onclick="downloadTool4SignedDocumentPdf()" style="height: 38px; padding: 0 20px; background: #059669; color: #ffffff; border: none; border-radius: 8px; font-size: 13px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 2px 8px rgba(5,150,105,0.28);">
                                             <i class="fa-solid fa-file-pdf"></i> 📥 கையொப்பமிட்ட முழு ஆவணம் (PDF) பதிவிறக்கு
                                         </button>
                                     </div>
@@ -2186,6 +2192,112 @@
                                 <div id="tool4SignedDocResult"></div>
                             </div>
                         </div>
+                    </div>
+
+                    <!-- ================================================================== -->
+                    <!-- TOOL 5 PANE: FRONT + BACK INTERACTIVE CROP, MERGE & SIZE STUDIO    -->
+                    <!-- ================================================================== -->
+                    <div id="toolPane-front-back-merge" style="display: none; background: #ffffff; border-radius: 14px; padding: 18px; border: 1px solid #e4e4e7;">
+                        <input type="file" id="tool5FrontInput" accept="image/*,application/pdf" style="display: none;" onchange="handleTool5SideFile('front', this)">
+                        <input type="file" id="tool5BackInput" accept="image/*,application/pdf" style="display: none;" onchange="handleTool5SideFile('back', this)">
+
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; margin-bottom: 14px;">
+                            <!-- FRONT SIDE CARD -->
+                            <div ondragover="event.preventDefault(); this.style.borderColor='#059669';" ondragleave="this.style.borderColor='#d4d4d8';" ondrop="event.preventDefault(); if(event.dataTransfer.files.length) handleTool5SideFile('front', event.dataTransfer.files[0]);" style="border: 1.5px dashed #d4d4d8; background: #fafafa; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 250px;">
+                                <div style="width: 100%; display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                                    <span style="font-size: 12.5px; font-weight: 800; color: #0f172a;">🪪 1. முன் பக்கம் (Front Side)</span>
+                                    <button type="button" onclick="pasteTool5Side('front')" style="height: 26px; padding: 0 9px; border-radius: 6px; border: 1px solid #cbd5e1; background: #ffffff; color: #334155; font-size: 11px; font-weight: 700; cursor: pointer;">📋 ஒட்டு</button>
+                                </div>
+                                <div id="tool5FrontEmpty" onclick="document.getElementById('tool5FrontInput').click()" style="text-align: center; cursor: pointer; padding: 36px 12px; width: 100%;">
+                                    <div style="width: 44px; height: 44px; border-radius: 11px; background: #ecfdf5; border: 1px solid #d1fae5; color: #059669; display: inline-flex; align-items: center; justify-content: center; font-size: 19px; margin-bottom: 8px;">
+                                        <i class="fa-solid fa-id-card"></i>
+                                    </div>
+                                    <div style="font-size: 13.5px; font-weight: 800; color: #111827; margin-bottom: 3px;">முன் பக்கப் படம் / PDF அப்லோட்</div>
+                                    <div style="font-size: 11px; color: #71717a;">கிளிக், இழுத்துப் போடு அல்லது "📋 ஒட்டு"</div>
+                                </div>
+                                <div id="tool5FrontStage" style="display: none; flex-direction: column; align-items: center; gap: 7px; width: 100%;">
+                                    <div style="display: flex; gap: 6px; align-items: center; justify-content: center;">
+                                        <button type="button" onclick="rotateTool5Side('front', -90)" title="இடது சுழற்று" style="width: 30px; height: 30px; border-radius: 7px; background: #fff; border: 1.5px solid #cbd5e1; color: #334155; cursor: pointer;"><i class="fa-solid fa-rotate-left"></i></button>
+                                        <button type="button" onclick="rotateTool5Side('front', 90)" title="வலது சுழற்று" style="width: 30px; height: 30px; border-radius: 7px; background: #fff; border: 1.5px solid #cbd5e1; color: #334155; cursor: pointer;"><i class="fa-solid fa-rotate-right"></i></button>
+                                        <button type="button" onclick="resetTool5Crop('front')" title="கிராப் மீட்டமை" style="width: 30px; height: 30px; border-radius: 7px; background: #fff; border: 1.5px solid #cbd5e1; color: #334155; cursor: pointer;"><i class="fa-solid fa-expand"></i></button>
+                                        <button type="button" onclick="document.getElementById('tool5FrontInput').click()" title="வேறு கோப்பு மாற்று" style="width: 30px; height: 30px; border-radius: 7px; background: #fffbeb; border: 1.5px solid #f59e0b; color: #b45309; cursor: pointer;"><i class="fa-solid fa-folder-open"></i></button>
+                                    </div>
+                                    <canvas id="tool5FrontCanvas" width="420" height="260" style="width: 100%; max-width: 420px; height: auto; border-radius: 9px; border: 2px solid #334155; background: #0f172a; touch-action: none;"></canvas>
+                                    <div style="font-size: 11px; color: #64748b; text-align: center;">மவுஸால் இழுத்து (Drag & Corner Resize) கார்டை மட்டும் துல்லியமாக கிராப் செய்யலாம்</div>
+                                </div>
+                            </div>
+
+                            <!-- BACK SIDE CARD -->
+                            <div ondragover="event.preventDefault(); this.style.borderColor='#059669';" ondragleave="this.style.borderColor='#d4d4d8';" ondrop="event.preventDefault(); if(event.dataTransfer.files.length) handleTool5SideFile('back', event.dataTransfer.files[0]);" style="border: 1.5px dashed #d4d4d8; background: #fafafa; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 250px;">
+                                <div style="width: 100%; display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                                    <span style="font-size: 12.5px; font-weight: 800; color: #0f172a;">🪪 2. பின் பக்கம் (Back Side)</span>
+                                    <button type="button" onclick="pasteTool5Side('back')" style="height: 26px; padding: 0 9px; border-radius: 6px; border: 1px solid #cbd5e1; background: #ffffff; color: #334155; font-size: 11px; font-weight: 700; cursor: pointer;">📋 ஒட்டு</button>
+                                </div>
+                                <div id="tool5BackEmpty" onclick="document.getElementById('tool5BackInput').click()" style="text-align: center; cursor: pointer; padding: 36px 12px; width: 100%;">
+                                    <div style="width: 44px; height: 44px; border-radius: 11px; background: #ecfdf5; border: 1px solid #d1fae5; color: #059669; display: inline-flex; align-items: center; justify-content: center; font-size: 19px; margin-bottom: 8px;">
+                                        <i class="fa-regular fa-id-card"></i>
+                                    </div>
+                                    <div style="font-size: 13.5px; font-weight: 800; color: #111827; margin-bottom: 3px;">பின் பக்கப் படம் / PDF அப்லோட்</div>
+                                    <div style="font-size: 11px; color: #71717a;">கிளிக், இழுத்துப் போடு அல்லது "📋 ஒட்டு"</div>
+                                </div>
+                                <div id="tool5BackStage" style="display: none; flex-direction: column; align-items: center; gap: 7px; width: 100%;">
+                                    <div style="display: flex; gap: 6px; align-items: center; justify-content: center;">
+                                        <button type="button" onclick="rotateTool5Side('back', -90)" title="இடது சுழற்று" style="width: 30px; height: 30px; border-radius: 7px; background: #fff; border: 1.5px solid #cbd5e1; color: #334155; cursor: pointer;"><i class="fa-solid fa-rotate-left"></i></button>
+                                        <button type="button" onclick="rotateTool5Side('back', 90)" title="வலது சுழற்று" style="width: 30px; height: 30px; border-radius: 7px; background: #fff; border: 1.5px solid #cbd5e1; color: #334155; cursor: pointer;"><i class="fa-solid fa-rotate-right"></i></button>
+                                        <button type="button" onclick="resetTool5Crop('back')" title="கிராப் மீட்டமை" style="width: 30px; height: 30px; border-radius: 7px; background: #fff; border: 1.5px solid #cbd5e1; color: #334155; cursor: pointer;"><i class="fa-solid fa-expand"></i></button>
+                                        <button type="button" onclick="document.getElementById('tool5BackInput').click()" title="வேறு கோப்பு மாற்று" style="width: 30px; height: 30px; border-radius: 7px; background: #fffbeb; border: 1.5px solid #f59e0b; color: #b45309; cursor: pointer;"><i class="fa-solid fa-folder-open"></i></button>
+                                    </div>
+                                    <canvas id="tool5BackCanvas" width="420" height="260" style="width: 100%; max-width: 420px; height: auto; border-radius: 9px; border: 2px solid #334155; background: #0f172a; touch-action: none;"></canvas>
+                                    <div style="font-size: 11px; color: #64748b; text-align: center;">மவுஸால் இழுத்து (Drag & Corner Resize) கார்டை மட்டும் துல்லியமாக கிராப் செய்யலாம்</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- CONTROLS & TARGET KB SIZE BAR (Unified Monochrome Black Active Pills) -->
+                        <div style="background: #fafafa; border: 1px solid #e4e4e7; border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 10px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                                <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;">
+                                    <button type="button" id="btnTool5LayoutH" onclick="setTool5Layout('horizontal')" style="height: 32px; padding: 0 11px; border-radius: 7px; border: 1px solid #18181b; background: #18181b; color: #ffffff; font-size: 11.5px; font-weight: 800; cursor: pointer;">↔️ பக்கம் பக்கமாக (Side-by-Side)</button>
+                                    <button type="button" id="btnTool5LayoutV" onclick="setTool5Layout('vertical')" style="height: 32px; padding: 0 11px; border-radius: 7px; border: 1px solid #e4e4e7; background: #ffffff; color: #3f3f46; font-size: 11.5px; font-weight: 700; cursor: pointer;">↕️ மேல் + கீழ் (Top &amp; Bottom)</button>
+                                </div>
+                                <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                                    <button type="button" onclick="swapTool5Sides()" style="height: 32px; padding: 0 11px; border-radius: 7px; border: 1px solid #d4d4d8; background: #ffffff; color: #18181b; font-size: 11.5px; font-weight: 700; cursor: pointer;">⇄ முன் ↔ பின் மாற்று</button>
+                                    <button type="button" onclick="clearTool5Merge()" style="height: 32px; padding: 0 11px; border-radius: 7px; border: 1px solid #fecaca; background: #ffffff; color: #b91c1c; font-size: 11.5px; font-weight: 700; cursor: pointer;">🗑️ அழி</button>
+                                </div>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; border-top: 1px solid #e4e4e7; padding-top: 10px;">
+                                <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;">
+                                    <span style="font-size: 11.5px; font-weight: 800; color: #111827;">அதிகபட்ச அளவு (Max Size):</span>
+                                    <button type="button" class="tool5-kb-pill" onclick="setTool5TargetKb(100, this)" style="height: 28px; padding: 0 9px; border-radius: 6px; border: 1px solid #e4e4e7; background: #ffffff; color: #3f3f46; font-size: 11px; font-weight: 700; cursor: pointer;">&lt; 100 KB</button>
+                                    <button type="button" class="tool5-kb-pill" onclick="setTool5TargetKb(200, this)" style="height: 28px; padding: 0 9px; border-radius: 6px; border: 1px solid #18181b; background: #18181b; color: #ffffff; font-size: 11px; font-weight: 800; cursor: pointer;">&lt; 200 KB</button>
+                                    <button type="button" class="tool5-kb-pill" onclick="setTool5TargetKb(300, this)" style="height: 28px; padding: 0 9px; border-radius: 6px; border: 1px solid #e4e4e7; background: #ffffff; color: #3f3f46; font-size: 11px; font-weight: 700; cursor: pointer;">&lt; 300 KB</button>
+                                    <button type="button" class="tool5-kb-pill" onclick="setTool5TargetKb(500, this)" style="height: 28px; padding: 0 9px; border-radius: 6px; border: 1px solid #e4e4e7; background: #ffffff; color: #3f3f46; font-size: 11px; font-weight: 700; cursor: pointer;">&lt; 500 KB</button>
+                                    <button type="button" class="tool5-kb-pill" onclick="setTool5TargetKb(1024, this)" style="height: 28px; padding: 0 9px; border-radius: 6px; border: 1px solid #e4e4e7; background: #ffffff; color: #3f3f46; font-size: 11px; font-weight: 700; cursor: pointer;">&lt; 1 MB</button>
+                                    <div style="display: inline-flex; align-items: center; gap: 4px;">
+                                        <input type="number" id="tool5TargetKbInput" value="200" min="20" max="5000" oninput="onTool5TargetKbTyped()" style="width: 66px; height: 28px; padding: 0 6px; border: 1px solid #d4d4d8; border-radius: 6px; font-size: 12px; font-weight: 800; text-align: center; background: #ffffff;">
+                                        <span style="font-size: 11.5px; font-weight: 800; color: #52525b;">KB</span>
+                                    </div>
+                                </div>
+                                <span id="tool5LiveSizeBadge" style="font-size: 11px; font-weight: 700; color: #475569; background: #ffffff; border: 1px solid #e4e4e7; padding: 4px 10px; border-radius: 999px;">முன் &amp; பின் படங்களைப் போடுங்கள்</span>
+                            </div>
+                        </div>
+
+                        <!-- LIVE MERGED PREVIEW -->
+                        <div id="tool5PreviewBox" style="display: none; background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 10px; padding: 12px; margin-bottom: 12px; text-align: center;">
+                            <div style="font-size: 11.5px; font-weight: 800; color: #0f172a; margin-bottom: 8px;">👁️ இணைந்த ஆவண முன்னோட்டம் (Live Merged Preview)</div>
+                            <img id="tool5MergedPreviewImg" alt="Merged Preview" style="max-width: 100%; max-height: 260px; border-radius: 8px; border: 1px solid #cbd5e1; background: #ffffff; box-shadow: 0 4px 12px rgba(15,23,42,0.08);">
+                        </div>
+
+                        <!-- DOWNLOAD BUTTONS (Unified 2-Color: Dark Charcoal JPG + Signature Emerald PDF) -->
+                        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                            <button type="button" id="btnTool5DownloadJpg" onclick="downloadTool5Merged('jpg')" style="flex: 1; min-width: 180px; height: 40px; background: #18181b; color: #ffffff; border: none; border-radius: 9px; font-size: 13px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px;">
+                                <i class="fa-solid fa-file-image"></i> 🖼️ JPG பதிவிறக்கு
+                            </button>
+                            <button type="button" id="btnTool5DownloadPdf" onclick="downloadTool5Merged('pdf')" style="flex: 1; min-width: 180px; height: 40px; background: #059669; color: #ffffff; border: none; border-radius: 9px; font-size: 13px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px; box-shadow: 0 2px 8px rgba(5,150,105,0.24);">
+                                <i class="fa-solid fa-file-pdf"></i> 📥 PDF பதிவிறக்கு
+                            </button>
+                        </div>
+                        <div id="tool5ResultBox" style="margin-top: 10px;"></div>
                     </div>
 
                 </div>
@@ -3809,7 +3921,7 @@
 
             <div style="display: flex; flex-direction: column; gap: 10px;">
                 <a href="/api/download/desktop-app" download="eSevaDraft-Desktop-Setup.exe" style="display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 20px; background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; border-radius: 10px; font-weight: 800; font-size: 14px; text-decoration: none; box-shadow: 0 4px 14px rgba(16,185,129,0.35);">
-                    <i class="fa-brands fa-windows"></i> 📥 ஆப் டவுன்லோட் செய்க (Download App <span class="app-version-num">v1.1.72</span>)
+                    <i class="fa-brands fa-windows"></i> 📥 ஆப் டவுன்லோட் செய்க (Download App <span class="app-version-num">v1.1.74</span>)
                 </a>
                 <span style="font-size: 11px; color: #64748b; text-align: center;">
                     ஏற்கனவே இன்ஸ்டால் செய்திருந்தால்: உங்கள் கம்ப்யூட்டரில் உள்ள <b>eSevaDraft</b> ஆப்பைத் திறக்கவும்
@@ -3827,7 +3939,7 @@
     <script type="module" src="js/firebase_auth_client.js?v=1171e"></script>
 
     <!-- eSevaDraft Domain Application Modules -->
-    <script src="js/header_nav_manager.js?v=1171g"></script>
+    <script src="js/header_nav_manager.js?v=1172e"></script>
 
     <!-- Per-Service Isolated UI Cartridges -->
     <script src="js/cartridges/tnpds_new_card.js"></script>
@@ -3851,7 +3963,7 @@
     <script src="js/modules/operator_drafts.js?v=1171c"></script>
     <script src="js/modules/operator_intake.js"></script>
     <script src="js/modules/citizen_view.js?v=1171g"></script>
-    <script src="js/modules/auth_session.js?v=1171g"></script>
+    <script src="js/modules/auth_session.js?v=1172e"></script>
     <script src="js/modules/chat_workflow.js"></script>
     <script src="js/modules/submission_engine.js?v=1168h"></script>
     <script src="js/modules/document_viewer.js"></script>
@@ -3861,14 +3973,15 @@
     <script src="js/modules/portal_vault_manager.js"></script>
     <script src="js/modules/edit_modal_manager.js"></script>
     <script src="js/modules/founder_gallery.js"></script>
-    <script src="js/modules/admin_radar.js"></script>
+    <script src="js/modules/admin_radar.js?v=1172h"></script>
     <script src="js/modules/express_checklist_lab.js?v=1171h"></script>
     <!-- PDF libraries (pdf-lib.min.js + pdf.min.js = 826KB) are lazy-loaded on demand by eseva_tools.js for instant app startup -->
-    <script src="js/modules/eseva_tools.js?v=1171b"></script>
+    <script src="js/modules/eseva_tools.js?v=1172d"></script>
+    <script src="js/modules/eseva_merge_tool.js?v=1172d"></script>
     <script src="js/modules/field_lab_ui.js"></script>
     <script src="js/modules/share_and_feedback.js?v=1168e"></script>
-    <script src="js/modules/download_assistant.js?v=1169d"></script>
-    <script src="js/modules/operator_notifications.js?v=1171a"></script>
+    <script src="js/modules/download_assistant.js?v=1172a"></script>
+    <script src="js/modules/operator_notifications.js?v=1172g"></script>
 
     <!-- Founder-Only Admin Radar Modal -->
     <div id="adminRadarModal" onclick="if(event.target===this) closeAdminRadarModal();" style="display:none; position:fixed; inset:0; z-index:9998; background:rgba(15,23,42,0.68); backdrop-filter:blur(4px); align-items:center; justify-content:center; padding:18px;">

@@ -4,9 +4,10 @@
 // =========================================================================
 const http = require('http');
 const https = require('https');
+const crypto = require('crypto');
 const path = require('path');
 const fs = require('fs');
-const { app, BrowserWindow } = require('electron');
+const { app, BrowserWindow, shell } = require('electron');
 if (process.versions && process.versions.electron) {
     process.env.DESKTOP_RUNTIME = '1';
 }
@@ -39,6 +40,10 @@ const MIME_TYPES = {
 const staticFilePathCache = new Map();
 const CACHEABLE_UI_EXTS = new Set(['.html', '.js', '.css', '.woff2', '.woff', '.ttf', '.svg', '.ico', '.png', '.jpg', '.jpeg']);
 
+function clearStaticFilePathCache() {
+    staticFilePathCache.clear();
+}
+
 function resolveLocalFile(reqPath) {
     let clean = (reqPath || '').split('?')[0].replace(/^\/+/, '');
     if (!clean || clean === '') clean = 'index.html';
@@ -53,6 +58,21 @@ function resolveLocalFile(reqPath) {
     }
 
     const candidates = [];
+
+    // -1. Signed Cloud Hot-Patch UI Overlay (3-second Tools/UI updates on external machines)
+    try {
+        const isLocalDev = process.env.USERNAME === 'ADMIN' && fs.existsSync('d:\\downloads\\ai assitant 2');
+        if (!isLocalDev || process.env.ESEVA_ENABLE_UI_HOTPATCH_DEV === '1') {
+            const { getPatchedUiFilePath } = require('../src/services/cloud_hotpatch_service');
+            const hpUiFile = getPatchedUiFilePath(clean);
+            if (hpUiFile && fs.existsSync(hpUiFile)) {
+                if (!isDynamicUpload && CACHEABLE_UI_EXTS.has(extLower)) {
+                    staticFilePathCache.set(clean, hpUiFile);
+                }
+                return hpUiFile;
+            }
+        }
+    } catch (_) {}
 
     // 0. On external machines, prioritize OTA-synced public assets in userData ONLY if strictly newer than packaged resources
     try {
@@ -634,6 +654,136 @@ function startLocalServer(getActiveAutomationModule, setActiveAutomationModule) 
                 } catch (e) {
                     res.writeHead(500, { 'Content-Type': 'application/json' });
                     return res.end(JSON.stringify({ success: false, error: e.message }));
+                }
+            }
+
+            // 2.03 Desktop Google OAuth Loopback Bridge (System Chrome -> Verified Firebase ID Token)
+            if (urlPath.startsWith('/api/desktop/google-auth/')) {
+                const remoteAddr = String(req.socket?.remoteAddress || '').trim();
+                const isLoopback = remoteAddr === '127.0.0.1' || remoteAddr === '::1' || remoteAddr === '::ffff:127.0.0.1';
+                if (!isLoopback) {
+                    res.writeHead(403, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ success: false, error: 'Loopback access only' }));
+                }
+                const sessionsMap = global.__esevaDesktopGoogleAuthSessions || (global.__esevaDesktopGoogleAuthSessions = new Map());
+                const nowMs = Date.now();
+                for (const [k, v] of sessionsMap.entries()) {
+                    if (!v || (nowMs - (v.createdAt || 0)) > 5 * 60 * 1000) {
+                        sessionsMap.delete(k);
+                    }
+                }
+
+                if (urlPath === '/api/desktop/google-auth/start' && req.method === 'POST') {
+                    const state = crypto.randomBytes(24).toString('hex');
+                    sessionsMap.set(state, { status: 'pending', createdAt: nowMs });
+                    const authUrl = `http://localhost:${activePort}/google-auth-bridge.html?state=${state}`;
+                    shell.openExternal(authUrl).catch(() => {});
+                    res.writeHead(200, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ success: true, state, url: authUrl }));
+                }
+
+                if (urlPath === '/api/desktop/google-auth/complete' && req.method === 'POST') {
+                    let bodyStr = '';
+                    req.on('data', chunk => { bodyStr += chunk.toString(); });
+                    req.on('end', () => {
+                        let parsed = {};
+                        try { parsed = JSON.parse(bodyStr || '{}'); } catch (_) {}
+                        const state = String(parsed.state || '').trim();
+                        const idToken = String(parsed.idToken || '').trim();
+                        const sess = sessionsMap.get(state);
+                        if (!state || !sess || sess.status !== 'pending') {
+                            res.writeHead(400, { 'Content-Type': 'application/json' });
+                            return res.end(JSON.stringify({ success: false, error: 'Invalid or expired state' }));
+                        }
+                        if (!idToken) {
+                            res.writeHead(400, { 'Content-Type': 'application/json' });
+                            return res.end(JSON.stringify({ success: false, error: 'Missing idToken' }));
+                        }
+
+                        const fbApiKey = 'AIzaSyDliMuHXhnuE_k8TGaQVOnSAU56WNW-beA';
+                        const verifyPayload = JSON.stringify({ idToken });
+                        const vReq = https.request({
+                            hostname: 'identitytoolkit.googleapis.com',
+                            port: 443,
+                            path: `/v1/accounts:lookup?key=${fbApiKey}`,
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Content-Length': Buffer.byteLength(verifyPayload)
+                            },
+                            timeout: 8000
+                        }, (vRes) => {
+                            let vRaw = '';
+                            vRes.on('data', c => { vRaw += c; });
+                            vRes.on('end', () => {
+                                try {
+                                    const vJson = JSON.parse(vRaw || '{}');
+                                    const u = Array.isArray(vJson.users) ? vJson.users[0] : null;
+                                    if (vRes.statusCode !== 200 || !u || !u.localId || !u.email) {
+                                        res.writeHead(401, { 'Content-Type': 'application/json' });
+                                        return res.end(JSON.stringify({ success: false, error: 'Token verification failed' }));
+                                    }
+                                    sessionsMap.set(state, {
+                                        status: 'completed',
+                                        uid: u.localId,
+                                        email: u.email,
+                                        displayName: u.displayName || 'இ-சேவை மையம்',
+                                        createdAt: sess.createdAt,
+                                        completedAt: Date.now()
+                                    });
+                                    try {
+                                        const { getMainWindow } = require('./window_manager');
+                                        const win = getMainWindow();
+                                        if (win && !win.isDestroyed()) {
+                                            if (win.isMinimized()) win.restore();
+                                            win.show();
+                                            win.focus();
+                                            if (win.webContents) win.webContents.focus();
+                                        }
+                                    } catch (_) {}
+                                    res.writeHead(200, { 'Content-Type': 'application/json' });
+                                    return res.end(JSON.stringify({ success: true, email: u.email }));
+                                } catch (err) {
+                                    res.writeHead(500, { 'Content-Type': 'application/json' });
+                                    return res.end(JSON.stringify({ success: false, error: err.message }));
+                                }
+                            });
+                        });
+                        vReq.on('timeout', () => {
+                            try { vReq.destroy(); } catch (_) {}
+                            res.writeHead(504, { 'Content-Type': 'application/json' });
+                            return res.end(JSON.stringify({ success: false, error: 'Verification timeout' }));
+                        });
+                        vReq.on('error', (err) => {
+                            res.writeHead(502, { 'Content-Type': 'application/json' });
+                            return res.end(JSON.stringify({ success: false, error: err.message }));
+                        });
+                        vReq.write(verifyPayload);
+                        vReq.end();
+                    });
+                    return;
+                }
+
+                if (urlPath === '/api/desktop/google-auth/status' && req.method === 'GET') {
+                    const searchParams = new URL(req.url, 'http://127.0.0.1').searchParams;
+                    const state = String(searchParams.get('state') || '').trim();
+                    const sess = state ? sessionsMap.get(state) : null;
+                    if (!sess) {
+                        res.writeHead(200, { 'Content-Type': 'application/json' });
+                        return res.end(JSON.stringify({ status: 'expired' }));
+                    }
+                    if (sess.status === 'completed') {
+                        sessionsMap.delete(state);
+                        res.writeHead(200, { 'Content-Type': 'application/json' });
+                        return res.end(JSON.stringify({
+                            status: 'completed',
+                            uid: sess.uid,
+                            email: sess.email,
+                            displayName: sess.displayName
+                        }));
+                    }
+                    res.writeHead(200, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ status: 'pending' }));
                 }
             }
 
@@ -1493,6 +1643,7 @@ module.exports = {
     startLocalServer,
     stopLocalServer,
     resolveLocalFile,
+    clearStaticFilePathCache,
     getActivePort,
     getActiveServerUrl,
     whenServerReady,
