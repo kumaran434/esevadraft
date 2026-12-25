@@ -159,8 +159,8 @@
       "publisher": "CN=6237AEF7-C96C-4B14-9056-AC18C7644B12",
       "publisherDisplayName": "eSevaDraft",
       "displayName": "eSevaDraft Desktop",
-      "backgroundColor": "#059669",
-      "showNameOnTiles": true,
+      "backgroundColor": "transparent",
+      "showNameOnTiles": false,
       "languages": ["en-US", "ta-IN"],
       "artifactName": "eSevaDraft-Desktop-Store-${version}.${ext}"
     },
