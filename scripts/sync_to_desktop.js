@@ -30,22 +30,34 @@ const CORE_FILES = [
 
 const DIRS_TO_SYNC = ['src', 'data', 'public'];
 
-function syncMirrorDir(srcDir, destDir) {
-    fs.cpSync(srcDir, destDir, { recursive: true, force: true });
-    // Prune stale files/directories in destDir that were deleted from workspace srcDir
-    const prune = (sDir, dDir) => {
+const PUBLIC_EXCLUDED_DIRS = new Set(['logs', 'receipts', 'previews', 'videos']);
+
+function syncMirrorDir(srcDir, destDir, excludedTopDirs = null) {
+    if (!fs.existsSync(destDir)) fs.mkdirSync(destDir, { recursive: true });
+    for (const entry of fs.readdirSync(srcDir, { withFileTypes: true })) {
+        if (excludedTopDirs && excludedTopDirs.has(entry.name)) continue;
+        const sPath = path.join(srcDir, entry.name);
+        const dPath = path.join(destDir, entry.name);
+        if (entry.isDirectory()) {
+            fs.cpSync(sPath, dPath, { recursive: true, force: true });
+        } else {
+            fs.copyFileSync(sPath, dPath);
+        }
+    }
+    // Prune stale files/directories (and excluded runtime junk dirs) in destDir
+    const prune = (sDir, dDir, isTop = false) => {
         if (!fs.existsSync(dDir)) return;
         for (const entry of fs.readdirSync(dDir, { withFileTypes: true })) {
             const sPath = path.join(sDir, entry.name);
             const dPath = path.join(dDir, entry.name);
-            if (!fs.existsSync(sPath)) {
+            if ((isTop && excludedTopDirs && excludedTopDirs.has(entry.name)) || !fs.existsSync(sPath)) {
                 try { fs.rmSync(dPath, { recursive: true, force: true }); } catch (_) {}
             } else if (entry.isDirectory()) {
-                prune(sPath, dPath);
+                prune(sPath, dPath, false);
             }
         }
     };
-    prune(srcDir, destDir);
+    prune(srcDir, destDir, true);
 }
 
 async function syncAllToDesktop() {
@@ -119,6 +131,8 @@ async function syncAllToDesktop() {
                     } else if (folder === 'uploads') {
                         // Never overwrite operator uploads with test uploads
                         if (!fs.existsSync(destFolder)) fs.mkdirSync(destFolder, { recursive: true });
+                    } else if (folder === 'public') {
+                        syncMirrorDir(srcFolder, destFolder, PUBLIC_EXCLUDED_DIRS);
                     } else {
                         syncMirrorDir(srcFolder, destFolder);
                     }

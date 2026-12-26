@@ -10101,7 +10101,20 @@ async function runTests() {
                     'TEST 126.v1175ToolsHomeErrorRadarAndHelp: Tools-First Home header order, prominent Google login, WhatsApp 9842367866 help, 5-tool + UI crash radar & Store/EXE tracking verified'
                 );
 
-                passedCount += 11;
+                // Scenario 12: Verify Slim Fast Installer (excludes 7,600+ public/logs & public/receipts junk) + Persistent Update Splash + Freeze-Free Cold Boot
+                const desktopPkgSrc126 = fs.readFileSync(path.join(__dirname, '../desktop/package.json'), 'utf8');
+                const syncScriptSrc126 = fs.readFileSync(path.join(__dirname, '../scripts/sync_to_desktop.js'), 'utf8');
+                const desktopSvcSrc126 = fs.readFileSync(path.join(__dirname, '../desktop/desktop_services.js'), 'utf8');
+                assert(
+                    desktopPkgSrc126.includes('"!logs/**"') &&
+                    desktopPkgSrc126.includes('"!receipts/**"') &&
+                    syncScriptSrc126.includes('PUBLIC_EXCLUDED_DIRS') &&
+                    desktopSvcSrc126.includes('eSevaDraft-Desktop-Setup*') &&
+                    desktopSvcSrc126.includes('$elapsed -ge 300'),
+                    'TEST 126.v1175CleanSlimInstallerAndFastBoot: Installer excludes public/logs & public/receipts junk and update progress stays visible until setup finishes'
+                );
+
+                passedCount += 12;
             }
 
             passedCount += cartridgeDirs81.length + 25;

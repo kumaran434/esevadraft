@@ -69,11 +69,11 @@
                         resetSidebarToOperatorView(dispName);
                         renderDefaultWelcomeMessage();
                         openDefaultOperatorLanding();
-                        // Paint first frame completely BEFORE firing /api/drafts so local Express never stalls first paint!
+                        // Paint first frame & let Tools UI stay 100% responsive before warming Express / fetching drafts!
                         if (typeof requestAnimationFrame === 'function') {
-                            requestAnimationFrame(() => setTimeout(() => fetchOperatorDrafts(), 180));
+                            requestAnimationFrame(() => setTimeout(() => fetchOperatorDrafts(), 3200));
                         } else {
-                            setTimeout(() => fetchOperatorDrafts(), 180);
+                            setTimeout(() => fetchOperatorDrafts(), 3200);
                         }
                         window._instantOperatorBootDone = true;
                     }

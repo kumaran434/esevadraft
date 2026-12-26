@@ -572,7 +572,7 @@
 
     // Initial lightweight fetch after UI first-paint + gentle 3-minute poll
     function bootstrapNotifications() {
-        setTimeout(() => { refreshOperatorNotifications(true); }, 2600);
+        setTimeout(() => { refreshOperatorNotifications(true); }, 4200);
         if (pollTimer) clearInterval(pollTimer);
         pollTimer = setInterval(() => { refreshOperatorNotifications(true); }, POLL_INTERVAL_MS);
     }

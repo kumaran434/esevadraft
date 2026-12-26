@@ -1619,8 +1619,8 @@ function scheduleDeferredExpressWarmup(delayMs = 450) {
 }
 
 function notifyMainUiPainted() {
-    // UI has finished painting! Gently warm up local Express after a brief breath so first clicks feel instant.
-    scheduleDeferredExpressWarmup(450);
+    // UI has finished painting! Keep first 2.8s 100% freeze-free so immediate morning clicks on Tools/Header respond instantly!
+    scheduleDeferredExpressWarmup(2800);
 }
 
 function stopLocalServer() {
