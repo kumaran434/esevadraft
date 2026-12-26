@@ -29,6 +29,7 @@
         const btnTools = document.getElementById('btnHeaderTools');
         const btnShare = document.getElementById('btnHeaderShareApp');
         const btnFeedback = document.getElementById('btnHeaderFeedback');
+        const btnHelp = document.getElementById('btnHeaderHelp');
         const btnFieldLab = document.getElementById('btnHeaderFieldLab');
         const btnReset = document.getElementById('btnHeaderReset');
         const btnCounterQr = document.getElementById('btnInstantCounterQr');
@@ -43,6 +44,7 @@
             if (btnTools) btnTools.style.display = 'none';
             if (btnShare) btnShare.style.display = 'none';
             if (btnFeedback) btnFeedback.style.display = 'none';
+            if (btnHelp) btnHelp.style.display = 'none';
             if (btnFieldLab) btnFieldLab.style.display = 'none';
             const btnAdminRadar = document.getElementById('btnAdminRadarNav');
             if (btnAdminRadar) btnAdminRadar.style.display = 'none';
@@ -66,6 +68,7 @@
         if (btnTools) btnTools.style.display = 'inline-flex';
         if (btnShare) btnShare.style.display = isOp ? 'inline-flex' : 'none';
         if (btnFeedback) btnFeedback.style.display = isOp ? 'inline-flex' : 'none';
+        if (btnHelp) btnHelp.style.display = isOp ? 'inline-flex' : 'none';
         if (devMockBadge) devMockBadge.style.display = 'none';
 
         // 3. Tab-specific display logic

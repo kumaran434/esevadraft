@@ -224,7 +224,7 @@ if (!gotTheLock) {
                     os: process.platform === 'win32' ? 'Windows' : process.platform,
                     arch: process.arch === 'x64' ? '64-bit' : process.arch,
                     appVersion: curVer,
-                    source: 'desktop_app'
+                    source: process.windowsStore ? 'microsoft_store' : 'direct_exe'
                 });
                 const req = httpsMod.request({
                     hostname: 'esevadraft.in',

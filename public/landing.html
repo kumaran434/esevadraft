@@ -22,7 +22,7 @@
                 <span class="brand-text-wrap">
                     <span class="brand-title-row">
                         <span class="brand-name">eSeva<span class="accent">Draft</span></span>
-                        <span class="version-pill js-version-badge">v1.1.74</span>
+                        <span class="version-pill js-version-badge">v1.1.75</span>
                     </span>
                     <span class="brand-sub">5 இலவச இ-சேவை டூல்ஸ் &amp; AI உதவி • Desktop Suite</span>
                 </span>
@@ -74,7 +74,7 @@
                             <i class="fa-brands fa-windows"></i>
                             <span class="btn-download-meta">
                                 <span class="btn-download-title">நேரடி பதிவிறக்கம் (.exe)</span>
-                                <span class="btn-download-sub">eSevaDraft Desktop Setup (<span class="js-version-text">v1.1.74</span>) • 64-bit .exe</span>
+                                <span class="btn-download-sub">eSevaDraft Desktop Setup (<span class="js-version-text">v1.1.75</span>) • 64-bit .exe</span>
                             </span>
                         </a>
 
@@ -336,7 +336,7 @@
                             <i class="fa-brands fa-windows"></i>
                             <span class="btn-download-meta">
                                 <span class="btn-download-title">நேரடி பதிவிறக்கம் (.exe)</span>
-                                <span class="btn-download-sub">பதிப்பு <span class="js-version-text">v1.1.74</span> • Windows 10 / 11 (64-bit)</span>
+                                <span class="btn-download-sub">பதிப்பு <span class="js-version-text">v1.1.75</span> • Windows 10 / 11 (64-bit)</span>
                             </span>
                         </a>
                     </div>
@@ -354,7 +354,7 @@
             <div class="footer-meta">
                 <span><i class="fa-brands fa-windows"></i> Windows Desktop App</span>
                 <span>•</span>
-                <span>பதிப்பு: <strong class="js-version-text" style="color:#e2e8f0;">v1.1.74</strong></span>
+                <span>பதிப்பு: <strong class="js-version-text" style="color:#e2e8f0;">v1.1.75</strong></span>
                 <span>•</span>
                 <a href="/privacy.html" style="color:#94a3b8;">தனியுரிமைக் கொள்கை</a>
                 <span>•</span>
@@ -382,7 +382,7 @@
                 const m = String(v || '').match(/(\d+)\.(\d+)\.(\d+)/);
                 return m ? (parseInt(m[1], 10) * 10000 + parseInt(m[2], 10) * 100 + parseInt(m[3], 10)) : 0;
             }
-            const EMBEDDED_VER = '1.1.74';
+            const EMBEDDED_VER = '1.1.75';
             fetch('/api/download/version', { cache: 'no-store' })
                 .then(function (r) { return r.ok ? r.json() : null; })
                 .then(function (data) {
@@ -410,6 +410,6 @@
             });
         })();
     </script>
-    <script src="/js/modules/download_assistant.js?v=1174b"></script>
+    <script src="/js/modules/download_assistant.js?v=1174c"></script>
 </body>
 </html>

@@ -404,6 +404,7 @@
         try {
             await setSideFile(side, file);
         } catch (e) {
+            if (typeof window.reportSilentAppError === 'function') window.reportSilentAppError('TOOL5_FRONT_BACK_MERGE', 'TOOL_ERROR', e?.message || String(e), 'FILE_LOAD');
             const box = document.getElementById('tool5ResultBox');
             if (box) box.innerHTML = `<div style="color:#dc2626;font-size:12px;font-weight:700;">⚠️ கோப்பைப் படிக்க முடியவில்லை: ${e.message}</div>`;
         }
@@ -597,6 +598,7 @@
                 }
             }
         } catch (err) {
+            if (typeof window.reportSilentAppError === 'function') window.reportSilentAppError('TOOL5_FRONT_BACK_MERGE', 'TOOL_ERROR', err?.message || String(err), 'MERGE_EXPORT');
             if (resBox) resBox.innerHTML = `<div style="color:#dc2626;font-size:12px;font-weight:700;">⚠️ பிழை: ${err.message}</div>`;
         } finally {
             if (btn) { btn.disabled = false; btn.innerHTML = origHtml; }

@@ -10066,7 +10066,42 @@ async function runTests() {
                     'TEST 126.msixReadOnlySafePaths: MSIX WindowsApps read-only install dirs never throw EPERM and route uploads/telemetry to writable AppData'
                 );
 
-                passedCount += 10;
+                // Scenario 11: Verify v1.1.75 Tools-First Home Header, Prominent Google Login, Official Helpline 9842367866, Global + 5-Tool Auto-Error Radar & Store/EXE Telemetry
+                const indexHtml126 = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+                const flightRecSrc126 = fs.readFileSync(path.join(__dirname, '../public/js/modules/app_flight_recorder.js'), 'utf8');
+                const toolsJsSrc126 = fs.readFileSync(path.join(__dirname, '../public/js/modules/eseva_tools.js'), 'utf8');
+                const mergeJsSrc126 = fs.readFileSync(path.join(__dirname, '../public/js/modules/eseva_merge_tool.js'), 'utf8');
+                const shareFbSrc126 = fs.readFileSync(path.join(__dirname, '../public/js/modules/share_and_feedback.js'), 'utf8');
+                const dlAsstSrc126 = fs.readFileSync(path.join(__dirname, '../public/js/modules/download_assistant.js'), 'utf8');
+                const radarRouteSrc126 = fs.readFileSync(path.join(__dirname, '../src/routes/admin_radar_routes.js'), 'utf8');
+                const desktopMainSrc126 = fs.readFileSync(path.join(__dirname, '../desktop/main.js'), 'utf8');
+                const toolsBtnPos126 = indexHtml126.indexOf('id="btnHeaderTools"');
+                const servicesBtnPos126 = indexHtml126.indexOf('id="btnHeaderHome"');
+                const deskBtnPos126 = indexHtml126.indexOf('id="btnBackToOperator"');
+                assert(
+                    toolsBtnPos126 > 0 && servicesBtnPos126 > toolsBtnPos126 && deskBtnPos126 > servicesBtnPos126 &&
+                    indexHtml126.includes('id="btnHeaderHelp"') &&
+                    indexHtml126.includes('openOperatorHelpModal()') &&
+                    indexHtml126.includes('fa-landmark') &&
+                    indexHtml126.includes('Google மூலம் உள்நுழைக (1-Click)') &&
+                    shareFbSrc126.includes('919842367866') &&
+                    shareFbSrc126.includes('window.openOperatorHelpModal') &&
+                    dlAsstSrc126.includes('919842367866') &&
+                    dlAsstSrc126.includes("source: 'microsoft_store'") &&
+                    flightRecSrc126.includes('window.reportSilentAppError') &&
+                    flightRecSrc126.includes("'APP_UI_CRASH'") &&
+                    toolsJsSrc126.includes("'TOOL1_PDF_COMPRESS'") &&
+                    toolsJsSrc126.includes("'TOOL2_JPG_TO_PDF'") &&
+                    toolsJsSrc126.includes("'TOOL3_PHOTO_CROP'") &&
+                    toolsJsSrc126.includes("'TOOL4_DIGITAL_SIGN'") &&
+                    mergeJsSrc126.includes("'TOOL5_FRONT_BACK_MERGE'") &&
+                    radarRouteSrc126.includes("kind.startsWith('TOOL_')") &&
+                    radarRouteSrc126.includes("kind.startsWith('APP_')") &&
+                    desktopMainSrc126.includes("process.windowsStore ? 'microsoft_store' : 'direct_exe'"),
+                    'TEST 126.v1175ToolsHomeErrorRadarAndHelp: Tools-First Home header order, prominent Google login, WhatsApp 9842367866 help, 5-tool + UI crash radar & Store/EXE tracking verified'
+                );
+
+                passedCount += 11;
             }
 
             passedCount += cartridgeDirs81.length + 25;

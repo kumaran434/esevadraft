@@ -94,16 +94,18 @@ router.post('/api/telemetry/silent-alert', async (req, res) => {
             return res.json({ success: true, ...out });
         }
 
-        // Generic silent alert (e.g. SILENT_RUN_ABANDONED)
+        // Generic silent / tool / app crash alert (e.g. SILENT_RUN_ABANDONED, TOOL_ERROR, APP_UI_CRASH)
+        const allowedCustomKind = kind && (kind.startsWith('SILENT_') || kind.startsWith('TOOL_') || kind.startsWith('APP_'));
         const logged = await logOperatorError({
             serviceName: body.serviceName || 'GENERAL',
             step: body.step || 'SILENT_EVENT',
-            errorType: kind && kind.startsWith('SILENT_') ? kind : 'SILENT_RUN_ABANDONED',
+            errorType: allowedCustomKind ? kind : 'SILENT_RUN_ABANDONED',
             errorMessage: body.errorMessage || body.message || 'Silent operator issue reported',
             customerMobile: body.customerMobile || '',
             operatorUid: opUid,
             operatorName: opName,
             operatorMobile: opMob,
+            appVersion: body.appVersion || '',
             extraInfo: body.extraInfo && typeof body.extraInfo === 'object' ? body.extraInfo : {}
         });
         return res.json({ success: true, triggered: true, id: logged?.id || null });

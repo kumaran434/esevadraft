@@ -355,6 +355,7 @@
             }
         } catch (err) {
             console.error('PDF load error:', err);
+            if (typeof window.reportSilentAppError === 'function') window.reportSilentAppError('TOOL1_PDF_COMPRESS', 'TOOL_ERROR', err?.message || String(err), 'PDF_LOAD');
             if (metaEl) metaEl.innerText = `${formatSizeLabel(file.size)}`;
         }
     };
@@ -513,6 +514,7 @@
             }
         } catch (err) {
             console.error('Compress error:', err);
+            if (typeof window.reportSilentAppError === 'function') window.reportSilentAppError('TOOL1_PDF_COMPRESS', 'TOOL_ERROR', err?.message || String(err), 'COMPRESS');
             if (statusEl) statusEl.innerHTML = `<span style="color:#dc2626; font-weight:700;">⚠️ பிழை: ${err.message}</span>`;
         } finally {
             if (btn) {
@@ -610,6 +612,7 @@
             }
         } catch (err) {
             console.error('Compress & Split error:', err);
+            if (typeof window.reportSilentAppError === 'function') window.reportSilentAppError('TOOL1_PDF_COMPRESS', 'TOOL_ERROR', err?.message || String(err), 'COMPRESS_AND_SPLIT');
             if (statusEl) statusEl.innerHTML = `<span style="color:#dc2626; font-weight:700;">⚠️ பிழை: ${err.message}</span>`;
         } finally {
             if (btn) {
@@ -662,6 +665,7 @@
             }
         } catch (err) {
             console.error('Split error:', err);
+            if (typeof window.reportSilentAppError === 'function') window.reportSilentAppError('TOOL1_PDF_SPLIT', 'TOOL_ERROR', err?.message || String(err), 'SPLIT');
             if (statusEl) statusEl.innerHTML = `<span style="color:#dc2626; font-weight:700;">⚠️ பிழை: ${err.message}</span>`;
         } finally {
             if (btn) {
@@ -1309,6 +1313,7 @@
                 `;
             }
         } catch (err) {
+            if (typeof window.reportSilentAppError === 'function') window.reportSilentAppError('TOOL2_JPG_TO_PDF', 'TOOL_ERROR', err?.message || String(err), 'JPG_TO_PDF');
             if (resBox) resBox.innerHTML = `<div style="color:#dc2626; font-weight:700; margin-top:8px;">⚠️ பிழை: ${err.message}</div>`;
         } finally {
             if (btn) {
@@ -1388,6 +1393,7 @@
             }
         } catch (err) {
             console.error('PDF to JPG error:', err);
+            if (typeof window.reportSilentAppError === 'function') window.reportSilentAppError('TOOL2_PDF_TO_JPG', 'TOOL_ERROR', err?.message || String(err), 'PDF_TO_JPG');
             if (statusEl) statusEl.innerHTML = `<span style="color:#dc2626; font-weight:700;">⚠️ பிழை: ${err.message}</span>`;
         }
     };
@@ -1900,6 +1906,7 @@
                 `;
             }
         } catch (err) {
+            if (typeof window.reportSilentAppError === 'function') window.reportSilentAppError('TOOL3_PHOTO_CROP', 'TOOL_ERROR', err?.message || String(err), 'PHOTO_CROP');
             if (resBox) resBox.innerHTML = `<div style="color:#dc2626; font-weight:700;">⚠️ பிழை: ${err.message}</div>`;
         } finally {
             if (btn) {
@@ -2158,6 +2165,7 @@
             if (!data.success) throw new Error(data.error || 'JPG மாற்றத்தில் பிழை');
             triggerDownloadUrl(data.output.downloadUrl, data.output.filename);
         } catch (err) {
+            if (typeof window.reportSilentAppError === 'function') window.reportSilentAppError('TOOL4_DIGITAL_SIGN', 'TOOL_ERROR', err?.message || String(err), 'SIG_JPG_EXPORT');
             if (typeof showInAppToast === 'function') showInAppToast('⚠️ பிழை: ' + err.message, 'error');
         }
     };
@@ -2192,6 +2200,7 @@
                 statusEl.innerHTML = `<span style="color:#15803d; font-weight:800;">✅ வெள்ளை பின்னணி நீக்கப்பட்டது (${data.sizeKb} KB)</span>`;
             }
         } catch (err) {
+            if (typeof window.reportSilentAppError === 'function') window.reportSilentAppError('TOOL4_DIGITAL_SIGN', 'TOOL_ERROR', err?.message || String(err), 'WHITE_PAPER_CLEAN');
             if (statusEl) statusEl.innerHTML = `<span style="color:#dc2626; font-weight:700;">⚠️ பிழை: ${err.message}</span>`;
         }
     };
@@ -2411,6 +2420,7 @@
             selectTool4DocPage(0);
         } catch (err) {
             console.error('Document sign load error:', err);
+            if (typeof window.reportSilentAppError === 'function') window.reportSilentAppError('TOOL4_DIGITAL_SIGN', 'TOOL_ERROR', err?.message || String(err), 'DOC_LOAD');
             const msg = '⚠️ ஆவணத்தை ஏற்றுவதில் பிழை: ' + (err && err.message ? err.message : 'PDF/படம் பழுதடைந்திருக்கலாம்.');
             setTool4DocStatus(msg, true);
             if (typeof showInAppToast === 'function') showInAppToast(msg, 'error');
@@ -2825,6 +2835,7 @@
                 `;
             }
         } catch (err) {
+            if (typeof window.reportSilentAppError === 'function') window.reportSilentAppError('TOOL4_DIGITAL_SIGN', 'TOOL_ERROR', err?.message || String(err), 'SIGNED_PDF_EXPORT');
             if (resBox) resBox.innerHTML = `<div style="color:#dc2626; font-weight:700; margin-top:8px;">⚠️ பிழை: ${err.message}</div>`;
         } finally {
             if (btn) {

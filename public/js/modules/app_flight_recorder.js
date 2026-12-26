@@ -15,6 +15,61 @@
     const MAX_BREADCRUMBS = 35;
     const ringBuffer = [];
     let lastDumpTime = 0;
+    const recentCloudErrorMap = new Map();
+
+    function getAppVersionSafe() {
+        try {
+            const el = document.querySelector('.app-version-num');
+            if (el && el.textContent) return el.textContent.replace(/^v/i, '').trim();
+        } catch (_) {}
+        return '1.1.75';
+    }
+
+    function reportSilentAppError(serviceName, errorType, message, step, extra = {}) {
+        try {
+            const cleanSvc = String(serviceName || 'DESKTOP_APP_UI').trim().slice(0, 60);
+            const cleanType = String(errorType || 'APP_UI_CRASH').trim().toUpperCase().slice(0, 50);
+            const cleanMsg = String(message || 'Unknown error').replace(/\b\d{12}\b/g, 'XXXXXXXXXXXX').trim().slice(0, 240);
+            const cleanStep = String(step || 'RUNTIME').trim().slice(0, 60);
+            if (!cleanMsg || cleanMsg === 'Script error.') return;
+
+            const fp = `${cleanSvc}|${cleanType}|${cleanStep}|${cleanMsg.slice(0, 80)}`;
+            const now = Date.now();
+            if (recentCloudErrorMap.has(fp) && (now - recentCloudErrorMap.get(fp)) < 15000) return;
+            recentCloudErrorMap.set(fp, now);
+            if (recentCloudErrorMap.size > 40) recentCloudErrorMap.clear();
+
+            const opUid = localStorage.getItem('eseva_operator_uid') || '';
+            const opName = localStorage.getItem('eseva_operator_name') || localStorage.getItem('eseva_user_name') || '';
+            const opMob = localStorage.getItem('eseva_operator_mobile') || '';
+            const snap = getDomSnapshot();
+
+            fetch('/api/telemetry/silent-alert', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'x-operator-uid': opUid,
+                    'x-operator-name': opName
+                },
+                body: JSON.stringify({
+                    serviceName: cleanSvc,
+                    kind: cleanType,
+                    errorType: cleanType,
+                    step: cleanStep,
+                    errorMessage: cleanMsg,
+                    operatorUid: opUid,
+                    operatorName: opName,
+                    operatorMobile: opMob,
+                    appVersion: getAppVersionSafe(),
+                    extraInfo: {
+                        activePanelId: snap.activePanelId || null,
+                        ...(extra && typeof extra === 'object' ? extra : {})
+                    }
+                })
+            }).catch(() => {});
+        } catch (_) {}
+    }
+    window.reportSilentAppError = reportSilentAppError;
 
     function addBreadcrumb(tag, text) {
         try {
@@ -60,6 +115,16 @@
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(payload)
             }).catch(() => {});
+
+            // Forward real crashes & 5xx server failures silently to Cloud Admin Radar
+            const isCriticalCrash = (
+                type === 'UNHANDLED_ERROR' ||
+                type === 'PROMISE_REJECTION' ||
+                /^API_STATUS_5\d\d$/.test(String(type || ''))
+            );
+            if (isCriticalCrash) {
+                reportSilentAppError('DESKTOP_APP_UI', 'APP_UI_CRASH', payload.reason, type, extra);
+            }
         } catch (_) {}
     }
 

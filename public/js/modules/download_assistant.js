@@ -242,7 +242,7 @@
                         <div style="font-size:12px; font-weight:800; color:#065f46; margin-bottom:6px;">⚡ உடனடித் தீர்வு — 1-கிளிக்:</div>
                         <div style="display:flex; gap:8px; flex-wrap:wrap;">
                             <a href="https://apps.microsoft.com/detail/9N0DPKVZ55MB" target="_blank" rel="noopener" style="flex:1; min-width:150px; height:34px; padding:0 10px; border-radius:8px; background:#18181b; color:#ffffff; font-size:11.5px; font-weight:800; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:5px;">💻 Microsoft Store-இல் நிறுவு</a>
-                            <a href="https://wa.me/919790170026?text=${encodeURIComponent('வணக்கம்! eSevaDraft Desktop டவுன்லோட் / இன்ஸ்டால் செய்வதில் உதவி தேவை.')}" target="_blank" rel="noopener" style="flex:1; min-width:150px; height:34px; padding:0 10px; border-radius:8px; background:#059669; color:#ffffff; font-size:11.5px; font-weight:800; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:5px;">📲 WhatsApp உதவி</a>
+                            <a href="https://wa.me/919842367866?text=${encodeURIComponent('வணக்கம்! eSevaDraft Desktop டவுன்லோட் / இன்ஸ்டால் செய்வதில் உதவி தேவை.')}" target="_blank" rel="noopener" style="flex:1; min-width:150px; height:34px; padding:0 10px; border-radius:8px; background:#059669; color:#ffffff; font-size:11.5px; font-weight:800; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:5px;">📲 WhatsApp உதவி</a>
                         </div>
                     </div>
                     <div style="font-weight:700; margin-bottom:8px;">அல்லது உங்கள் மொபைல் எண்ணைக் கொடுங்கள் — நாங்களே அழைத்து உதவுவோம்:</div>
@@ -331,6 +331,13 @@
             if (el.dataset.esevaDlBound === '1') return;
             el.dataset.esevaDlBound = '1';
             el.addEventListener('click', (e) => handleDownloadTriggerClick(e, el));
+        });
+        document.querySelectorAll('a[href*="apps.microsoft.com/detail/9N0DPKVZ55MB"]').forEach(el => {
+            if (el.dataset.esevaStoreBound === '1') return;
+            el.dataset.esevaStoreBound = '1';
+            el.addEventListener('click', () => {
+                sendFunnelTelemetry('DOWNLOAD_CLICKED', { source: 'microsoft_store' });
+            });
         });
     }
 

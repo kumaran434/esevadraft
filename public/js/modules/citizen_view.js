@@ -473,6 +473,8 @@
                     if (saveDraftBtn) saveDraftBtn.style.display = 'inline-flex';
                     if (resetHeaderBtn) resetHeaderBtn.style.display = 'inline-flex';
                     if (homeHeaderBtn) homeHeaderBtn.style.display = 'inline-flex';
+                    const helpHeaderBtn = document.getElementById('btnHeaderHelp');
+                    if (helpHeaderBtn) helpHeaderBtn.style.display = 'inline-flex';
 
                     if (webDlView) webDlView.style.display = 'none';
                     if (workArea) workArea.style.display = 'block';
