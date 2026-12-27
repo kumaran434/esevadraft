@@ -259,6 +259,88 @@ function registerIpcHandlers({ getMainWindow, getActiveModule, setActiveModule }
         }
     });
 
+    ipcMain.handle('print-document-direct', async (_event, payload) => {
+        try {
+            const { BrowserWindow } = require('electron');
+            const os = require('os');
+            const { html, pdfBase64, title = 'eSevaDraft Print', landscape = false } = payload || {};
+
+            // Mode A: High-precision HTML print (Images, Passport Photo Sheets, ID Card A4, rendered PDF pages)
+            if (html && typeof html === 'string') {
+                const printDir = path.join(os.tmpdir(), 'esevadraft_print_jobs');
+                if (!fs.existsSync(printDir)) fs.mkdirSync(printDir, { recursive: true });
+                const tempHtmlPath = path.join(printDir, `print_${Date.now()}.html`);
+                fs.writeFileSync(tempHtmlPath, html, 'utf8');
+
+                const printWin = new BrowserWindow({
+                    show: false,
+                    width: 900,
+                    height: 1100,
+                    title,
+                    webPreferences: {
+                        sandbox: true,
+                        contextIsolation: true,
+                        nodeIntegration: false
+                    }
+                });
+
+                const cleanupTemp = () => {
+                    try { if (!printWin.isDestroyed()) printWin.destroy(); } catch (_) {}
+                    try { if (fs.existsSync(tempHtmlPath)) fs.unlinkSync(tempHtmlPath); } catch (_) {}
+                };
+
+                await printWin.loadFile(tempHtmlPath);
+                await new Promise(r => setTimeout(r, 350));
+
+                return await new Promise((resolve) => {
+                    printWin.webContents.print({
+                        silent: false,
+                        printBackground: true,
+                        landscape: Boolean(landscape)
+                    }, (success, failureReason) => {
+                        setTimeout(cleanupTemp, 500);
+                        if (!success && failureReason && failureReason !== 'cancelled') {
+                            resolve({ success: false, error: failureReason });
+                        } else {
+                            resolve({ success: true, cancelled: failureReason === 'cancelled' });
+                        }
+                    });
+                });
+            }
+
+            // Mode B: Fallback large PDF viewer window (for >20-page PDFs with Chromium native PDF print button)
+            if (pdfBase64 && typeof pdfBase64 === 'string') {
+                const cleanBase64 = pdfBase64.replace(/^data:[^;]+;base64,/, '');
+                const buffer = Buffer.from(cleanBase64, 'base64');
+                const printDir = path.join(os.tmpdir(), 'esevadraft_print_jobs');
+                if (!fs.existsSync(printDir)) fs.mkdirSync(printDir, { recursive: true });
+                const tempPdfPath = path.join(printDir, `doc_${Date.now()}.pdf`);
+                fs.writeFileSync(tempPdfPath, buffer);
+
+                const pdfWin = new BrowserWindow({
+                    show: true,
+                    width: 980,
+                    height: 760,
+                    title: `🖨️ ${title} — அச்சு முன்னோட்டம் (Ctrl+P)`,
+                    autoHideMenuBar: true,
+                    webPreferences: {
+                        plugins: true,
+                        contextIsolation: true
+                    }
+                });
+                pdfWin.on('closed', () => {
+                    try { if (fs.existsSync(tempPdfPath)) fs.unlinkSync(tempPdfPath); } catch (_) {}
+                });
+                await pdfWin.loadFile(tempPdfPath);
+                return { success: true, mode: 'pdf-preview-window' };
+            }
+
+            return { success: false, error: 'Nothing to print' };
+        } catch (e) {
+            return { success: false, error: e.message };
+        }
+    });
+
     ipcMain.handle('restore-focus', async () => {
         try {
             const win = getMainWindow();

@@ -597,6 +597,20 @@ async function buildAdminRadarSnapshot(options = {}) {
         downloadFunnel = await getDownloadFunnelSummary({ includeCloud: true });
     } catch (_) {}
 
+    let usageSummary = {
+        totalEvents: 0,
+        todayTotal: 0,
+        totalTools: 0,
+        totalServices: 0,
+        toolBreakdown: {},
+        serviceBreakdown: {},
+        operatorBreakdown: {}
+    };
+    try {
+        const { getUsageSummary } = require('./usage_counter_service');
+        usageSummary = await getUsageSummary({ includeCloud: true });
+    } catch (_) {}
+
     return {
         enabled: true,
         generatedAt: new Date().toISOString(),
@@ -606,6 +620,7 @@ async function buildAdminRadarSnapshot(options = {}) {
         totalCriticalGroups: criticalGroups.length,
         totalSilentGroups: silentGroups.length,
         downloadFunnel,
+        usageSummary,
         feedbackCount: visibleFeedbacks.length,
         learnedCount,
         minPromoteCount: MIN_PROMOTE_COUNT,

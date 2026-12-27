@@ -586,6 +586,7 @@
                 const pdfBlob = new Blob([pdfBytes], { type: 'application/pdf' });
                 const fileName = `eSevaDraft_Merged_FrontBack_${targetKb}KB.pdf`;
                 await saveBlobDownload(pdfBlob, fileName);
+                if (typeof window.trackEsevaUsage === 'function') window.trackEsevaUsage('TOOL5_FRONT_BACK_MERGE_PDF', 'TOOL');
                 if (resBox) {
                     resBox.innerHTML = `<div style="background:#ecfdf5;border:1.5px solid #86efac;border-radius:9px;padding:10px 13px;color:#065f46;font-size:12px;font-weight:800;">✅ PDF பதிவிறக்கப்பட்டது: ${fileName} (${(pdfBlob.size / 1024).toFixed(1)} KB • ${width}×${height}px)</div>`;
                 }
@@ -593,6 +594,7 @@
                 const { blob, width, height } = await encodeMergedToTargetKb(merged, targetKb);
                 const fileName = `eSevaDraft_Merged_FrontBack_${targetKb}KB.jpg`;
                 await saveBlobDownload(blob, fileName);
+                if (typeof window.trackEsevaUsage === 'function') window.trackEsevaUsage('TOOL5_FRONT_BACK_MERGE_JPG', 'TOOL');
                 if (resBox) {
                     resBox.innerHTML = `<div style="background:#eff6ff;border:1.5px solid #93c5fd;border-radius:9px;padding:10px 13px;color:#1e40af;font-size:12px;font-weight:800;">✅ JPG பதிவிறக்கப்பட்டது: ${fileName} (${(blob.size / 1024).toFixed(1)} KB • ${width}×${height}px)</div>`;
                 }
@@ -602,6 +604,47 @@
             if (resBox) resBox.innerHTML = `<div style="color:#dc2626;font-size:12px;font-weight:700;">⚠️ பிழை: ${err.message}</div>`;
         } finally {
             if (btn) { btn.disabled = false; btn.innerHTML = origHtml; }
+        }
+    };
+
+    window.printTool5Merged = async function () {
+        const merged = buildMergedCanvas();
+        if (!merged) {
+            const resBox = document.getElementById('tool5ResultBox');
+            if (resBox) resBox.innerHTML = '<div style="color:#dc2626;font-size:12px;font-weight:700;">⚠️ முதலில் முன் &amp; பின் படங்களை அப்லோட் செய்யவும்!</div>';
+            return;
+        }
+        const dataUrl = merged.toDataURL('image/jpeg', 0.95);
+        if (typeof window.printToolOutput === 'function') {
+            await window.printToolOutput(dataUrl, 'eSevaDraft_FrontBack_Merged.jpg');
+        }
+    };
+
+    window.printTool5IdCardA4 = async function () {
+        const c1 = cropSideToCanvas('front');
+        const c2 = cropSideToCanvas('back');
+        if (!c1 && !c2) {
+            const resBox = document.getElementById('tool5ResultBox');
+            if (resBox) resBox.innerHTML = '<div style="color:#dc2626;font-size:12px;font-weight:700;">⚠️ முதலில் முன் &amp; பின் கார்டு படங்களை அப்லோட் செய்யவும்!</div>';
+            return;
+        }
+        const fUrl = c1 ? c1.toDataURL('image/jpeg', 0.96) : null;
+        const bUrl = c2 ? c2.toDataURL('image/jpeg', 0.96) : null;
+        if (typeof window.printIdCardExactA4 === 'function') {
+            await window.printIdCardExactA4(fUrl, bUrl);
+        }
+    };
+
+    window.copyTool5Merged = async function () {
+        const merged = buildMergedCanvas();
+        if (!merged) {
+            const resBox = document.getElementById('tool5ResultBox');
+            if (resBox) resBox.innerHTML = '<div style="color:#dc2626;font-size:12px;font-weight:700;">⚠️ முதலில் முன் &amp; பின் படங்களை அப்லோட் செய்யவும்!</div>';
+            return;
+        }
+        const dataUrl = merged.toDataURL('image/jpeg', 0.93);
+        if (typeof window.copyToolOutputToClipboard === 'function') {
+            await window.copyToolOutputToClipboard(dataUrl, 'eSevaDraft_FrontBack_Merged.jpg');
         }
     };
 

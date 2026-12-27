@@ -10114,7 +10114,35 @@ async function runTests() {
                     'TEST 126.v1175CleanSlimInstallerAndFastBoot: Installer excludes public/logs & public/receipts junk and update progress stays visible until setup finishes'
                 );
 
-                passedCount += 12;
+                // Scenario 13: Verify v1.1.76 Native Windows Print IPC, Passport Photo Sheet, ID Card A4 Print, Tool 6 PDF Merge & e-Aadhaar Unlock, and Zero-PII Usage Counter
+                const ipcSrc126 = fs.readFileSync(path.join(__dirname, '../desktop/ipc_handlers.js'), 'utf8');
+                const preloadSrc126 = fs.readFileSync(path.join(__dirname, '../desktop/preload.js'), 'utf8');
+                const printUsageSrc126 = fs.readFileSync(path.join(__dirname, '../public/js/modules/eseva_print_and_usage.js'), 'utf8');
+                const tool6Src126 = fs.readFileSync(path.join(__dirname, '../public/js/modules/eseva_pdf_merge_unlock.js'), 'utf8');
+                const usageSvc126 = require('../src/services/usage_counter_service');
+                const sumSample126 = usageSvc126.summarizeUsageList([
+                    { category: 'TOOL', action: 'TOOL1_PDF_COMPRESS', operatorName: 'OpA', timestamp: new Date().toISOString() },
+                    { category: 'TOOL', action: 'TOOL6_PDF_UNLOCK', operatorName: 'OpA', timestamp: new Date().toISOString() },
+                    { category: 'SERVICE', action: 'SERVICE_TNPDS_NEW_CARD', operatorName: 'OpB', timestamp: new Date().toISOString() }
+                ]);
+                assert(
+                    ipcSrc126.includes("ipcMain.handle('print-document-direct'") &&
+                    preloadSrc126.includes('printDocumentDirect:') &&
+                    printUsageSrc126.includes('window.printToolOutput') &&
+                    printUsageSrc126.includes('window.openPassportSheetModal') &&
+                    printUsageSrc126.includes('window.printIdCardExactA4') &&
+                    printUsageSrc126.includes('window.copyToolOutputToClipboard') &&
+                    tool6Src126.includes('window.runTool6PdfMerge') &&
+                    tool6Src126.includes('window.runTool6PdfUnlock') &&
+                    indexHtml126.includes('id="toolTabBtn-pdf-merge-unlock"') &&
+                    indexHtml126.includes('id="btnTool5PrintIdCardA4"') &&
+                    sumSample126.totalTools === 2 &&
+                    sumSample126.totalServices === 1 &&
+                    sumSample126.operatorBreakdown['OpA'] === 2,
+                    'TEST 126.v1176DirectPrintTool6AndUsageCounter: Native Windows Print, Passport Sheet, ID Card A4, Tool 6 PDF Merge/Unlock & Zero-PII Usage Counter verified'
+                );
+
+                passedCount += 13;
             }
 
             passedCount += cartridgeDirs81.length + 25;

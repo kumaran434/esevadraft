@@ -53,6 +53,9 @@ contextBridge.exposeInMainWorld('esevaDesktopBridge', {
     // Native OS File Clipboard Copy (allows instant Ctrl+V PDF attachment inside WhatsApp!)
     copyFileToClipboard: (payload) => ipcRenderer.invoke('copy-file-to-clipboard', payload),
 
+    // Native Windows Direct Print Dialog (for Images, Passport Sheets, ID Card A4 & PDFs)
+    printDocumentDirect: (payload) => ipcRenderer.invoke('print-document-direct', payload),
+
     // Listen for download completion event
     onDownloadCompleted: (callback) => {
         ipcRenderer.on('download-completed', (_event, info) => callback(info));

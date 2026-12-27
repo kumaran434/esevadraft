@@ -358,9 +358,29 @@
     function renderDownloadFunnelTab(funnel) {
         const f = funnel || { counts: {}, conversionPct: 0, reasonBreakdown: {}, osBreakdown: {}, recentReports: [] };
         const c = f.counts || {};
+        const u = (latestRadarData && latestRadarData.usageSummary) || { totalTools: 0, totalServices: 0, todayTotal: 0, toolBreakdown: {}, serviceBreakdown: {}, operatorBreakdown: {} };
         const issuesTotal = (c.linkFailed || 0) + (c.helpReported || 0) + (c.incompatible || 0);
 
+        const toolPills = Object.entries(u.toolBreakdown || {}).sort((a, b) => b[1] - a[1]).slice(0, 8)
+            .map(([k, v]) => `<span style="background:#ffffff; border:1px solid #d1fae5; border-radius:7px; padding:4px 9px; font-size:11px; font-weight:700; color:#065f46;">${escapeHtml(k)} <b>×${v}</b></span>`).join('');
+        const svcPills = Object.entries(u.serviceBreakdown || {}).sort((a, b) => b[1] - a[1]).slice(0, 6)
+            .map(([k, v]) => `<span style="background:#ffffff; border:1px solid #bfdbfe; border-radius:7px; padding:4px 9px; font-size:11px; font-weight:700; color:#1e40af;">${escapeHtml(k)} <b>×${v}</b></span>`).join('');
+        const opPills = Object.entries(u.operatorBreakdown || {}).sort((a, b) => b[1] - a[1]).slice(0, 8)
+            .map(([k, v]) => `<span style="background:#ffffff; border:1px solid #e2e8f0; border-radius:7px; padding:4px 9px; font-size:11px; font-weight:700; color:#1e293b;">👤 ${escapeHtml(k)} <b>×${v}</b></span>`).join('');
+
         let html = `
+            <div style="background:#f0fdf4; border:1.5px solid #a7f3d0; border-radius:12px; padding:12px 14px; margin-bottom:14px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+                    <div style="font-size:12.5px; font-weight:800; color:#065f46;">📊 நேரலை ஆப் பயன்பாடு (Zero-PII Usage Counter)</div>
+                    <div style="display:flex; gap:8px; font-size:11.5px; font-weight:800;">
+                        <span style="background:#ffffff; border:1px solid #86efac; color:#047857; padding:3px 9px; border-radius:999px;">🛠️ டூல்ஸ்: ${u.totalTools || 0}</span>
+                        <span style="background:#ffffff; border:1px solid #93c5fd; color:#1d4ed8; padding:3px 9px; border-radius:999px;">🏛️ அரசு சேவை: ${u.totalServices || 0}</span>
+                        <span style="background:#18181b; color:#ffffff; padding:3px 9px; border-radius:999px;">இன்று: ${u.todayTotal || 0}</span>
+                    </div>
+                </div>
+                ${toolPills || svcPills ? `<div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:${opPills ? '7px' : '0'};">${toolPills}${svcPills}</div>` : '<div style="font-size:11.5px; color:#047857;">v1.1.76 ஆபரேட்டர்கள் டூல்ஸ் / ரேஷன் கார்டு பயன்படுத்தியதும் இங்கே எண்ணிக்கை உடனே தோன்றும்.</div>'}
+                ${opPills ? `<div style="display:flex; flex-wrap:wrap; gap:6px;">${opPills}</div>` : ''}
+            </div>
             <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(145px, 1fr)); gap:10px; margin-bottom:14px;">
                 <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:10px 12px;">
                     <div style="font-size:11px; font-weight:700; color:#475569;">📥 டவுன்லோட் கிளிக்</div>

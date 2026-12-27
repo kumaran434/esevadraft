@@ -163,10 +163,10 @@
         }
     };
 
-    // Switch between the 4 Tools inside #panel-tools
+    // Switch between the 6 Tools inside #panel-tools
     window.switchEsevaToolSubTab = function (toolKey) {
         ensurePdfJsWorker();
-        const keys = ['pdf-comp-split', 'jpg-pdf', 'photo-crop', 'digital-sign', 'front-back-merge'];
+        const keys = ['pdf-comp-split', 'jpg-pdf', 'photo-crop', 'digital-sign', 'front-back-merge', 'pdf-merge-unlock'];
         keys.forEach(k => {
             const pane = document.getElementById(`toolPane-${k}`);
             const btn = document.getElementById(`toolTabBtn-${k}`);
@@ -489,8 +489,11 @@
 
             // Immediately auto-trigger the file download
             triggerDownloadUrl(data.mainFile.downloadUrl, data.mainFile.filename);
+            if (typeof window.trackEsevaUsage === 'function') window.trackEsevaUsage('TOOL1_PDF_COMPRESS', 'TOOL');
 
             if (resultsBox) {
+                const safeUrl1 = String(data.mainFile.downloadUrl).replace(/'/g, "\\'");
+                const safeName1 = String(data.mainFile.filename).replace(/'/g, "\\'");
                 resultsBox.innerHTML = `
                     <div style="background:#f0fdf4; border:1.5px solid #86efac; border-radius:10px; padding:12px 14px; margin-top:10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
                         <div>
@@ -498,14 +501,20 @@
                                 <i class="fa-solid fa-file-circle-check" style="color:#16a34a;"></i> ${data.mainFile.filename} (${newKb} KB)
                             </div>
                             <div style="font-size:11px; color:#15803d; margin-top:2px;">
-                                📥 கோப்பு உங்கள் கம்ப்யூட்டரில் தானாகவே பதிவிறக்கம் செய்யப்பட்டது. மீண்டும் பதிவிறக்க கீழே உள்ள பட்டனைப் பயன்படுத்தலாம்.
+                                📥 கோப்பு உங்கள் கம்ப்யூட்டரில் தானாகவே பதிவிறக்கம் செய்யப்பட்டது. நேராக பிரிண்ட் அல்லது Copy செய்யலாம்.
                             </div>
                         </div>
-                        <div style="display:flex; gap:8px; align-items:center;">
-                            <a href="${data.mainFile.downloadUrl}?inline=1" target="_blank" style="height:32px; padding:0 12px; background:white; border:1.5px solid #86efac; color:#166534; border-radius:6px; font-size:11.5px; font-weight:700; text-decoration:none; display:inline-flex; align-items:center; gap:5px;">
+                        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                            <button type="button" onclick="printToolOutput('${safeUrl1}', '${safeName1}')" style="height:32px; padding:0 12px; background:#18181b; color:#ffffff; border:none; border-radius:6px; font-size:11.5px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:5px;">
+                                <i class="fa-solid fa-print"></i> பிரிண்ட்
+                            </button>
+                            <button type="button" onclick="copyToolOutputToClipboard('${safeUrl1}', '${safeName1}')" style="height:32px; padding:0 10px; background:white; border:1px solid #d4d4d8; color:#18181b; border-radius:6px; font-size:11.5px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:5px;">
+                                <i class="fa-regular fa-copy"></i> Copy
+                            </button>
+                            <a href="${data.mainFile.downloadUrl}?inline=1" target="_blank" style="height:32px; padding:0 10px; background:white; border:1.5px solid #86efac; color:#166534; border-radius:6px; font-size:11.5px; font-weight:700; text-decoration:none; display:inline-flex; align-items:center; gap:5px;">
                                 <i class="fa-solid fa-eye"></i> பார்
                             </a>
-                            <a href="${data.mainFile.downloadUrl}" download="${data.mainFile.filename}" style="height:32px; padding:0 14px; background:#16a34a; color:white; border-radius:6px; font-size:11.5px; font-weight:800; text-decoration:none; display:inline-flex; align-items:center; gap:5px;">
+                            <a href="${data.mainFile.downloadUrl}" download="${data.mainFile.filename}" style="height:32px; padding:0 13px; background:#059669; color:white; border-radius:6px; font-size:11.5px; font-weight:800; text-decoration:none; display:inline-flex; align-items:center; gap:5px;">
                                 <i class="fa-solid fa-download"></i> பதிவிறக்கு
                             </a>
                         </div>
@@ -587,7 +596,10 @@
                     statusEl.innerHTML = `<span style="color:#15803d; font-weight:800;">✅ சுருக்கப்பட்டது (${origKb} KB ➔ ${newKb} KB)!</span>`;
                 }
                 triggerDownloadUrl(data.mainFile.downloadUrl, data.mainFile.filename);
+                if (typeof window.trackEsevaUsage === 'function') window.trackEsevaUsage('TOOL1_PDF_COMPRESS_SPLIT', 'TOOL');
                 if (resultsBox) {
+                    const safeUrl1b = String(data.mainFile.downloadUrl).replace(/'/g, "\\'");
+                    const safeName1b = String(data.mainFile.filename).replace(/'/g, "\\'");
                     resultsBox.innerHTML = `
                         <div style="background:#f0fdf4; border:1.5px solid #86efac; border-radius:10px; padding:12px 14px; margin-top:10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
                             <div>
@@ -598,11 +610,14 @@
                                     📥 கோப்பு பதிவிறக்கம் தொடங்கியது!
                                 </div>
                             </div>
-                            <div style="display:flex; gap:8px; align-items:center;">
-                                <a href="${data.mainFile.downloadUrl}?inline=1" target="_blank" style="height:32px; padding:0 12px; background:white; border:1.5px solid #86efac; color:#166534; border-radius:6px; font-size:11.5px; font-weight:700; text-decoration:none; display:inline-flex; align-items:center; gap:5px;">
-                                    <i class="fa-solid fa-eye"></i> பார்
-                                </a>
-                                <a href="${data.mainFile.downloadUrl}" download="${data.mainFile.filename}" style="height:32px; padding:0 14px; background:#16a34a; color:white; border-radius:6px; font-size:11.5px; font-weight:800; text-decoration:none; display:inline-flex; align-items:center; gap:5px;">
+                            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                                <button type="button" onclick="printToolOutput('${safeUrl1b}', '${safeName1b}')" style="height:32px; padding:0 12px; background:#18181b; color:#ffffff; border:none; border-radius:6px; font-size:11.5px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:5px;">
+                                    <i class="fa-solid fa-print"></i> பிரிண்ட்
+                                </button>
+                                <button type="button" onclick="copyToolOutputToClipboard('${safeUrl1b}', '${safeName1b}')" style="height:32px; padding:0 10px; background:white; border:1px solid #d4d4d8; color:#18181b; border-radius:6px; font-size:11.5px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:5px;">
+                                    <i class="fa-regular fa-copy"></i> Copy
+                                </button>
+                                <a href="${data.mainFile.downloadUrl}" download="${data.mainFile.filename}" style="height:32px; padding:0 13px; background:#059669; color:white; border-radius:6px; font-size:11.5px; font-weight:800; text-decoration:none; display:inline-flex; align-items:center; gap:5px;">
                                     <i class="fa-solid fa-download"></i> பதிவிறக்கு
                                 </a>
                             </div>
@@ -691,10 +706,13 @@
                     📄 ${pt.pageRange || ''} (${pt.pageCount || 1} பக்கம்)
                 </div>
                 <div style="display:flex; gap:5px;">
+                    <button type="button" onclick="printToolOutput('${String(pt.downloadUrl).replace(/'/g, "\\'")}', '${String(pt.filename).replace(/'/g, "\\'")}')" title="பிரிண்ட்" style="height:30px; padding:0 8px; background:#18181b; border:none; color:#ffffff; border-radius:6px; font-size:11px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center;">
+                        <i class="fa-solid fa-print"></i>
+                    </button>
                     <a href="${pt.downloadUrl}?inline=1" target="_blank" style="height:30px; padding:0 8px; background:#f8fafc; border:1px solid #cbd5e1; color:#334155; border-radius:6px; font-size:11px; font-weight:700; text-decoration:none; display:inline-flex; align-items:center;">
                         <i class="fa-solid fa-eye"></i>
                     </a>
-                    <a href="${pt.downloadUrl}" download="${pt.filename}" style="flex:1; height:30px; background:#2563eb; color:white; border-radius:6px; font-size:11px; font-weight:700; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:4px;">
+                    <a href="${pt.downloadUrl}" download="${pt.filename}" style="flex:1; height:30px; background:#059669; color:white; border-radius:6px; font-size:11px; font-weight:700; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:4px;">
                         <i class="fa-solid fa-download"></i> பதிவிறக்கு
                     </a>
                 </div>
@@ -1289,8 +1307,11 @@
 
             // Immediately auto-trigger PDF download to user's computer
             triggerDownloadUrl(data.output.downloadUrl, data.output.filename);
+            if (typeof window.trackEsevaUsage === 'function') window.trackEsevaUsage('TOOL2_JPG_TO_PDF', 'TOOL');
 
             if (resBox) {
+                const safeUrl2 = String(data.output.downloadUrl).replace(/'/g, "\\'");
+                const safeName2 = String(data.output.filename).replace(/'/g, "\\'");
                 resBox.innerHTML = `
                     <div style="background:#f0fdf4; border:1.5px solid #86efac; border-radius:10px; padding:12px 14px; margin-top:10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
                         <div>
@@ -1301,11 +1322,14 @@
                                 📥 PDF உங்கள் கணினியில் தானாகப் பதிவிறக்கப்பட்டது!
                             </div>
                         </div>
-                        <div style="display:flex; gap:8px;">
-                            <a href="${data.output.downloadUrl}?inline=1" target="_blank" style="height:32px; padding:0 12px; background:white; border:1.5px solid #86efac; color:#166534; border-radius:6px; font-size:11.5px; font-weight:700; text-decoration:none; display:inline-flex; align-items:center; gap:5px;">
-                                <i class="fa-solid fa-eye"></i> பார்
-                            </a>
-                            <a href="${data.output.downloadUrl}" download="${data.output.filename}" style="height:32px; padding:0 14px; background:#16a34a; color:white; border-radius:6px; font-size:11.5px; font-weight:800; text-decoration:none; display:inline-flex; align-items:center; gap:5px;">
+                        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                            <button type="button" onclick="printToolOutput('${safeUrl2}', '${safeName2}')" style="height:32px; padding:0 12px; background:#18181b; color:#ffffff; border:none; border-radius:6px; font-size:11.5px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:5px;">
+                                <i class="fa-solid fa-print"></i> பிரிண்ட்
+                            </button>
+                            <button type="button" onclick="copyToolOutputToClipboard('${safeUrl2}', '${safeName2}')" style="height:32px; padding:0 10px; background:white; border:1px solid #d4d4d8; color:#18181b; border-radius:6px; font-size:11.5px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:5px;">
+                                <i class="fa-regular fa-copy"></i> Copy
+                            </button>
+                            <a href="${data.output.downloadUrl}" download="${data.output.filename}" style="height:32px; padding:0 13px; background:#059669; color:white; border-radius:6px; font-size:11.5px; font-weight:800; text-decoration:none; display:inline-flex; align-items:center; gap:5px;">
                                 <i class="fa-solid fa-download"></i> PDF பதிவிறக்கு
                             </a>
                         </div>
@@ -1888,20 +1912,33 @@
             const data = await res.json();
             if (!data.success) throw new Error(data.error || 'புகைப்படம் சுருக்குவதில் பிழை');
 
+            if (typeof window.trackEsevaUsage === 'function') window.trackEsevaUsage('TOOL3_PHOTO_CROP', 'TOOL');
+            window.__lastTool3PhotoDataUrl = data.dataUrl;
             if (resBox) {
+                const safeUrl3 = String(data.output.downloadUrl).replace(/'/g, "\\'");
+                const safeName3 = String(data.output.filename).replace(/'/g, "\\'");
                 resBox.innerHTML = `
-                    <div style="background:#f0fdf4; border:1.5px solid #86efac; border-radius:10px; padding:12px 14px; display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap;">
+                    <div style="background:#f0fdf4; border:1.5px solid #86efac; border-radius:10px; padding:12px 14px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
                         <div style="display:flex; align-items:center; gap:12px;">
-                            <img src="${data.dataUrl}" style="width:74px; height:86px; object-fit:contain; background:white; border:2px solid #16a34a; border-radius:6px; padding:2px;">
+                            <img src="${data.dataUrl}" style="width:74px; height:86px; object-fit:contain; background:white; border:2px solid #059669; border-radius:6px; padding:2px;">
                             <div>
                                 <div style="font-size:13px; font-weight:800; color:#065f46;">
                                     ✅ தயார்: ${data.width} × ${data.height} px • <span style="background:#dcfce7; padding:2px 7px; border-radius:5px;">${data.sizeKb} KB</span>
                                 </div>
+                                <div style="font-size:11px; color:#047857; margin-top:3px;">1 கிளிக்கில் பாஸ்போர்ட் ஷீட் (6/8/12 போட்டோ) பிரிண்ட் எடுக்கலாம்!</div>
                             </div>
                         </div>
-                        <a href="${data.output.downloadUrl}" download="${data.output.filename}" style="height:34px; padding:0 16px; background:#16a34a; color:white; border-radius:8px; font-size:12px; font-weight:800; text-decoration:none; display:inline-flex; align-items:center; gap:6px;">
-                            <i class="fa-solid fa-download"></i> போட்டோ பதிவிறக்கு (${data.sizeKb} KB)
-                        </a>
+                        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                            <button type="button" onclick="openPassportSheetModal(window.__lastTool3PhotoDataUrl)" style="height:34px; padding:0 13px; background:#18181b; color:#ffffff; border:none; border-radius:8px; font-size:12px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+                                <i class="fa-solid fa-print"></i> 📸 பாஸ்போர்ட் ஷீட் பிரிண்ட்
+                            </button>
+                            <button type="button" onclick="copyToolOutputToClipboard('${safeUrl3}', '${safeName3}')" style="height:34px; padding:0 11px; background:#ffffff; border:1px solid #d4d4d8; color:#18181b; border-radius:8px; font-size:12px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:5px;">
+                                <i class="fa-regular fa-copy"></i> Copy
+                            </button>
+                            <a href="${data.output.downloadUrl}" download="${data.output.filename}" style="height:34px; padding:0 14px; background:#059669; color:white; border-radius:8px; font-size:12px; font-weight:800; text-decoration:none; display:inline-flex; align-items:center; gap:6px;">
+                                <i class="fa-solid fa-download"></i> பதிவிறக்கு (${data.sizeKb} KB)
+                            </a>
+                        </div>
                     </div>
                 `;
             }
@@ -2811,8 +2848,11 @@
             if (!data.success) throw new Error(data.error || 'கையொப்பமிட்ட PDF உருவாக்குவதில் பிழை');
 
             triggerDownloadUrl(data.output.downloadUrl, data.output.filename);
+            if (typeof window.trackEsevaUsage === 'function') window.trackEsevaUsage('TOOL4_DIGITAL_SIGN', 'TOOL');
 
             if (resBox) {
+                const safeUrl4 = String(data.output.downloadUrl).replace(/'/g, "\\'");
+                const safeName4 = String(data.output.filename).replace(/'/g, "\\'");
                 resBox.innerHTML = `
                     <div style="background:#f0fdf4; border:1.5px solid #86efac; border-radius:10px; padding:12px 14px; margin-top:8px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
                         <div>
@@ -2823,11 +2863,14 @@
                                 📥 உங்கள் கணினியில் தானாகப் பதிவிறக்கப்பட்டது!
                             </div>
                         </div>
-                        <div style="display:flex; gap:8px;">
-                            <a href="${data.output.downloadUrl}?inline=1" target="_blank" style="height:32px; padding:0 12px; background:white; border:1.5px solid #86efac; color:#166534; border-radius:6px; font-size:11.5px; font-weight:700; text-decoration:none; display:inline-flex; align-items:center; gap:5px;">
-                                <i class="fa-solid fa-eye"></i> பார்
-                            </a>
-                            <a href="${data.output.downloadUrl}" download="${data.output.filename}" style="height:32px; padding:0 14px; background:#16a34a; color:white; border-radius:6px; font-size:11.5px; font-weight:800; text-decoration:none; display:inline-flex; align-items:center; gap:5px;">
+                        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                            <button type="button" onclick="printToolOutput('${safeUrl4}', '${safeName4}')" style="height:32px; padding:0 12px; background:#18181b; color:#ffffff; border:none; border-radius:6px; font-size:11.5px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:5px;">
+                                <i class="fa-solid fa-print"></i> பிரிண்ட்
+                            </button>
+                            <button type="button" onclick="copyToolOutputToClipboard('${safeUrl4}', '${safeName4}')" style="height:32px; padding:0 10px; background:white; border:1px solid #d4d4d8; color:#18181b; border-radius:6px; font-size:11.5px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:5px;">
+                                <i class="fa-regular fa-copy"></i> Copy
+                            </button>
+                            <a href="${data.output.downloadUrl}" download="${data.output.filename}" style="height:32px; padding:0 13px; background:#059669; color:white; border-radius:6px; font-size:11.5px; font-weight:800; text-decoration:none; display:inline-flex; align-items:center; gap:5px;">
                                 <i class="fa-solid fa-download"></i> PDF பதிவிறக்கு
                             </a>
                         </div>

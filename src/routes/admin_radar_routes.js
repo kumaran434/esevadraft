@@ -114,4 +114,33 @@ router.post('/api/telemetry/silent-alert', async (req, res) => {
     }
 });
 
+// 5. POST /api/telemetry/usage — Zero-PII Tool & Service Usage Counter
+router.post('/api/telemetry/usage', async (req, res) => {
+    try {
+        const { recordUsageEvent } = require('../services/usage_counter_service');
+        const body = req.body || {};
+        const out = await recordUsageEvent({
+            category: body.category || 'TOOL',
+            action: body.action || '',
+            operatorUid: body.operatorUid || req.headers['x-operator-uid'] || '',
+            operatorName: body.operatorName || req.headers['x-operator-name'] || '',
+            appVersion: body.appVersion || ''
+        });
+        return res.json(out);
+    } catch (e) {
+        return res.status(500).json({ success: false, error: e.message });
+    }
+});
+
+// 6. GET /api/telemetry/usage-summary — Aggregated Zero-PII Usage Counts for Admin Radar
+router.get('/api/telemetry/usage-summary', async (_req, res) => {
+    try {
+        const { getUsageSummary } = require('../services/usage_counter_service');
+        const summary = await getUsageSummary({ includeCloud: true });
+        return res.json(summary);
+    } catch (e) {
+        return res.status(500).json({ success: false, error: e.message });
+    }
+});
+
 module.exports = router;

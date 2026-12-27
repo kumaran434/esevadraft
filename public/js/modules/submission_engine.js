@@ -401,6 +401,9 @@ window.getActiveDraftKey = window.getActiveDraftKey || function() {
                 appendLiveAutomationStep(`🚀 **நேரலை முறை** — Chrome சாளரம் திறக்கப்படுகிறது...\n\n${portalLabel} போர்ட்டல் தோன்றும்.`);
 
                 try {
+                    if (typeof window.trackEsevaUsage === 'function') {
+                        window.trackEsevaUsage(`SERVICE_${String(draftData?.subService || portalLabel || 'RATION').toUpperCase().replace(/[^A-Z0-9_]/g, '_')}`, 'SERVICE');
+                    }
                     const result = await window.esevaDesktopBridge.startLiveAutomation(draftData);
                     if (result && result.success) {
                         appendLiveAutomationStep(`✅ ${portalLabel} Chrome சாளரம் திறக்கப்பட்டது! படிவம் தானாக நிரப்பப்படுகிறது...`);
