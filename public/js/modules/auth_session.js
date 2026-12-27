@@ -875,8 +875,9 @@
             if (btnFounderGal) btnFounderGal.style.display = 'none';
             const btnNotif = document.getElementById('btnOperatorNotifications');
             if (btnNotif) btnNotif.style.display = 'none';
-            const btnHelp = document.getElementById('btnHeaderHelp');
-            if (btnHelp) btnHelp.style.display = 'none';
+            const btnMore = document.getElementById('btnHeaderMoreMenu');
+            if (btnMore) btnMore.style.display = 'none';
+            if (typeof window.closeHeaderMoreMenu === 'function') window.closeHeaderMoreMenu();
             const btnReset = document.getElementById('btnHeaderReset');
             if (btnReset) btnReset.style.display = 'none';
             const btnSave = document.getElementById('btnSaveDraftTop');

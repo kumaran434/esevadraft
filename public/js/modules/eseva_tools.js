@@ -520,6 +520,7 @@
                         </div>
                     </div>
                 `;
+                if (typeof window.scrollToToolResult === 'function') window.scrollToToolResult(resultsBox);
             }
         } catch (err) {
             console.error('Compress error:', err);
@@ -1335,6 +1336,7 @@
                         </div>
                     </div>
                 `;
+                if (typeof window.scrollToToolResult === 'function') window.scrollToToolResult(resBox);
             }
         } catch (err) {
             if (typeof window.reportSilentAppError === 'function') window.reportSilentAppError('TOOL2_JPG_TO_PDF', 'TOOL_ERROR', err?.message || String(err), 'JPG_TO_PDF');
@@ -1912,6 +1914,10 @@
             const data = await res.json();
             if (!data.success) throw new Error(data.error || 'புகைப்படம் சுருக்குவதில் பிழை');
 
+            // Auto-download cropped photo immediately (100% uniform across all 6 tools!)
+            if (data.output && data.output.downloadUrl) {
+                triggerDownloadUrl(data.output.downloadUrl, data.output.filename || 'Passport_Photo.jpg');
+            }
             if (typeof window.trackEsevaUsage === 'function') window.trackEsevaUsage('TOOL3_PHOTO_CROP', 'TOOL');
             window.__lastTool3PhotoDataUrl = data.dataUrl;
             if (resBox) {
@@ -1923,9 +1929,9 @@
                             <img src="${data.dataUrl}" style="width:74px; height:86px; object-fit:contain; background:white; border:2px solid #059669; border-radius:6px; padding:2px;">
                             <div>
                                 <div style="font-size:13px; font-weight:800; color:#065f46;">
-                                    ✅ தயார்: ${data.width} × ${data.height} px • <span style="background:#dcfce7; padding:2px 7px; border-radius:5px;">${data.sizeKb} KB</span>
+                                    ✅ பதிவிறக்கப்பட்டது: ${data.width} × ${data.height} px • <span style="background:#dcfce7; padding:2px 7px; border-radius:5px;">${data.sizeKb} KB</span>
                                 </div>
-                                <div style="font-size:11px; color:#047857; margin-top:3px;">1 கிளிக்கில் பாஸ்போர்ட் ஷீட் (6/8/12 போட்டோ) பிரிண்ட் எடுக்கலாம்!</div>
+                                <div style="font-size:11px; color:#047857; margin-top:3px;">📥 Downloads-ல் சேமிக்கப்பட்டது • தேவைப்பட்டால் பாஸ்போர்ட் ஷீட் பிரிண்ட் அல்லது Copy செய்யலாம்.</div>
                             </div>
                         </div>
                         <div style="display:flex; gap:6px; flex-wrap:wrap;">
@@ -1941,6 +1947,7 @@
                         </div>
                     </div>
                 `;
+                if (typeof window.scrollToToolResult === 'function') window.scrollToToolResult(resBox);
             }
         } catch (err) {
             if (typeof window.reportSilentAppError === 'function') window.reportSilentAppError('TOOL3_PHOTO_CROP', 'TOOL_ERROR', err?.message || String(err), 'PHOTO_CROP');
@@ -2446,6 +2453,8 @@
             if (emptyPrompt) emptyPrompt.style.display = 'none';
             if (stageWrap) stageWrap.style.display = 'flex';
             if (changeBtn) changeBtn.style.display = 'inline-flex';
+            const removeDocBtn = document.getElementById('btnTool4RemoveDoc');
+            if (removeDocBtn) removeDocBtn.style.display = 'inline-flex';
             if (nameBadge) {
                 nameBadge.innerText = `📄 ${file.name} (${tool4State.docPages.length} பக்கம்)`;
             }
@@ -2545,6 +2554,28 @@
         pageObj.selectedPlacementIdx = pageObj.placements.length - 1;
         drawTool4DocSignStage();
         renderTool4DocPagePills();
+    };
+
+    window.clearTool4UploadedDoc = function () {
+        tool4State.docFile = null;
+        tool4State.docName = '';
+        tool4State.docIsPdf = false;
+        tool4State.docPages = [];
+        tool4State.activePageIndex = 0;
+        const inp = document.getElementById('tool4DocSignInput');
+        if (inp) inp.value = '';
+        const emptyPrompt = document.getElementById('tool4DocEmptyPrompt');
+        const stageWrap = document.getElementById('tool4DocSignStageWrap');
+        const changeBtn = document.getElementById('btnTool4ChangeDoc');
+        const removeDocBtn = document.getElementById('btnTool4RemoveDoc');
+        const resBox = document.getElementById('tool4SignedDocResult');
+        if (emptyPrompt) emptyPrompt.style.display = 'block';
+        if (stageWrap) stageWrap.style.display = 'none';
+        if (changeBtn) changeBtn.style.display = 'none';
+        if (removeDocBtn) removeDocBtn.style.display = 'none';
+        if (resBox) resBox.innerHTML = '';
+        setTool4DocStatus('');
+        if (typeof showInAppToast === 'function') showInAppToast('🗑️ அப்லோட் செய்த ஆவணம் நீக்கப்பட்டது.');
     };
 
     window.removeSelectedTool4SignatureFromPage = function () {
@@ -2876,6 +2907,7 @@
                         </div>
                     </div>
                 `;
+                if (typeof window.scrollToToolResult === 'function') window.scrollToToolResult(resBox);
             }
         } catch (err) {
             if (typeof window.reportSilentAppError === 'function') window.reportSilentAppError('TOOL4_DIGITAL_SIGN', 'TOOL_ERROR', err?.message || String(err), 'SIGNED_PDF_EXPORT');

@@ -188,6 +188,7 @@
             }
             window.__tool6LastMergeUrl = state.lastMergeUrl;
             window.__tool6LastMergeName = state.lastMergeName;
+            if (typeof window.scrollToToolResult === 'function') window.scrollToToolResult(resBox);
         } catch (err) {
             if (typeof window.reportSilentAppError === 'function') {
                 window.reportSilentAppError('TOOL6_PDF_MERGE', 'TOOL_ERROR', err?.message || String(err), 'MERGE');
@@ -278,6 +279,7 @@
                         </div>
                     </div>
                 `;
+                if (typeof window.scrollToToolResult === 'function') window.scrollToToolResult(resBox);
             }
         } catch (err) {
             const msg = String(err?.message || err || '');

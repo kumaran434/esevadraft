@@ -30,6 +30,7 @@
         const btnShare = document.getElementById('btnHeaderShareApp');
         const btnFeedback = document.getElementById('btnHeaderFeedback');
         const btnHelp = document.getElementById('btnHeaderHelp');
+        const btnMoreMenu = document.getElementById('btnHeaderMoreMenu');
         const btnFieldLab = document.getElementById('btnHeaderFieldLab');
         const btnReset = document.getElementById('btnHeaderReset');
         const btnCounterQr = document.getElementById('btnInstantCounterQr');
@@ -45,6 +46,7 @@
             if (btnShare) btnShare.style.display = 'none';
             if (btnFeedback) btnFeedback.style.display = 'none';
             if (btnHelp) btnHelp.style.display = 'none';
+            if (btnMoreMenu) btnMoreMenu.style.display = 'none';
             if (btnFieldLab) btnFieldLab.style.display = 'none';
             const btnAdminRadar = document.getElementById('btnAdminRadarNav');
             if (btnAdminRadar) btnAdminRadar.style.display = 'none';
@@ -66,9 +68,10 @@
         if (btnLogout) btnLogout.style.display = 'inline-flex';
         if (btnHome) btnHome.style.display = 'inline-flex';
         if (btnTools) btnTools.style.display = 'inline-flex';
-        if (btnShare) btnShare.style.display = isOp ? 'inline-flex' : 'none';
-        if (btnFeedback) btnFeedback.style.display = isOp ? 'inline-flex' : 'none';
-        if (btnHelp) btnHelp.style.display = isOp ? 'inline-flex' : 'none';
+        if (btnShare) btnShare.style.display = isOp ? 'flex' : 'none';
+        if (btnFeedback) btnFeedback.style.display = isOp ? 'flex' : 'none';
+        if (btnHelp) btnHelp.style.display = isOp ? 'flex' : 'none';
+        if (btnMoreMenu) btnMoreMenu.style.display = isOp ? 'inline-flex' : 'none';
         if (devMockBadge) devMockBadge.style.display = 'none';
 
         // 3. Tab-specific display logic

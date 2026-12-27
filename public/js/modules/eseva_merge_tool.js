@@ -580,7 +580,20 @@
                 await saveBlobDownload(pdfBlob, fileName);
                 if (typeof window.trackEsevaUsage === 'function') window.trackEsevaUsage('TOOL5_FRONT_BACK_MERGE_PDF', 'TOOL');
                 if (resBox) {
-                    resBox.innerHTML = `<div style="background:#ecfdf5;border:1.5px solid #86efac;border-radius:9px;padding:10px 13px;color:#065f46;font-size:12px;font-weight:800;">✅ PDF பதிவிறக்கப்பட்டது: ${fileName} (${(pdfBlob.size / 1024).toFixed(1)} KB • ${width}×${height}px)</div>`;
+                    resBox.innerHTML = `
+                        <div style="background:#f0fdf4; border:1.5px solid #86efac; border-radius:10px; padding:12px 14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                            <div>
+                                <div style="font-size:13px; font-weight:800; color:#065f46;">✅ PDF பதிவிறக்கப்பட்டது: ${fileName} (${(pdfBlob.size / 1024).toFixed(1)} KB • ${width}×${height}px)</div>
+                                <div style="font-size:11px; color:#15803d; margin-top:2px;">📥 Downloads-ல் சேமிக்கப்பட்டது • தேவைப்பட்டால் கீழே பிரிண்ட் / Copy செய்யலாம்.</div>
+                            </div>
+                            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                                <button type="button" id="btnTool5PrintIdCardA4" onclick="printTool5IdCardA4()" style="height:32px; padding:0 11px; background:#18181b; color:#fff; border:none; border-radius:6px; font-size:11.5px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:5px;"><i class="fa-solid fa-id-card"></i> ID கார்டு A4 பிரிண்ட்</button>
+                                <button type="button" onclick="printTool5Merged()" style="height:32px; padding:0 11px; background:#fff; border:1px solid #d4d4d8; color:#18181b; border-radius:6px; font-size:11.5px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:5px;"><i class="fa-solid fa-print"></i> பிரிண்ட்</button>
+                                <button type="button" onclick="copyTool5Merged()" style="height:32px; padding:0 10px; background:#fff; border:1px solid #d4d4d8; color:#18181b; border-radius:6px; font-size:11.5px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:5px;"><i class="fa-regular fa-copy"></i> Copy</button>
+                            </div>
+                        </div>
+                    `;
+                    if (typeof window.scrollToToolResult === 'function') window.scrollToToolResult(resBox);
                 }
             } else {
                 const { blob, width, height } = await encodeMergedToTargetKb(merged, targetKb);
@@ -588,7 +601,20 @@
                 await saveBlobDownload(blob, fileName);
                 if (typeof window.trackEsevaUsage === 'function') window.trackEsevaUsage('TOOL5_FRONT_BACK_MERGE_JPG', 'TOOL');
                 if (resBox) {
-                    resBox.innerHTML = `<div style="background:#eff6ff;border:1.5px solid #93c5fd;border-radius:9px;padding:10px 13px;color:#1e40af;font-size:12px;font-weight:800;">✅ JPG பதிவிறக்கப்பட்டது: ${fileName} (${(blob.size / 1024).toFixed(1)} KB • ${width}×${height}px)</div>`;
+                    resBox.innerHTML = `
+                        <div style="background:#f0fdf4; border:1.5px solid #86efac; border-radius:10px; padding:12px 14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                            <div>
+                                <div style="font-size:13px; font-weight:800; color:#065f46;">✅ JPG பதிவிறக்கப்பட்டது: ${fileName} (${(blob.size / 1024).toFixed(1)} KB • ${width}×${height}px)</div>
+                                <div style="font-size:11px; color:#15803d; margin-top:2px;">📥 Downloads-ல் சேமிக்கப்பட்டது • தேவைப்பட்டால் கீழே பிரிண்ட் / Copy செய்யலாம்.</div>
+                            </div>
+                            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                                <button type="button" id="btnTool5PrintIdCardA4" onclick="printTool5IdCardA4()" style="height:32px; padding:0 11px; background:#18181b; color:#fff; border:none; border-radius:6px; font-size:11.5px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:5px;"><i class="fa-solid fa-id-card"></i> ID கார்டு A4 பிரிண்ட்</button>
+                                <button type="button" onclick="printTool5Merged()" style="height:32px; padding:0 11px; background:#fff; border:1px solid #d4d4d8; color:#18181b; border-radius:6px; font-size:11.5px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:5px;"><i class="fa-solid fa-print"></i> பிரிண்ட்</button>
+                                <button type="button" onclick="copyTool5Merged()" style="height:32px; padding:0 10px; background:#fff; border:1px solid #d4d4d8; color:#18181b; border-radius:6px; font-size:11.5px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:5px;"><i class="fa-regular fa-copy"></i> Copy</button>
+                            </div>
+                        </div>
+                    `;
+                    if (typeof window.scrollToToolResult === 'function') window.scrollToToolResult(resBox);
                 }
             }
         } catch (err) {

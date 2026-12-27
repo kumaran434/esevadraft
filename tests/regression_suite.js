@@ -10135,11 +10135,16 @@ async function runTests() {
                     tool6Src126.includes('window.runTool6PdfMerge') &&
                     tool6Src126.includes('window.runTool6PdfUnlock') &&
                     indexHtml126.includes('id="toolTabBtn-pdf-merge-unlock"') &&
-                    indexHtml126.includes('id="btnTool5PrintIdCardA4"') &&
+                    indexHtml126.includes('id="btnHeaderMoreMenu"') &&
+                    indexHtml126.includes('nav-pill-primary') &&
+                    indexHtml126.includes('id="btnTool4RemoveDoc"') &&
+                    toolsJsSrc126.includes('window.clearTool4UploadedDoc') &&
+                    mergeJsSrc126.includes('btnTool5PrintIdCardA4') &&
+                    printUsageSrc126.includes('window.scrollToToolResult') &&
                     sumSample126.totalTools === 2 &&
                     sumSample126.totalServices === 1 &&
                     sumSample126.operatorBreakdown['OpA'] === 2,
-                    'TEST 126.v1176DirectPrintTool6AndUsageCounter: Native Windows Print, Passport Sheet, ID Card A4, Tool 6 PDF Merge/Unlock & Zero-PII Usage Counter verified'
+                    'TEST 126.v1176DirectPrintTool6AndUsageCounter: 3-Pill Header, More Menu, Tool 4 Remove Doc, Auto-Scroll, Native Print, Passport Sheet, ID Card A4, Tool 6 & Usage Counter verified'
                 );
 
                 passedCount += 13;

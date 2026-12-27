@@ -20,7 +20,7 @@
     <link rel="stylesheet" href="css/modals_dialogs.css">
     <link rel="stylesheet" href="css/responsive_mobile.css">
     <link rel="stylesheet" href="css/pro_international_theme.css">
-    <link rel="stylesheet" href="css/studio_ultra_theme.css?v=1168b">
+    <link rel="stylesheet" href="css/studio_ultra_theme.css?v=1176b">
     <style id="expressHomeModeOverrideStyle">
         body.express-home-active #panel-citizen #chatInterfaceArea,
         body.express-home-active #panel-citizen .citizen-chat-area,
@@ -358,35 +358,52 @@
                         window.applyEsevaUiTheme();
                     })();
                 </script>
-                <!-- 1. Home / e-Seva Utility Tools Quick Icon Button (FIRST primary nav icon = Default Landing Home!) -->
-                <button id="btnHeaderTools" class="nav-icon-btn btn-tools nav-btn-current" onclick="openEsevaToolsPage()" data-tooltip="முகப்பு — இ-சேவை டூல்ஸ் (Home • 5 இலவச டூல்ஸ்)" title="முகப்பு — இ-சேவை டூல்ஸ் (Home)" style="display: none;">
-                    <i class="fa-solid fa-house" style="color: #ffffff;"></i>
+                <!-- CLEAN 3-PILL PRIMARY NAVIGATION (Super-Easy Single-Glance Tamil Labels) -->
+                <button id="btnHeaderTools" class="nav-icon-btn nav-pill-primary btn-tools nav-btn-current" onclick="openEsevaToolsPage()" data-tooltip="6 இலவச ஆவண டூல்ஸ் (முகப்பு)" title="ஆவண டூல்ஸ் (முகப்பு)" style="display: none;">
+                    <i class="fa-solid fa-screwdriver-wrench"></i><span>டூல்ஸ்</span>
                 </button>
 
-                <!-- 2. Government Services (Ration Card / AI Automation) Quick Icon Button -->
-                <button id="btnHeaderHome" class="nav-icon-btn btn-home" onclick="goToHomePage()" data-tooltip="அரசு சேவைகள் (ரேஷன் கார்டு / AI விண்ணப்பம்)" title="அரசு சேவைகள் (Govt Services)" style="display: none;">
-                    <i class="fa-solid fa-landmark" style="color: #ffffff;"></i>
+                <button id="btnHeaderHome" class="nav-icon-btn nav-pill-primary btn-home" onclick="goToHomePage()" data-tooltip="அரசு சேவைகள் (ரேஷன் கார்டு / AI விண்ணப்பம்)" title="அரசு சேவைகள் (Govt Services)" style="display: none;">
+                    <i class="fa-solid fa-landmark"></i><span>அரசு சேவை</span>
                 </button>
 
-                <!-- 3. Operator Desk Quick Icon Button -->
-                <button id="btnBackToOperator" class="nav-icon-btn btn-desk-active" onclick="backToOperatorDashboard()" data-tooltip="மையம் பணிப்பகுதி (Operator Desk)" title="மையம் பணிப்பகுதி (Operator Desk)" style="display: none;">
-                    <i class="fa-solid fa-table-columns" style="color: #fde047;"></i>
+                <button id="btnBackToOperator" class="nav-icon-btn nav-pill-primary btn-desk-active" onclick="backToOperatorDashboard()" data-tooltip="சேமித்த விண்ணப்பங்கள் & வாடிக்கையாளர்கள்" title="வாடிக்கையாளர்கள் (Operator Desk)" style="display: none;">
+                    <i class="fa-solid fa-folder-open"></i><span>வாடிக்கையாளர்கள்</span>
                 </button>
 
-                <!-- 3B. Share App Link Quick Header Icon -->
-                <button id="btnHeaderShareApp" class="nav-icon-btn" onclick="copyEsevaShareLink()" data-tooltip="ஆப்பைப் பகிர்க (Share App Link)" title="ஆப்பைப் பகிர்க (Share App)" style="display: none; background: rgba(16, 185, 129, 0.16); border: 1.5px solid rgba(52, 211, 153, 0.45); color: #a7f3d0;">
-                    <i class="fa-solid fa-share-nodes" style="color: #6ee7b7;"></i>
-                </button>
-
-                <!-- 3C. Quick Operator Feedback Header Icon -->
-                <button id="btnHeaderFeedback" class="nav-icon-btn" onclick="openHeaderFeedbackModal()" data-tooltip="கருத்து அனுப்பு (Feedback)" title="கருத்து அனுப்பு (Feedback)" style="display: none; background: rgba(99, 102, 241, 0.18); border: 1.5px solid rgba(129, 140, 248, 0.45); color: #e0e7ff;">
-                    <i class="fa-regular fa-comment-dots" style="color: #c7d2fe;"></i>
-                </button>
-
-                <!-- 3D. Official Helpline WhatsApp Support (9842367866) Quick Header Icon -->
-                <button id="btnHeaderHelp" class="nav-icon-btn" onclick="openOperatorHelpModal()" data-tooltip="உதவி — WhatsApp ஹெல்ப்லைன் (9842367866)" title="உதவி (WhatsApp Help 9842367866)" style="display: none;">
-                    <i class="fa-regular fa-circle-question" style="color: #059669;"></i>
-                </button>
+                <!-- Compact More Menu (Groups Help 9842367866, Feedback & Share cleanly without header clutter!) -->
+                <div id="headerMoreMenuWrap" style="position: relative; display: inline-flex; align-items: center;">
+                    <button id="btnHeaderMoreMenu" type="button" class="nav-icon-btn" onclick="toggleHeaderMoreMenu(event)" data-tooltip="உதவி, கருத்து & பகிர் (மேலும்)" title="உதவி & மேலும்" style="display: none;">
+                        <i class="fa-solid fa-ellipsis-vertical"></i>
+                    </button>
+                    <div id="headerMoreMenuDropdown" style="display: none; position: absolute; top: 40px; right: 0; min-width: 215px; background: #ffffff; border: 1px solid #e4e4e7; border-radius: 12px; box-shadow: 0 14px 34px rgba(15,23,42,0.18); padding: 6px; z-index: 100020; flex-direction: column; gap: 3px;">
+                        <button id="btnHeaderHelp" type="button" onclick="closeHeaderMoreMenu(); openOperatorHelpModal();" style="width: 100%; height: 36px; padding: 0 11px; border: none; border-radius: 8px; background: transparent; color: #111827; font-size: 12.5px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 9px; text-align: left;">
+                            <i class="fa-brands fa-whatsapp" style="color: #059669; font-size: 15px;"></i> <span>உதவி (WhatsApp 9842367866)</span>
+                        </button>
+                        <button id="btnHeaderFeedback" type="button" onclick="closeHeaderMoreMenu(); openHeaderFeedbackModal();" style="width: 100%; height: 36px; padding: 0 11px; border: none; border-radius: 8px; background: transparent; color: #111827; font-size: 12.5px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 9px; text-align: left;">
+                            <i class="fa-regular fa-comment-dots" style="color: #4f46e5; font-size: 14px;"></i> <span>கருத்து அனுப்பு (Feedback)</span>
+                        </button>
+                        <button id="btnHeaderShareApp" type="button" onclick="closeHeaderMoreMenu(); copyEsevaShareLink();" style="width: 100%; height: 36px; padding: 0 11px; border: none; border-radius: 8px; background: transparent; color: #111827; font-size: 12.5px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 9px; text-align: left;">
+                            <i class="fa-solid fa-share-nodes" style="color: #059669; font-size: 14px;"></i> <span>ஆப்பைப் பகிர்க (Share Link)</span>
+                        </button>
+                    </div>
+                </div>
+                <script>
+                    window.closeHeaderMoreMenu = function () {
+                        var dd = document.getElementById('headerMoreMenuDropdown');
+                        if (dd) dd.style.display = 'none';
+                    };
+                    window.toggleHeaderMoreMenu = function (ev) {
+                        if (ev) ev.stopPropagation();
+                        var dd = document.getElementById('headerMoreMenuDropdown');
+                        if (!dd) return;
+                        dd.style.display = (dd.style.display === 'flex') ? 'none' : 'flex';
+                    };
+                    document.addEventListener('click', function (ev) {
+                        var wrap = document.getElementById('headerMoreMenuWrap');
+                        if (wrap && !wrap.contains(ev.target)) window.closeHeaderMoreMenu();
+                    });
+                </script>
 
                 <!-- Developer Mock Mode Indicator & Toggle (Visible ONLY when Dev Mode is Active) -->
                 <button id="devMockModeBadge" class="nav-icon-btn" onclick="toggleDevMockMode()" style="display: none; height: 34px; padding: 0 10px; background: #fef3c7; border: 1.5px solid #f59e0b; color: #92400e; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer; align-items: center; gap: 5px;" data-tooltip="டெவலப்பர் சோதனை முறை (Mock Sandbox: OTP அனுப்பப்படாது)" title="டெவலப்பர் சோதனை முறை (Mock Sandbox: OTP அனுப்பப்படாது). கிளிக் செய்து மாற்றலாம்.">
@@ -2125,9 +2142,14 @@
                                         படி 2 &amp; 3: ஆவணத்தில் கையொப்பம் இட்டு முழு ஆவணத்தையும் பதிவிறக்குக
                                     </span>
                                 </div>
-                                <button type="button" id="btnTool4ChangeDoc" onclick="document.getElementById('tool4DocSignInput').click()" style="display: none; height: 30px; padding: 0 12px; background: white; color: #065f46; border: 1px solid #a7f3d0; border-radius: 6px; font-size: 11.5px; font-weight: 800; cursor: pointer; align-items: center; gap: 5px;">
-                                    <i class="fa-solid fa-folder-open"></i> வேறு ஆவணம் மாற்று
-                                </button>
+                                <div style="display: flex; align-items: center; gap: 6px;">
+                                    <button type="button" id="btnTool4ChangeDoc" onclick="document.getElementById('tool4DocSignInput').click()" style="display: none; height: 30px; padding: 0 12px; background: white; color: #065f46; border: 1px solid #a7f3d0; border-radius: 6px; font-size: 11.5px; font-weight: 800; cursor: pointer; align-items: center; gap: 5px;">
+                                        <i class="fa-solid fa-folder-open"></i> வேறு ஆவணம் மாற்று
+                                    </button>
+                                    <button type="button" id="btnTool4RemoveDoc" onclick="clearTool4UploadedDoc()" style="display: none; height: 30px; padding: 0 11px; background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; border-radius: 6px; font-size: 11.5px; font-weight: 800; cursor: pointer; align-items: center; gap: 5px;">
+                                        <i class="fa-solid fa-trash-can"></i> ஆவணத்தை நீக்கு
+                                    </button>
+                                </div>
                             </div>
 
                             <!-- Empty Upload Prompt for Document -->
@@ -2164,7 +2186,7 @@
                                             + மேலும் 1 கையொப்பம்
                                         </button>
                                         <button type="button" onclick="removeSelectedTool4SignatureFromPage()" title="தேர்ந்தெடுத்த கையொப்பத்தை நீக்கு" style="height: 30px; padding: 0 10px; background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; border-radius: 6px; font-size: 11px; font-weight: 800; cursor: pointer;">
-                                            🗑️ நீக்கு
+                                            🗑️ கையொப்பம் நீக்கு
                                         </button>
                                     </div>
                                 </div>
@@ -2291,22 +2313,13 @@
                             </div>
                         </div>
 
-                        <!-- DOWNLOAD + DIRECT PRINT + EXACT ID CARD A4 PRINT + WHATSAPP COPY (Shown cleanly only after image upload — Zero Scroll!) -->
-                        <div id="tool5ActionButtonsRow" style="display: none; gap: 8px; flex-wrap: wrap;">
-                            <button type="button" id="btnTool5DownloadJpg" onclick="downloadTool5Merged('jpg')" style="flex: 1; min-width: 145px; height: 40px; background: #18181b; color: #ffffff; border: none; border-radius: 9px; font-size: 12.5px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;">
+                        <!-- UNIFORM PRIMARY DOWNLOAD BUTTONS (JPG + PDF only; Print / ID Card A4 / Copy appear cleanly in green Result Card below after download!) -->
+                        <div id="tool5ActionButtonsRow" style="display: none; gap: 10px; flex-wrap: wrap;">
+                            <button type="button" id="btnTool5DownloadJpg" onclick="downloadTool5Merged('jpg')" style="flex: 1; min-width: 180px; height: 40px; background: #18181b; color: #ffffff; border: none; border-radius: 9px; font-size: 13px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px;">
                                 <i class="fa-solid fa-file-image"></i> 🖼️ JPG பதிவிறக்கு
                             </button>
-                            <button type="button" id="btnTool5DownloadPdf" onclick="downloadTool5Merged('pdf')" style="flex: 1; min-width: 145px; height: 40px; background: #059669; color: #ffffff; border: none; border-radius: 9px; font-size: 12.5px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-shadow: 0 2px 8px rgba(5,150,105,0.24);">
+                            <button type="button" id="btnTool5DownloadPdf" onclick="downloadTool5Merged('pdf')" style="flex: 1; min-width: 180px; height: 40px; background: #059669; color: #ffffff; border: none; border-radius: 9px; font-size: 13px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px; box-shadow: 0 2px 8px rgba(5,150,105,0.24);">
                                 <i class="fa-solid fa-file-pdf"></i> 📥 PDF பதிவிறக்கு
-                            </button>
-                            <button type="button" id="btnTool5PrintIdCardA4" onclick="printTool5IdCardA4()" title="சரியான ATM/ஆதார் கார்டு சைஸில் (85.6×54mm) A4-ல் பிரிண்ட்" style="flex: 1; min-width: 155px; height: 40px; background: #ffffff; color: #18181b; border: 1.5px solid #18181b; border-radius: 9px; font-size: 12.5px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;">
-                                <i class="fa-solid fa-id-card"></i> 🪪 ID கார்டு A4 பிரிண்ட்
-                            </button>
-                            <button type="button" id="btnTool5PrintMerged" onclick="printTool5Merged()" style="height: 40px; padding: 0 14px; background: #ffffff; color: #18181b; border: 1px solid #d4d4d8; border-radius: 9px; font-size: 12.5px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;">
-                                <i class="fa-solid fa-print"></i> பிரிண்ட்
-                            </button>
-                            <button type="button" id="btnTool5CopyMerged" onclick="copyTool5Merged()" title="WhatsApp-ல் Ctrl+V அனுப்ப" style="height: 40px; padding: 0 13px; background: #ffffff; color: #18181b; border: 1px solid #d4d4d8; border-radius: 9px; font-size: 12.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px;">
-                                <i class="fa-regular fa-copy"></i> Copy
                             </button>
                         </div>
                         <div id="tool5ResultBox" style="margin-top: 10px;"></div>
@@ -4046,10 +4059,10 @@
     <script src="js/modules/admin_radar.js?v=1172h"></script>
     <script src="js/modules/express_checklist_lab.js?v=1171h"></script>
     <!-- PDF libraries (pdf-lib.min.js + pdf.min.js = 826KB) are lazy-loaded on demand by eseva_tools.js for instant app startup -->
-    <script src="js/modules/eseva_tools.js?v=1176a"></script>
-    <script src="js/modules/eseva_merge_tool.js?v=1176a"></script>
-    <script src="js/modules/eseva_print_and_usage.js?v=1176a"></script>
-    <script src="js/modules/eseva_pdf_merge_unlock.js?v=1176a"></script>
+    <script src="js/modules/eseva_tools.js?v=1176b"></script>
+    <script src="js/modules/eseva_merge_tool.js?v=1176b"></script>
+    <script src="js/modules/eseva_print_and_usage.js?v=1176b"></script>
+    <script src="js/modules/eseva_pdf_merge_unlock.js?v=1176b"></script>
     <script src="js/modules/field_lab_ui.js"></script>
     <script src="js/modules/share_and_feedback.js?v=1168e"></script>
     <script src="js/modules/download_assistant.js?v=1174c"></script>

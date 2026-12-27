@@ -50,6 +50,18 @@
         }
     }
 
+    window.scrollToToolResult = function (elOrId) {
+        try {
+            const target = typeof elOrId === 'string' ? document.getElementById(elOrId) : elOrId;
+            if (!target) return;
+            setTimeout(() => {
+                try {
+                    target.scrollIntoView({ behavior: 'smooth', block: 'end' });
+                } catch (_) {}
+            }, 90);
+        } catch (_) {}
+    };
+
     async function urlToBase64(urlOrData) {
         if (!urlOrData) return null;
         if (String(urlOrData).startsWith('data:')) return String(urlOrData);
@@ -443,9 +455,9 @@
                 e.preventDefault();
                 window.handleTool3PhotoSelected({ files: [file] });
                 toastMsg('📋 படம் போட்டோ கிராப்பில் ஒட்டப்பட்டது!');
-            } else if (isPaneVisible('toolPane-digital-sign') && typeof window.handleTool4DocSelected === 'function') {
+            } else if (isPaneVisible('toolPane-digital-sign') && typeof window.handleTool4DocSignSelected === 'function') {
                 e.preventDefault();
-                window.handleTool4DocSelected({ files: [file] });
+                window.handleTool4DocSignSelected({ files: [file] });
                 toastMsg('📋 ஆவணம் டிஜிட்டல் கையொப்பத்தில் ஒட்டப்பட்டது!');
             }
         } catch (_) {}
