@@ -63,15 +63,15 @@
             return;
         }
 
-        // 2. Profile Badge & Logout (Always visible when logged in)
+        // 2. Profile Badge & Unified Profile Menu (Always visible when logged in)
         if (profileBadge) profileBadge.style.display = 'inline-flex';
-        if (btnLogout) btnLogout.style.display = 'inline-flex';
+        if (btnLogout) btnLogout.style.display = 'flex';
         if (btnHome) btnHome.style.display = 'inline-flex';
         if (btnTools) btnTools.style.display = 'inline-flex';
         if (btnShare) btnShare.style.display = isOp ? 'flex' : 'none';
         if (btnFeedback) btnFeedback.style.display = isOp ? 'flex' : 'none';
         if (btnHelp) btnHelp.style.display = isOp ? 'flex' : 'none';
-        if (btnMoreMenu) btnMoreMenu.style.display = isOp ? 'inline-flex' : 'none';
+        if (btnMoreMenu) btnMoreMenu.style.display = 'none';
         if (devMockBadge) devMockBadge.style.display = 'none';
 
         // 3. Tab-specific display logic

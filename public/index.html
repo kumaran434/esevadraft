@@ -20,7 +20,7 @@
     <link rel="stylesheet" href="css/modals_dialogs.css">
     <link rel="stylesheet" href="css/responsive_mobile.css">
     <link rel="stylesheet" href="css/pro_international_theme.css">
-    <link rel="stylesheet" href="css/studio_ultra_theme.css?v=1176b">
+    <link rel="stylesheet" href="css/studio_ultra_theme.css?v=1176c">
     <style id="expressHomeModeOverrideStyle">
         body.express-home-active #panel-citizen #chatInterfaceArea,
         body.express-home-active #panel-citizen .citizen-chat-area,
@@ -358,7 +358,7 @@
                         window.applyEsevaUiTheme();
                     })();
                 </script>
-                <!-- CLEAN 3-PILL PRIMARY NAVIGATION (Super-Easy Single-Glance Tamil Labels) -->
+                <!-- WORLD-STANDARD 3-PILL PRIMARY NAVIGATION -->
                 <button id="btnHeaderTools" class="nav-icon-btn nav-pill-primary btn-tools nav-btn-current" onclick="openEsevaToolsPage()" data-tooltip="6 இலவச ஆவண டூல்ஸ் (முகப்பு)" title="ஆவண டூல்ஸ் (முகப்பு)" style="display: none;">
                     <i class="fa-solid fa-screwdriver-wrench"></i><span>டூல்ஸ்</span>
                 </button>
@@ -367,43 +367,9 @@
                     <i class="fa-solid fa-landmark"></i><span>அரசு சேவை</span>
                 </button>
 
-                <button id="btnBackToOperator" class="nav-icon-btn nav-pill-primary btn-desk-active" onclick="backToOperatorDashboard()" data-tooltip="சேமித்த விண்ணப்பங்கள் & வாடிக்கையாளர்கள்" title="வாடிக்கையாளர்கள் (Operator Desk)" style="display: none;">
-                    <i class="fa-solid fa-folder-open"></i><span>வாடிக்கையாளர்கள்</span>
+                <button id="btnBackToOperator" class="nav-icon-btn nav-pill-primary btn-desk-active" onclick="backToOperatorDashboard()" data-tooltip="சேமித்த விண்ணப்பங்கள் & வாடிக்கையாளர்கள்" title="வாடிக்கையாளர் (Operator Desk)" style="display: none;">
+                    <i class="fa-solid fa-folder-open"></i><span>வாடிக்கையாளர்</span>
                 </button>
-
-                <!-- Compact More Menu (Groups Help 9842367866, Feedback & Share cleanly without header clutter!) -->
-                <div id="headerMoreMenuWrap" style="position: relative; display: inline-flex; align-items: center;">
-                    <button id="btnHeaderMoreMenu" type="button" class="nav-icon-btn" onclick="toggleHeaderMoreMenu(event)" data-tooltip="உதவி, கருத்து & பகிர் (மேலும்)" title="உதவி & மேலும்" style="display: none;">
-                        <i class="fa-solid fa-ellipsis-vertical"></i>
-                    </button>
-                    <div id="headerMoreMenuDropdown" style="display: none; position: absolute; top: 40px; right: 0; min-width: 215px; background: #ffffff; border: 1px solid #e4e4e7; border-radius: 12px; box-shadow: 0 14px 34px rgba(15,23,42,0.18); padding: 6px; z-index: 100020; flex-direction: column; gap: 3px;">
-                        <button id="btnHeaderHelp" type="button" onclick="closeHeaderMoreMenu(); openOperatorHelpModal();" style="width: 100%; height: 36px; padding: 0 11px; border: none; border-radius: 8px; background: transparent; color: #111827; font-size: 12.5px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 9px; text-align: left;">
-                            <i class="fa-brands fa-whatsapp" style="color: #059669; font-size: 15px;"></i> <span>உதவி (WhatsApp 9842367866)</span>
-                        </button>
-                        <button id="btnHeaderFeedback" type="button" onclick="closeHeaderMoreMenu(); openHeaderFeedbackModal();" style="width: 100%; height: 36px; padding: 0 11px; border: none; border-radius: 8px; background: transparent; color: #111827; font-size: 12.5px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 9px; text-align: left;">
-                            <i class="fa-regular fa-comment-dots" style="color: #4f46e5; font-size: 14px;"></i> <span>கருத்து அனுப்பு (Feedback)</span>
-                        </button>
-                        <button id="btnHeaderShareApp" type="button" onclick="closeHeaderMoreMenu(); copyEsevaShareLink();" style="width: 100%; height: 36px; padding: 0 11px; border: none; border-radius: 8px; background: transparent; color: #111827; font-size: 12.5px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 9px; text-align: left;">
-                            <i class="fa-solid fa-share-nodes" style="color: #059669; font-size: 14px;"></i> <span>ஆப்பைப் பகிர்க (Share Link)</span>
-                        </button>
-                    </div>
-                </div>
-                <script>
-                    window.closeHeaderMoreMenu = function () {
-                        var dd = document.getElementById('headerMoreMenuDropdown');
-                        if (dd) dd.style.display = 'none';
-                    };
-                    window.toggleHeaderMoreMenu = function (ev) {
-                        if (ev) ev.stopPropagation();
-                        var dd = document.getElementById('headerMoreMenuDropdown');
-                        if (!dd) return;
-                        dd.style.display = (dd.style.display === 'flex') ? 'none' : 'flex';
-                    };
-                    document.addEventListener('click', function (ev) {
-                        var wrap = document.getElementById('headerMoreMenuWrap');
-                        if (wrap && !wrap.contains(ev.target)) window.closeHeaderMoreMenu();
-                    });
-                </script>
 
                 <!-- Developer Mock Mode Indicator & Toggle (Visible ONLY when Dev Mode is Active) -->
                 <button id="devMockModeBadge" class="nav-icon-btn" onclick="toggleDevMockMode()" style="display: none; height: 34px; padding: 0 10px; background: #fef3c7; border: 1.5px solid #f59e0b; color: #92400e; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer; align-items: center; gap: 5px;" data-tooltip="டெவலப்பர் சோதனை முறை (Mock Sandbox: OTP அனுப்பப்படாது)" title="டெவலப்பர் சோதனை முறை (Mock Sandbox: OTP அனுப்பப்படாது). கிளிக் செய்து மாற்றலாம்.">
@@ -411,46 +377,82 @@
                     <span>Dev Mock: <b style="color: #b45309;">ON</b></span>
                 </button>
 
-                <!-- 4. Operator Profile Badge Icon Button -->
-                <button id="authProfileBadge" class="nav-icon-btn btn-profile" onclick="handleProfileBadgeClick()" style="display: none; cursor: pointer;" data-tooltip="குமரன் இ-சேவை மையம் (சுயவிவரம்)" title="சுயவிவரப் பெயர் மாற்ற கிளிக் செய்யவும்">
-                    <i class="fa-solid fa-store" id="authProfileIcon" style="color: #fde047;"></i>
-                    <span id="authProfileName" style="display: none;">குமரன் இ-சேவை மையம்</span>
-                </button>
-
                 <!-- 4B. TNeGA Operator Portal Credentials Vault Quick Button -->
                 <button id="btnPortalVaultNav" class="nav-icon-btn btn-vault phase2-revenue-only" onclick="openPortalVaultModal()" data-tooltip="அரசு போர்ட்டல் லாகின் பெட்டகம் (TNeGA Vault)" title="TNeGA லாகின் விவரங்கள்" style="background: rgba(14, 165, 233, 0.15); border: 1.5px solid rgba(14, 165, 233, 0.4); color: #38bdf8;">
                     <i class="fa-solid fa-key" style="color: #38bdf8;"></i>
                 </button>
 
-                <!-- 4B2. Founder-Only Sample Gallery Quick Button (Strictly hidden for all other users/PCs) -->
-                <button id="btnFounderGalleryNav" class="nav-icon-btn" onclick="openFounderGalleryModal()" data-tooltip="Founder Dev Sample Gallery (மாதிரி ஆவணங்கள்)" title="Founder Sample Gallery (மாதிரி ஆவணங்கள்)" style="display: none; background: rgba(245, 158, 11, 0.22); border: 1.5px solid rgba(251, 191, 36, 0.55); color: #fde68a;">
-                    <i class="fa-solid fa-images" style="color: #fde68a;"></i>
+                <!-- 4B2. Founder-Only Tools (Strictly hidden for all other operators/PCs) -->
+                <button id="btnFounderGalleryNav" class="nav-icon-btn" onclick="openFounderGalleryModal()" data-tooltip="Founder Dev Sample Gallery (மாதிரி ஆவணங்கள்)" title="Founder Sample Gallery (மாதிரி ஆவணங்கள்)" style="display: none;">
+                    <i class="fa-solid fa-images"></i>
+                </button>
+                <button id="btnAdminRadarNav" class="nav-icon-btn" onclick="openAdminRadarModal()" data-tooltip="Admin Radar — எரர், பயன்பாடு & அறிவிப்பு" title="Admin Radar" style="display: none; position: relative;">
+                    <i class="fa-solid fa-tower-broadcast"></i>
+                    <span id="adminRadarUnreadBadge" style="display: none; position: absolute; top: -5px; right: -5px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #ef4444; color: #ffffff; font-size: 10px; font-weight: 900; align-items: center; justify-content: center; border: 2px solid #ffffff; box-shadow: 0 2px 6px rgba(239,68,68,0.6);">0</span>
+                </button>
+                <button id="btnExpressLabNav" style="display: none !important;" aria-hidden="true"></button>
+                <button id="btnHeaderFieldLab" class="nav-icon-btn btn-field-lab" onclick="openFieldLabPanel()" data-tooltip="Field Lab Recorder (தளப் பதிவு ஆய்வகம்)" title="Field Lab Recorder" style="display: none;">
+                    <i class="fa-solid fa-flask"></i>
+                </button>
+                <button id="btnHeaderReset" class="nav-icon-btn btn-reset" onclick="resetIntakeChat()" data-tooltip="புதிய விண்ணப்பம் / மீட்டமை (Reset)" title="மீட்டமை (Reset)" style="display: none;">
+                    <i class="fa-solid fa-arrow-rotate-left"></i>
                 </button>
 
-                <!-- 4B2B. Universal Operator Notifications Bell (Visible to ALL Operators) -->
-                <button id="btnOperatorNotifications" class="nav-icon-btn" onclick="openOperatorNotificationsModal()" data-tooltip="அறிவிப்புகள் (Notifications)" title="அறிவிப்புகள் (Notifications)" style="position: relative;">
-                    <i class="fa-regular fa-bell" style="color: #475569;"></i>
+                <!-- WORLD-STANDARD RIGHT CLUSTER: 1. Bell Notification + 2. Unified Profile Menu (Profile, Help, Feedback, Share, Logout) -->
+                <button id="btnOperatorNotifications" class="nav-icon-btn" onclick="openOperatorNotificationsModal()" data-tooltip="அறிவிப்புகள் (Notifications)" title="அறிவிப்புகள் (Notifications)" style="position: relative; margin-left: 4px;">
+                    <i class="fa-regular fa-bell"></i>
                     <span id="operatorNotifBadge" style="display: none; position: absolute; top: -4px; right: -4px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px; background: #ef4444; color: #ffffff; font-size: 9.5px; font-weight: 900; align-items: center; justify-content: center; border: 2px solid #ffffff; box-shadow: 0 2px 5px rgba(239,68,68,0.45);">0</span>
                 </button>
 
-                <!-- 4B3. Founder-Only Admin Radar Button (Strictly hidden for all other users/PCs) -->
-                <button id="btnAdminRadarNav" class="nav-icon-btn" onclick="openAdminRadarModal()" data-tooltip="Admin Radar — ஆபரேட்டர் எரர்கள், அமைதியான பிழைகள் & அறிவிப்பு அனுப்பு" title="Admin Radar (எரர், AI கற்றல் & அறிவிப்பு)" style="display: none; position: relative; background: rgba(239, 68, 68, 0.18); border: 1.5px solid rgba(248, 113, 113, 0.55); color: #fecaca;">
-                    <i class="fa-solid fa-tower-broadcast" style="color: #fca5a5;"></i>
-                    <span id="adminRadarUnreadBadge" style="display: none; position: absolute; top: -5px; right: -5px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #ef4444; color: #ffffff; font-size: 10px; font-weight: 900; align-items: center; justify-content: center; border: 2px solid #0f172a; box-shadow: 0 2px 6px rgba(239,68,68,0.6);">0</span>
-                </button>
-
-                <!-- 4B4. Legacy hidden placeholder (Express is now the primary Home Page!) -->
-                <button id="btnExpressLabNav" style="display: none !important;" aria-hidden="true"></button>
-
-                <!-- 4D. Field Lab Recorder Quick Icon Button (Direct Header Access from Home / Desk) -->
-                <button id="btnHeaderFieldLab" class="nav-icon-btn btn-field-lab" onclick="openFieldLabPanel()" data-tooltip="Field Lab Recorder (தளப் பதிவு ஆய்வகம் — Zero-PII Cloud Blueprint)" title="Field Lab Recorder (தளப் பதிவு ஆய்வகம்)" style="display: none; background: rgba(16, 185, 129, 0.16); border: 1.5px solid rgba(52, 211, 153, 0.5); color: #d1fae5;">
-                    <i class="fa-solid fa-flask" style="color: #34d399;"></i>
-                </button>
-
-                <!-- 5. Reset / New Intake Quick Icon Button -->
-                <button id="btnHeaderReset" class="nav-icon-btn btn-reset" onclick="resetIntakeChat()" data-tooltip="புதிய விண்ணப்பம் / மீட்டமை (Reset)" title="புதிய விண்ணப்பம் / மீட்டமை (Reset)" style="display: none;">
-                    <i class="fa-solid fa-arrow-rotate-left" style="color: #fca5a5;"></i>
-                </button>
+                <div id="headerProfileMenuWrap" style="position: relative; display: inline-flex; align-items: center;">
+                    <button id="authProfileBadge" type="button" class="nav-icon-btn btn-profile-menu" onclick="toggleHeaderProfileMenu(event)" style="display: none; cursor: pointer;" data-tooltip="மையம் கணக்கு, உதவி & வெளியேறு" title="கணக்கு & உதவி">
+                        <i class="fa-solid fa-store" id="authProfileIcon" style="font-size: 13px;"></i>
+                        <i class="fa-solid fa-chevron-down" style="font-size: 9px; opacity: 0.65;"></i>
+                        <span id="authProfileName" style="display: none;">இ-சேவை மையம்</span>
+                    </button>
+                    <div id="headerProfileDropdown" style="display: none; position: absolute; top: 40px; right: 0; min-width: 235px; background: #ffffff; border: 1px solid #e4e4e7; border-radius: 13px; box-shadow: 0 16px 40px rgba(15,23,42,0.18); padding: 6px; z-index: 100025; flex-direction: column; gap: 2px;">
+                        <div style="padding: 8px 11px 9px 11px; border-bottom: 1px solid #f4f4f5; margin-bottom: 4px;">
+                            <div id="headerProfileMenuTitle" style="font-size: 12.5px; font-weight: 800; color: #111827; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">இ-சேவை மையம்</div>
+                            <div style="font-size: 10.5px; color: #71717a; font-weight: 600; margin-top: 1px;">eSevaDraft Desktop • v1.1.76</div>
+                        </div>
+                        <button type="button" class="header-profile-item" onclick="closeHeaderProfileMenu(); handleProfileBadgeClick();" style="width: 100%; height: 35px; padding: 0 11px; border: none; border-radius: 8px; background: transparent; color: #111827; font-size: 12.5px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 9px; text-align: left;">
+                            <i class="fa-regular fa-user" style="color: #52525b; width: 15px; text-align: center;"></i> <span>சுயவிவரம் / மையம் பெயர்</span>
+                        </button>
+                        <button id="btnHeaderHelp" type="button" class="header-profile-item" onclick="closeHeaderProfileMenu(); openOperatorHelpModal();" style="width: 100%; height: 35px; padding: 0 11px; border: none; border-radius: 8px; background: transparent; color: #111827; font-size: 12.5px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 9px; text-align: left;">
+                            <i class="fa-brands fa-whatsapp" style="color: #059669; font-size: 15px; width: 15px; text-align: center;"></i> <span>உதவி (WhatsApp 9842367866)</span>
+                        </button>
+                        <button id="btnHeaderFeedback" type="button" class="header-profile-item" onclick="closeHeaderProfileMenu(); openHeaderFeedbackModal();" style="width: 100%; height: 35px; padding: 0 11px; border: none; border-radius: 8px; background: transparent; color: #111827; font-size: 12.5px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 9px; text-align: left;">
+                            <i class="fa-regular fa-comment-dots" style="color: #52525b; width: 15px; text-align: center;"></i> <span>கருத்து அனுப்பு (Feedback)</span>
+                        </button>
+                        <button id="btnHeaderShareApp" type="button" class="header-profile-item" onclick="closeHeaderProfileMenu(); copyEsevaShareLink();" style="width: 100%; height: 35px; padding: 0 11px; border: none; border-radius: 8px; background: transparent; color: #111827; font-size: 12.5px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 9px; text-align: left;">
+                            <i class="fa-solid fa-share-nodes" style="color: #059669; width: 15px; text-align: center;"></i> <span>ஆப்பைப் பகிர்க (Share Link)</span>
+                        </button>
+                        <div style="height: 1px; background: #f4f4f5; margin: 4px 6px;"></div>
+                        <button id="btnLogoutNav" type="button" class="header-profile-item-logout" onclick="closeHeaderProfileMenu(); logoutUser();" style="width: 100%; height: 35px; padding: 0 11px; border: none; border-radius: 8px; background: transparent; color: #dc2626; font-size: 12.5px; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 9px; text-align: left;">
+                            <i class="fa-solid fa-right-from-bracket" style="color: #dc2626; width: 15px; text-align: center;"></i> <span>வெளியேறு (Logout)</span>
+                        </button>
+                    </div>
+                </div>
+                <script>
+                    window.closeHeaderProfileMenu = function () {
+                        var dd = document.getElementById('headerProfileDropdown');
+                        if (dd) dd.style.display = 'none';
+                    };
+                    window.closeHeaderMoreMenu = window.closeHeaderProfileMenu;
+                    window.toggleHeaderProfileMenu = function (ev) {
+                        if (ev) ev.stopPropagation();
+                        var dd = document.getElementById('headerProfileDropdown');
+                        if (!dd) return;
+                        var t = document.getElementById('headerProfileMenuTitle');
+                        var n = document.getElementById('authProfileName');
+                        if (t && n && n.textContent) t.textContent = n.textContent.trim();
+                        dd.style.display = (dd.style.display === 'flex') ? 'none' : 'flex';
+                    };
+                    document.addEventListener('click', function (ev) {
+                        var wrap = document.getElementById('headerProfileMenuWrap');
+                        if (wrap && !wrap.contains(ev.target)) window.closeHeaderProfileMenu();
+                    });
+                </script>
 
                 <!-- Hidden legacy containers to preserve JS selectors safely -->
                 <button id="btnNewCustomerNav" style="display: none;"></button>
@@ -464,11 +466,6 @@
                     <button id="tabBtnAdmin" style="display: none;"></button>
                     <button id="tabBtnReset" style="display: none;"></button>
                 </div>
-
-                <!-- 6. Logout Icon Button -->
-                <button class="nav-icon-btn nav-btn-logout" id="btnLogoutNav" onclick="logoutUser()" data-tooltip="வெளியேறு (Logout)" title="வெளியேறு (Logout)" style="display: none;">
-                    <i class="fa-solid fa-power-off" style="color: #fca5a5;"></i>
-                </button>
                 <script>
                     window.triggerWindowMinimize = function() {
                         if (window.esevaDesktopBridge && typeof window.esevaDesktopBridge.minimizeWindow === 'function') {

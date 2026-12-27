@@ -199,19 +199,19 @@ body.eseva-studio-ui .nav-icon-btn.nav-pill-primary {
     width: auto !important;
     min-width: auto !important;
     max-width: none !important;
-    height: 34px !important;
-    padding: 0 12px !important;
-    gap: 6px !important;
+    height: 32px !important;
+    padding: 0 11px !important;
+    gap: 5px !important;
     border-radius: 999px !important;
     background: #f4f4f5 !important;
     border: 1px solid #e4e4e7 !important;
     color: #3f3f46 !important;
-    font-size: 12px !important;
+    font-size: 11.5px !important;
     font-weight: 800 !important;
     white-space: nowrap !important;
 }
 body.eseva-studio-ui .nav-icon-btn.nav-pill-primary i {
-    font-size: 12.5px !important;
+    font-size: 12px !important;
     color: #52525b !important;
 }
 body.eseva-studio-ui .nav-icon-btn.nav-pill-primary:hover {
@@ -222,6 +222,27 @@ body.eseva-studio-ui .nav-icon-btn.nav-pill-primary:hover {
 }
 body.eseva-studio-ui .nav-icon-btn.nav-pill-primary:hover i {
     color: #18181b !important;
+}
+body.eseva-studio-ui .nav-icon-btn.btn-profile-menu {
+    width: auto !important;
+    min-width: 44px !important;
+    max-width: none !important;
+    padding: 0 9px !important;
+    gap: 4px !important;
+    border-radius: 999px !important;
+    background: #f4f4f5 !important;
+    border: 1px solid #e4e4e7 !important;
+    color: #18181b !important;
+}
+body.eseva-studio-ui .nav-icon-btn.btn-profile-menu:hover {
+    background: #e4e4e7 !important;
+    border-color: #d4d4d8 !important;
+}
+body.eseva-studio-ui .header-profile-item:hover {
+    background: #f4f4f5 !important;
+}
+body.eseva-studio-ui .header-profile-item-logout:hover {
+    background: #fef2f2 !important;
 }
 body.eseva-studio-ui .nav-icon-btn.nav-btn-current,
 body.eseva-studio-ui .nav-icon-btn.nav-btn-current:hover {

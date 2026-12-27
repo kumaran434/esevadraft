@@ -432,15 +432,17 @@
                 ? '<i class="fa-solid fa-store" style="color: #fde047; font-size: 13px;"></i>' 
                 : '<i class="fa-solid fa-user" style="color: #6ee7b7; font-size: 13px;"></i>';
 
-            // Profile Badge & Logout
+            // Profile Badge & Unified Profile Menu (keeps chevron intact!)
             if (badge) {
-                const tooltipText = `${name} (சுயவிவரம்)`;
+                const tooltipText = `${name} — கணக்கு, உதவி & வெளியேறு`;
                 badge.setAttribute('data-tooltip', tooltipText);
                 badge.setAttribute('title', tooltipText);
-                badge.innerHTML = `${iconHtml}<span id="authProfileName" style="display: none;">${name}</span>`;
+                badge.innerHTML = `${iconHtml}<i class="fa-solid fa-chevron-down" style="font-size: 9px; opacity: 0.65;"></i><span id="authProfileName" style="display: none;">${name}</span>`;
                 badge.style.display = 'inline-flex';
             }
-            if (btnLogoutNav) btnLogoutNav.style.display = 'inline-flex';
+            const menuTitleEl = document.getElementById('headerProfileMenuTitle');
+            if (menuTitleEl) menuTitleEl.textContent = name;
+            if (btnLogoutNav) btnLogoutNav.style.display = 'flex';
             const resetHeaderBtn = document.getElementById('btnHeaderReset');
             const homeHeaderBtn = document.getElementById('btnHeaderHome');
             const toolsHeaderBtn = document.getElementById('btnHeaderTools');

@@ -10135,7 +10135,7 @@ async function runTests() {
                     tool6Src126.includes('window.runTool6PdfMerge') &&
                     tool6Src126.includes('window.runTool6PdfUnlock') &&
                     indexHtml126.includes('id="toolTabBtn-pdf-merge-unlock"') &&
-                    indexHtml126.includes('id="btnHeaderMoreMenu"') &&
+                    indexHtml126.includes('id="headerProfileDropdown"') &&
                     indexHtml126.includes('nav-pill-primary') &&
                     indexHtml126.includes('id="btnTool4RemoveDoc"') &&
                     toolsJsSrc126.includes('window.clearTool4UploadedDoc') &&
