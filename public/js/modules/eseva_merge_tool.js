@@ -316,24 +316,16 @@
 
     async function updateLivePreviewNow() {
         const merged = buildMergedCanvas();
-        const box = document.getElementById('tool5PreviewBox');
-        const imgEl = document.getElementById('tool5MergedPreviewImg');
+        const actionsRow = document.getElementById('tool5ActionButtonsRow');
         const badge = document.getElementById('tool5LiveSizeBadge');
         if (!merged) {
-            if (box) box.style.display = 'none';
+            if (actionsRow) actionsRow.style.display = 'none';
             if (badge) badge.textContent = 'முன் & பின் படங்களைப் போடுங்கள்';
             return;
         }
+        if (actionsRow) actionsRow.style.display = 'flex';
         const kb = getTargetKb();
         const { blob, width, height } = await encodeMergedToTargetKb(merged, kb);
-        if (imgEl && blob) {
-            const oldUrl = imgEl.dataset.objUrl;
-            const url = URL.createObjectURL(blob);
-            imgEl.src = url;
-            imgEl.dataset.objUrl = url;
-            if (oldUrl) try { URL.revokeObjectURL(oldUrl); } catch (_) {}
-        }
-        if (box) box.style.display = 'block';
         if (badge && blob) {
             const kbActual = (blob.size / 1024).toFixed(1);
             const sideNote = (state.front.img && state.back.img) ? 'முன்+பின்' : '1 பக்கம் மட்டும்';
