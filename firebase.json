@@ -53,6 +53,10 @@
         "destination": "/landing.html"
       },
       {
+        "source": "/q/**",
+        "destination": "/qr-drop.html"
+      },
+      {
         "source": "**",
         "run": {
           "serviceId": "esevadraft",

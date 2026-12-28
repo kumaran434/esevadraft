@@ -253,6 +253,8 @@
                         if (typeof window.switchTool6Mode === 'function') window.switchTool6Mode('unlock');
                         window.handleTool6UnlockFile(files[0]);
                     }
+                } else if (toolKey === 'sign-validator' && typeof window.handleTool7SignValidatorFile === 'function') {
+                    window.handleTool7SignValidatorFile(files[0]);
                 }
                 if (typeof window.showInAppToast === 'function') window.showInAppToast(`✅ ${files.length} QR கோப்பு டூலில் ஏற்றப்பட்டது!`);
             }, 180);
@@ -378,14 +380,15 @@
         ` : '';
 
         const toolOptionsHtml = (id) => `
-            <select onchange="if(this.value){ qrDropSendToTool(this.value, '${id}'); this.value=''; }" style="height:30px; padding:0 8px; border-radius:7px; border:1px solid #d4d4d8; background:#ffffff; color:#18181b; font-size:11px; font-weight:800; cursor:pointer;">
-                <option value="">🛠️ டூலுக்கு அனுப்பு ▾</option>
+            <select title="டூலுக்கு அனுப்பு" onchange="if(this.value){ qrDropSendToTool(this.value, '${id}'); this.value=''; }" style="flex:1; min-width:0; height:32px; padding:0 8px; border-radius:8px; border:1px solid #d4d4d8; background:#ffffff; color:#18181b; font-size:11.5px; font-weight:700; cursor:pointer;">
+                <option value="">🛠️ டூல்ஸ் ▾</option>
                 <option value="pdf-comp-split">1. PDF சுருக்கி &amp; பிரிப்பான்</option>
                 <option value="jpg-pdf">2. JPG ⇄ PDF</option>
                 <option value="photo-crop">3. போட்டோ கிராப்</option>
                 <option value="digital-sign">4. டிஜிட்டல் கையொப்பம்</option>
                 <option value="front-back-merge">5. முன்+பின் மெர்ஜ்</option>
                 <option value="pdf-merge-unlock">6. PDF இணை / Unlock</option>
+                <option value="sign-validator">7. ✅ சைன் வேலிடேட்டர்</option>
             </select>
         `;
 
@@ -410,13 +413,13 @@
                         </label>
                         <button type="button" onclick="qrDropDeleteItem('${it.id}')" title="நீக்கு" style="width:26px;height:26px;border-radius:6px;border:1px solid #fecaca;background:#fff;color:#dc2626;cursor:pointer;flex-shrink:0;"><i class="fa-solid fa-trash-can" style="font-size:11px;"></i></button>
                     </div>
-                    <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
-                        <button type="button" onclick="qrDropQuickPrint('${it.id}')" style="height:30px; padding:0 11px; border-radius:7px; border:none; background:#18181b; color:#fff; font-size:11px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:5px;">
-                            <i class="fa-solid fa-print"></i> பிரிண்ட்
+                    <div style="display:flex; gap:6px; flex-wrap:nowrap; align-items:center;">
+                        <button type="button" onclick="qrDropQuickPrint('${it.id}')" title="நேரடியாக பிரிண்ட் எடு (Quick Print)" aria-label="பிரிண்ட்" style="width:32px; height:32px; padding:0; border-radius:8px; border:none; background:#18181b; color:#ffffff; font-size:13px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;" onmouseover="this.style.background='#3f3f46';" onmouseout="this.style.background='#18181b';">
+                            <i class="fa-solid fa-print"></i>
                         </button>
                         ${toolOptionsHtml(it.id)}
-                        <button type="button" onclick="qrDropSendToGovtService('${it.id}')" style="height:30px; padding:0 11px; border-radius:7px; border:none; background:#059669; color:#fff; font-size:11px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:5px;">
-                            <i class="fa-solid fa-landmark"></i> அரசு சேவை
+                        <button type="button" onclick="qrDropSendToGovtService('${it.id}')" title="அரசு சேவைக்கு அனுப்பு (Govt Service)" aria-label="அரசு சேவை" style="width:32px; height:32px; padding:0; border-radius:8px; border:none; background:#059669; color:#ffffff; font-size:13px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; box-shadow:0 1px 4px rgba(5,150,105,0.25);" onmouseover="this.style.background='#047857';" onmouseout="this.style.background='#059669';">
+                            <i class="fa-solid fa-landmark"></i>
                         </button>
                     </div>
                 </div>
