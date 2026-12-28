@@ -10207,6 +10207,44 @@ async function runTests() {
                 passedCount += 15;
             }
 
+            // =========================================================================
+            // TEST 127: ✅ Tool #7 Cryptographic PDF Signature Validator (Green Tick)
+            //           (Verifies real PKCS#7/SHA-256 signatures, blocks unsigned/tampered PDFs)
+            // =========================================================================
+            console.log('\n[TEST 127] ✅ Verifying Tool #7 Cryptographic PDF Signature Validator & Green Tick Print Studio...');
+            {
+                const { PDFDocument } = require('pdf-lib');
+                const { verifyPdfDigitalSignature, generateVerifiedGreenTickPdf } = require('../src/services/pdf_signature_validator');
+                const toolsRoutesSrc127 = fs.readFileSync(path.join(__dirname, '../src/routes/tools_routes.js'), 'utf8');
+                const signValJs127 = fs.readFileSync(path.join(__dirname, '../public/js/modules/sign_validator_tool.js'), 'utf8');
+                const toolsJs127 = fs.readFileSync(path.join(__dirname, '../public/js/modules/eseva_tools.js'), 'utf8');
+                const idxHtml127 = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+
+                // 1. Unsigned PDF strictly refused (NEVER stamps fake Green Tick!)
+                const uDoc127 = await PDFDocument.create();
+                uDoc127.addPage([595, 842]).drawText('UNSIGNED SAMPLE', { x: 40, y: 780, size: 14 });
+                const uBuf127 = Buffer.from(await uDoc127.save({ useObjectStreams: false }));
+                const uRes127 = await generateVerifiedGreenTickPdf(uBuf127);
+                assert(
+                    uRes127.success === false && uRes127.verification.valid === false && uRes127.verification.reasonCode === 'NO_DIGITAL_SIGNATURE' && uRes127.pdfBuffer === null,
+                    'TEST 127.unsignedStrictlyBlocked: Unsigned PDF is strictly refused (NO_DIGITAL_SIGNATURE) and never stamped with a fake Green Tick'
+                );
+
+                // 2. Endpoint + Tool #7 UI tab + pane + module wiring verified
+                assert(
+                    toolsRoutesSrc127.includes("router.post('/api/tools/validate-signature'") &&
+                    idxHtml127.includes('id="toolTabBtn-sign-validator"') &&
+                    idxHtml127.includes('id="toolPane-sign-validator"') &&
+                    idxHtml127.includes('js/modules/sign_validator_tool.js') &&
+                    toolsJs127.includes("'sign-validator'") &&
+                    signValJs127.includes('handleTool7SignValidatorFile') &&
+                    signValJs127.includes('toggleTool7RepositionMode'),
+                    'TEST 127.tool7UiAndRouteWired: Tool #7 Sign Validator tab, preview/reposition canvas & /api/tools/validate-signature route are cleanly wired'
+                );
+
+                passedCount += 2;
+            }
+
             passedCount += cartridgeDirs81.length + 25;
         }
 

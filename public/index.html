@@ -1684,6 +1684,9 @@
                             <button type="button" id="toolTabBtn-pdf-merge-unlock" onclick="switchEsevaToolSubTab('pdf-merge-unlock')" style="flex: 1; height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid #e4e4e7; background: #ffffff; color: #3f3f46; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; font-weight: 700; white-space: nowrap;">
                                 <i class="fa-solid fa-unlock-keyhole"></i> 6. PDF இணை / Unlock
                             </button>
+                            <button type="button" id="toolTabBtn-sign-validator" onclick="switchEsevaToolSubTab('sign-validator')" style="flex: 1; height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid #e4e4e7; background: #ffffff; color: #3f3f46; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; font-weight: 700; white-space: nowrap;">
+                                <i class="fa-solid fa-circle-check" style="color: #059669;"></i> 7. சைன் வேலிடேட்டர்
+                            </button>
                         </div>
                     </div>
 
@@ -2428,6 +2431,61 @@
                                 <div style="font-size: 11px; color: #52525b; margin-top: 6px;">💡 <b>e-Aadhaar குறிப்பு:</b> பெயரின் முதல் 4 எழுத்துகள் (CAPITAL) + பிறந்த வருடம் (உதா: <code>ANBU1990</code>)</div>
                             </div>
                             <div id="tool6UnlockResultBox" style="margin-top: 10px;"></div>
+                        </div>
+                    </div>
+
+                    <!-- ================================================================== -->
+                    <!-- TOOL 7 PANE: CRYPTOGRAPHIC PDF SIGNATURE VALIDATOR (GREEN TICK)    -->
+                    <!-- ================================================================== -->
+                    <div id="toolPane-sign-validator" style="display: none; background: #ffffff; border-radius: 14px; padding: 18px; border: 1px solid #e4e4e7;">
+                        <input type="file" id="tool7SignValidatorInput" accept="application/pdf,.pdf" style="display: none;" onchange="handleTool7SignValidatorFile(this)">
+
+                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">
+                            <div>
+                                <div style="font-size: 15px; font-weight: 800; color: #111827; display: flex; align-items: center; gap: 7px;">
+                                    <i class="fa-solid fa-shield-halved" style="color: #059669;"></i> டிஜிட்டல் சைன் வேலிடேட்டர் (Green Tick ✅)
+                                </div>
+                                <div style="font-size: 11.5px; color: #71717a; margin-top: 2px;">
+                                    உண்மையான அரசு டிஜிட்டல் கையொப்பம் (PKCS#7 / SHA-256) உள்ள PDF-களை மட்டும் 100% ஆஃப்லைனில் சரிபார்த்து பச்சை டிக் (Signature valid) பதிக்கும்.
+                                </div>
+                            </div>
+                            <button type="button" onclick="clearTool7SignValidator()" style="height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid #e4e4e7; background: #ffffff; color: #3f3f46; font-size: 11.5px; font-weight: 700; cursor: pointer;">
+                                <i class="fa-solid fa-rotate-left"></i> புதியது
+                            </button>
+                        </div>
+
+                        <!-- Dropzone -->
+                        <div ondragover="event.preventDefault(); this.style.borderColor='#059669';" ondragleave="this.style.borderColor='#d4d4d8';" ondrop="event.preventDefault(); if(event.dataTransfer.files.length) handleTool7SignValidatorFile(event.dataTransfer.files[0]);" onclick="document.getElementById('tool7SignValidatorInput').click()" style="border: 1.5px dashed #d4d4d8; background: #fafafa; border-radius: 12px; padding: 26px 16px; text-align: center; cursor: pointer; margin-bottom: 14px; transition: border-color 0.15s;">
+                            <div style="width: 48px; height: 48px; border-radius: 12px; background: #ecfdf5; border: 1px solid #d1fae5; color: #059669; display: inline-flex; align-items: center; justify-content: center; font-size: 22px; margin-bottom: 9px;">
+                                <i class="fa-solid fa-file-shield"></i>
+                            </div>
+                            <div style="font-size: 14.5px; font-weight: 800; color: #111827; margin-bottom: 4px;">
+                                அரசு சான்றிதழ் PDF-ஐ இங்கே அப்லோட் செய்க (அல்லது இழுத்துப் போடவும்)
+                            </div>
+                            <div id="tool7UploadedFileName" style="font-size: 11.5px; color: #71717a;">
+                                பிறப்பு/இறப்புச் சான்றிதழ், e-Aadhaar, வருமானம்/சாதி சான்றிதழ், பட்டா PDF-ஐ இங்கே போடவும்
+                            </div>
+                        </div>
+
+                        <div id="tool7StatusBox" style="display: none; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 10px; background: #fafafa; border: 1px solid #e4e4e7; font-size: 12.5px; font-weight: 700; color: #18181b; margin-bottom: 12px;"></div>
+                        <div id="tool7ResultBox" style="margin-bottom: 12px;"></div>
+
+                        <!-- Live Validated PDF Preview + Optional Click-to-Reposition -->
+                        <div id="tool7PreviewWrap" style="display: none; flex-direction: column; gap: 10px; background: #fafafa; border: 1px solid #e4e4e7; border-radius: 12px; padding: 14px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                                <span style="font-size: 12.5px; font-weight: 800; color: #111827;">
+                                    👁️ சரிபார்க்கப்பட்ட Green Tick PDF மாதிரித் தோற்றம் (Preview)
+                                </span>
+                                <button type="button" id="btnTool7Reposition" onclick="toggleTool7RepositionMode()" style="height: 30px; padding: 0 12px; border-radius: 7px; border: 1px solid #d4d4d8; background: #ffffff; color: #18181b; font-size: 11.5px; font-weight: 700; cursor: pointer;">
+                                    📍 பச்சை டிக் இடத்தை மாற்று (Reposition)
+                                </button>
+                            </div>
+                            <div id="tool7RepositionHint" style="display: none; background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 8px 12px; font-size: 12px; font-weight: 700; color: #92400e;">
+                                🖱️ கீழே உள்ள சான்றிதழில் பச்சை டிக் வர வேண்டிய இடத்தில் ஒருமுறை கிளிக் செய்யவும்!
+                            </div>
+                            <div style="display: flex; justify-content: center; background: #18181b; border-radius: 10px; padding: 12px; overflow: auto; max-height: 540px;">
+                                <canvas id="tool7PreviewCanvas" onclick="onTool7PreviewCanvasClick(event)" style="max-width: 100%; height: auto; background: #ffffff; border-radius: 6px; box-shadow: 0 10px 25px rgba(0,0,0,0.35);"></canvas>
+                            </div>
                         </div>
                     </div>
 
@@ -4108,10 +4166,11 @@
     <script src="js/modules/express_checklist_lab.js?v=1171h"></script>
     <!-- PDF libraries (pdf-lib.min.js + pdf.min.js = 826KB) are lazy-loaded on demand by eseva_tools.js for instant app startup -->
     <script src="js/modules/smart_auto_crop.js?v=1200e"></script>
-    <script src="js/modules/eseva_tools.js?v=1200e"></script>
+    <script src="js/modules/eseva_tools.js?v=1200f"></script>
     <script src="js/modules/eseva_merge_tool.js?v=1200e"></script>
     <script src="js/modules/eseva_print_and_usage.js?v=1176b"></script>
     <script src="js/modules/eseva_pdf_merge_unlock.js?v=1176b"></script>
+    <script src="js/modules/sign_validator_tool.js?v=1177a"></script>
     <script src="js/modules/qr_drop_inbox.js?v=1200f"></script>
     <script src="js/modules/field_lab_ui.js"></script>
     <script src="js/modules/share_and_feedback.js?v=1168e"></script>

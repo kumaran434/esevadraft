@@ -794,4 +794,58 @@ router.post('/api/tools/pdf-sign', uploadTools.single('docFile'), async (req, re
     }
 });
 
+/**
+ * =========================================================================
+ * 5. POST /api/tools/validate-signature
+ *    Real Cryptographic PDF Digital Signature Validator + Green Tick Output
+ *    - Strictly verifies embedded PKCS#7 / CMS SignedData & SHA integrity.
+ *    - Refuses unsigned or tampered PDFs (100% legally safe).
+ *    - Renders verified "Signature valid ✅" Green Tick print-ready PDF.
+ * =========================================================================
+ */
+router.post('/api/tools/validate-signature', uploadTools.single('pdfFile'), async (req, res) => {
+    try {
+        if (!req.file || !req.file.buffer) {
+            return res.status(400).json({ success: false, error: 'சரிபார்க்க வேண்டிய PDF கோப்பை அப்லோட் செய்யவும்.' });
+        }
+
+        const isPdf = req.file.mimetype === 'application/pdf' ||
+            (req.file.originalname || '').toLowerCase().endsWith('.pdf') ||
+            req.file.buffer.subarray(0, 1024).toString('latin1').includes('%PDF-');
+        if (!isPdf) {
+            return res.status(400).json({ success: false, error: 'டிஜிட்டல் கையொப்ப சரிபார்ப்பிற்கு PDF கோப்பை மட்டுமே பதிவேற்ற முடியும்.' });
+        }
+
+        let customPlacement = null;
+        if (req.body?.customPlacement) {
+            try { customPlacement = JSON.parse(String(req.body.customPlacement)); } catch (_) {}
+        }
+
+        const { generateVerifiedGreenTickPdf } = require('../services/pdf_signature_validator');
+        const result = await generateVerifiedGreenTickPdf(req.file.buffer, { customPlacement });
+
+        if (!result.success) {
+            return res.json({
+                success: false,
+                verified: false,
+                verification: result.verification,
+                error: result.verification?.messageTam || 'டிஜிட்டல் கையொப்பம் உறுதிப்படுத்தப்படவில்லை.'
+            });
+        }
+
+        const baseName = (req.file.originalname || 'Certificate').replace(/\.pdf$/i, '').replace(/[^a-zA-Z0-9_\-\u0B80-\u0BFF ]/g, '').trim() || 'Certificate';
+        const saved = storeTempOutput(result.pdfBuffer, `${baseName}_SignatureValid.pdf`, 'application/pdf');
+
+        return res.json({
+            success: true,
+            verified: true,
+            verification: result.verification,
+            output: saved
+        });
+    } catch (err) {
+        console.error('[Tools Signature Validator Error]:', err);
+        return res.status(500).json({ success: false, verified: false, error: err.message || 'டிஜிட்டல் கையொப்பச் சரிபார்ப்பில் பிழை ஏற்பட்டது.' });
+    }
+});
+
 module.exports = router;

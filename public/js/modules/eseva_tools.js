@@ -163,10 +163,10 @@
         }
     };
 
-    // Switch between the 6 Tools inside #panel-tools
+    // Switch between the 7 Tools inside #panel-tools
     window.switchEsevaToolSubTab = function (toolKey) {
         ensurePdfJsWorker();
-        const keys = ['pdf-comp-split', 'jpg-pdf', 'photo-crop', 'digital-sign', 'front-back-merge', 'pdf-merge-unlock'];
+        const keys = ['pdf-comp-split', 'jpg-pdf', 'photo-crop', 'digital-sign', 'front-back-merge', 'pdf-merge-unlock', 'sign-validator'];
         keys.forEach(k => {
             const pane = document.getElementById(`toolPane-${k}`);
             const btn = document.getElementById(`toolTabBtn-${k}`);
