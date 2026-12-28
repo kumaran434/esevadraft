@@ -1022,6 +1022,13 @@
         selectedSchema = supportedServices.find(s => s.id === serviceId) || supportedServices[0] || null;
         labState = createEmptyLabState(selectedSchema);
         renderActiveServiceView();
+        if (Array.isArray(window.__pendingQrServiceFiles) && window.__pendingQrServiceFiles.length > 0) {
+            const queued = window.__pendingQrServiceFiles.slice();
+            window.__pendingQrServiceFiles = [];
+            if (typeof window.hideQrServiceReadyBanner === 'function') window.hideQrServiceReadyBanner();
+            setTimeout(() => { window.__expressLabHandleFiles(queued); }, 250);
+            return;
+        }
         setTimeout(() => showExpressBulkUploadGuideOnce(), 250);
     };
 

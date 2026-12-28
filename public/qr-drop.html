@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>eSevaDraft — கடைக்கு கோப்பு அனுப்புக (QR Drop)</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: #f4f4f5;
+            color: #111827;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 18px 14px 32px;
+        }
+        .card {
+            width: 100%;
+            max-width: 440px;
+            background: #ffffff;
+            border-radius: 18px;
+            border: 1px solid #e4e4e7;
+            box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+            overflow: hidden;
+        }
+        .top {
+            background: #18181b;
+            color: #ffffff;
+            padding: 18px 18px 16px;
+            text-align: center;
+        }
+        .brand-row {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 4px 11px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.2px;
+            margin-bottom: 10px;
+        }
+        .shop-name {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 900;
+            line-height: 1.3;
+        }
+        .shop-sub {
+            margin: 4px 0 0;
+            font-size: 12px;
+            color: #a1a1aa;
+            font-weight: 600;
+        }
+        .body {
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        .label {
+            display: block;
+            font-size: 12px;
+            font-weight: 800;
+            color: #3f3f46;
+            margin-bottom: 6px;
+        }
+        .input {
+            width: 100%;
+            height: 44px;
+            padding: 0 13px;
+            border-radius: 10px;
+            border: 1.5px solid #d4d4d8;
+            font-size: 14px;
+            font-weight: 600;
+            outline: none;
+            background: #ffffff;
+        }
+        .input:focus {
+            border-color: #059669;
+        }
+        .dropzone {
+            border: 2px dashed #10b981;
+            background: #ecfdf5;
+            border-radius: 14px;
+            padding: 24px 16px;
+            text-align: center;
+            cursor: pointer;
+            transition: transform 0.12s ease;
+        }
+        .dropzone:active { transform: scale(0.99); }
+        .dz-icon {
+            width: 52px;
+            height: 52px;
+            border-radius: 14px;
+            background: #059669;
+            color: #ffffff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            margin-bottom: 10px;
+            box-shadow: 0 6px 16px rgba(5, 150, 105, 0.28);
+        }
+        .dz-title {
+            font-size: 15px;
+            font-weight: 900;
+            color: #065f46;
+            margin-bottom: 4px;
+        }
+        .dz-sub {
+            font-size: 12px;
+            color: #047857;
+            font-weight: 600;
+        }
+        .file-list {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+        .file-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            background: #fafafa;
+            border: 1px solid #e4e4e7;
+            border-radius: 10px;
+            padding: 9px 11px;
+        }
+        .file-name {
+            font-size: 12.5px;
+            font-weight: 800;
+            color: #111827;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .file-meta {
+            font-size: 11px;
+            color: #71717a;
+            font-weight: 600;
+        }
+        .btn-rm {
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
+            border: 1px solid #fecaca;
+            background: #ffffff;
+            color: #dc2626;
+            font-size: 13px;
+            font-weight: 900;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .btn-send {
+            width: 100%;
+            height: 48px;
+            border-radius: 12px;
+            border: none;
+            background: #059669;
+            color: #ffffff;
+            font-size: 15px;
+            font-weight: 900;
+            cursor: pointer;
+            box-shadow: 0 6px 18px rgba(5, 150, 105, 0.3);
+            transition: opacity 0.15s;
+        }
+        .btn-send:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .status-ok {
+            background: #ecfdf5;
+            border: 1.5px solid #6ee7b7;
+            color: #065f46;
+            border-radius: 12px;
+            padding: 14px;
+            text-align: center;
+            font-size: 13.5px;
+            font-weight: 800;
+            line-height: 1.5;
+        }
+        .status-err {
+            background: #fef2f2;
+            border: 1.5px solid #fca5a5;
+            color: #b91c1c;
+            border-radius: 10px;
+            padding: 11px 12px;
+            font-size: 12.5px;
+            font-weight: 700;
+        }
+        .privacy {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            font-size: 11.5px;
+            color: #52525b;
+            font-weight: 600;
+            text-align: center;
+            padding-top: 4px;
+            border-top: 1px solid #f4f4f5;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="top">
+            <div class="brand-row">
+                <span>eSevaDraft QR Drop</span>
+                <span>•</span>
+                <span id="shopCodeBadge">---</span>
+            </div>
+            <h1 class="shop-name" id="shopNameTitle">🏪 இ-சேவை மையம்</h1>
+            <p class="shop-sub">WhatsApp நம்பர் சேவ் செய்யாமல் நேரடியாகக் கடைக்கு கோப்பு அனுப்புங்கள்</p>
+        </div>
+
+        <div class="body">
+            <div>
+                <label class="label" for="custNameInput">உங்கள் பெயர் (விருப்பம்):</label>
+                <input type="text" id="custNameInput" class="input" maxlength="50" placeholder="எ.கா: குமார்">
+            </div>
+
+            <input type="file" id="qrMobileFileInput" multiple accept="image/*,.pdf,application/pdf" style="display: none;">
+            <div class="dropzone" id="qrPickZone" onclick="document.getElementById('qrMobileFileInput').click()">
+                <div class="dz-icon">📎</div>
+                <div class="dz-title">போட்டோ / PDF தேர்ந்தெடுக்கவும்</div>
+                <div class="dz-sub">ஆதார், ரேஷன் கார்டு, PDF — ஒன்று அல்லது பல கோப்புகள் (Max 10)</div>
+            </div>
+
+            <div id="selectedFileList" class="file-list"></div>
+            <div id="uploadMsgBox" style="display: none;"></div>
+
+            <button type="button" id="btnSendFiles" class="btn-send" disabled onclick="uploadSelectedFiles()">
+                🚀 கடைக்கு அனுப்பு (Send to Shop)
+            </button>
+
+            <div class="privacy">
+                <span>🔒 100% பாதுகாப்பு: அனுப்பிய கோப்புகள் 30 நிமிடத்தில் தானாகவே அழிந்துவிடும்.</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            const pathParts = window.location.pathname.split('/').filter(Boolean);
+            const rawCode = (pathParts[1] || new URLSearchParams(window.location.search).get('code') || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+            const shopCode = rawCode || '';
+            const badge = document.getElementById('shopCodeBadge');
+            const titleEl = document.getElementById('shopNameTitle');
+            const fileInp = document.getElementById('qrMobileFileInput');
+            const listEl = document.getElementById('selectedFileList');
+            const msgBox = document.getElementById('uploadMsgBox');
+            const sendBtn = document.getElementById('btnSendFiles');
+
+            let selectedFiles = [];
+
+            if (badge) badge.textContent = shopCode || 'INVALID';
+
+            if (!shopCode || shopCode.length < 4) {
+                msgBox.style.display = 'block';
+                msgBox.className = 'status-err';
+                msgBox.textContent = '⚠️ தவறான QR இணைப்பு. கடையின் QR குறியீட்டை மீண்டும் Scan செய்யவும்.';
+                return;
+            }
+
+            fetch(`/api/qr-drop/shop-info/${encodeURIComponent(shopCode)}`)
+                .then(r => r.json())
+                .then(data => {
+                    if (data && data.shopName && titleEl) {
+                        titleEl.textContent = '🏪 ' + data.shopName;
+                    }
+                })
+                .catch(() => {});
+
+            function renderList() {
+                if (!selectedFiles.length) {
+                    listEl.innerHTML = '';
+                    sendBtn.disabled = true;
+                    sendBtn.textContent = '🚀 கடைக்கு அனுப்பு (Send to Shop)';
+                    return;
+                }
+                sendBtn.disabled = false;
+                sendBtn.textContent = `🚀 ${selectedFiles.length} கோப்புகளைக் கடைக்கு அனுப்பு`;
+                listEl.innerHTML = selectedFiles.map((f, idx) => `
+                    <div class="file-row">
+                        <div style="min-width:0;">
+                            <div class="file-name">${f.name.replace(/</g, '&lt;')}</div>
+                            <div class="file-meta">${(f.size / 1024).toFixed(1)} KB</div>
+                        </div>
+                        <button type="button" class="btn-rm" onclick="window._rmQrFile(${idx})">✕</button>
+                    </div>
+                `).join('');
+            }
+
+            window._rmQrFile = function (idx) {
+                selectedFiles.splice(idx, 1);
+                renderList();
+            };
+
+            fileInp.addEventListener('change', () => {
+                const incoming = Array.from(fileInp.files || []);
+                for (const f of incoming) {
+                    if (selectedFiles.length >= 10) break;
+                    if (f.size > 12 * 1024 * 1024) {
+                        msgBox.style.display = 'block';
+                        msgBox.className = 'status-err';
+                        msgBox.textContent = `⚠️ ${f.name} 12 MB-க்கு மேல் உள்ளது.`;
+                        continue;
+                    }
+                    selectedFiles.push(f);
+                }
+                fileInp.value = '';
+                renderList();
+            });
+
+            window.uploadSelectedFiles = async function () {
+                if (!selectedFiles.length) return;
+                sendBtn.disabled = true;
+                sendBtn.textContent = '⏳ கடைக்கு அனுப்பப்படுகிறது...';
+                msgBox.style.display = 'none';
+
+                try {
+                    const fd = new FormData();
+                    fd.append('customerName', (document.getElementById('custNameInput')?.value || '').trim());
+                    selectedFiles.forEach(f => fd.append('files', f));
+
+                    const res = await fetch(`/api/qr-drop/upload/${encodeURIComponent(shopCode)}`, {
+                        method: 'POST',
+                        body: fd
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok || !data.success) {
+                        throw new Error(data.error || 'அனுப்புவதில் பிழை ஏற்பட்டது.');
+                    }
+
+                    const sentCount = data.count || selectedFiles.length;
+                    selectedFiles = [];
+                    renderList();
+                    msgBox.style.display = 'block';
+                    msgBox.className = 'status-ok';
+                    msgBox.innerHTML = `✅ ${sentCount} கோப்பு(கள்) வெற்றிகரமாகக் கடை கம்ப்யூட்டருக்கு அனுப்பப்பட்டுவிட்டன!<br><span style="font-size:12px; font-weight:600; color:#047857;">மேலும் கோப்புகள் இருந்தால் மீண்டும் தேர்ந்தெடுத்து அனுப்பலாம்.</span>`;
+                } catch (err) {
+                    msgBox.style.display = 'block';
+                    msgBox.className = 'status-err';
+                    msgBox.textContent = '⚠️ ' + (err.message || 'இணைய இணைப்பைச் சரிபார்க்கவும்.');
+                    sendBtn.disabled = false;
+                    sendBtn.textContent = `🚀 ${selectedFiles.length} கோப்புகளைக் கடைக்கு அனுப்பு`;
+                }
+            };
+        })();
+    </script>
+</body>
+</html>

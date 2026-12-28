@@ -54,6 +54,8 @@
             if (btnFounderGal) btnFounderGal.style.display = 'none';
             const btnNotif = document.getElementById('btnOperatorNotifications');
             if (btnNotif) btnNotif.style.display = 'none';
+            const btnQrDrop = document.getElementById('btnQrDropInbox');
+            if (btnQrDrop) btnQrDrop.style.display = 'none';
             if (btnReset) btnReset.style.display = 'none';
             if (btnCounterQr) btnCounterQr.style.display = 'none';
             if (profileBadge) profileBadge.style.display = 'none';
@@ -72,6 +74,8 @@
         if (btnFeedback) btnFeedback.style.display = isOp ? 'flex' : 'none';
         if (btnHelp) btnHelp.style.display = isOp ? 'flex' : 'none';
         if (btnMoreMenu) btnMoreMenu.style.display = 'none';
+        const btnQrDrop2 = document.getElementById('btnQrDropInbox');
+        if (btnQrDrop2) btnQrDrop2.style.display = isOp ? 'inline-flex' : 'none';
         if (devMockBadge) devMockBadge.style.display = 'none';
 
         // 3. Tab-specific display logic

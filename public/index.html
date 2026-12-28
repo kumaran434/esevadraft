@@ -398,8 +398,12 @@
                     <i class="fa-solid fa-arrow-rotate-left"></i>
                 </button>
 
-                <!-- WORLD-STANDARD RIGHT CLUSTER: 1. Bell Notification + 2. Unified Profile Menu (Profile, Help, Feedback, Share, Logout) -->
-                <button id="btnOperatorNotifications" class="nav-icon-btn" onclick="openOperatorNotificationsModal()" data-tooltip="அறிவிப்புகள் (Notifications)" title="அறிவிப்புகள் (Notifications)" style="position: relative; margin-left: 4px;">
+                <!-- WORLD-STANDARD RIGHT CLUSTER: 1. QR Drop Inbox + 2. Bell Notification + 3. Unified Profile Menu -->
+                <button id="btnQrDropInbox" class="nav-icon-btn" onclick="openQrDropDrawer()" data-tooltip="QR கோப்புப் பெட்டி — வாடிக்கையாளர் போனிலிருந்து நேரடி கோப்பு & Quick Print" title="QR கோப்புப் பெட்டி (QR Drop)" style="display: none; position: relative; margin-left: 4px;">
+                    <i class="fa-solid fa-qrcode" style="color: #059669;"></i>
+                    <span id="qrDropUnreadBadge" style="display: none; position: absolute; top: -4px; right: -4px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px; background: #059669; color: #ffffff; font-size: 9.5px; font-weight: 900; align-items: center; justify-content: center; border: 2px solid #ffffff; box-shadow: 0 2px 5px rgba(5,150,105,0.45);">0</span>
+                </button>
+                <button id="btnOperatorNotifications" class="nav-icon-btn" onclick="openOperatorNotificationsModal()" data-tooltip="அறிவிப்புகள் (Notifications)" title="அறிவிப்புகள் (Notifications)" style="position: relative;">
                     <i class="fa-regular fa-bell"></i>
                     <span id="operatorNotifBadge" style="display: none; position: absolute; top: -4px; right: -4px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px; background: #ef4444; color: #ffffff; font-size: 9.5px; font-weight: 900; align-items: center; justify-content: center; border: 2px solid #ffffff; box-shadow: 0 2px 5px rgba(239,68,68,0.45);">0</span>
                 </button>
@@ -4060,6 +4064,7 @@
     <script src="js/modules/eseva_merge_tool.js?v=1176b"></script>
     <script src="js/modules/eseva_print_and_usage.js?v=1176b"></script>
     <script src="js/modules/eseva_pdf_merge_unlock.js?v=1176b"></script>
+    <script src="js/modules/qr_drop_inbox.js?v=1200a"></script>
     <script src="js/modules/field_lab_ui.js"></script>
     <script src="js/modules/share_and_feedback.js?v=1168e"></script>
     <script src="js/modules/download_assistant.js?v=1174c"></script>

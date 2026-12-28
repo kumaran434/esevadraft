@@ -475,6 +475,11 @@
                     if (saveDraftBtn) saveDraftBtn.style.display = 'inline-flex';
                     if (resetHeaderBtn) resetHeaderBtn.style.display = 'inline-flex';
                     if (homeHeaderBtn) homeHeaderBtn.style.display = 'inline-flex';
+                    const qrDropBtn = document.getElementById('btnQrDropInbox');
+                    if (qrDropBtn) qrDropBtn.style.display = 'inline-flex';
+                    if (typeof window.initQrDropInbox === 'function') {
+                        setTimeout(() => window.initQrDropInbox(), 2500);
+                    }
                     const moreMenuBtn = document.getElementById('btnHeaderMoreMenu');
                     if (moreMenuBtn) moreMenuBtn.style.display = 'inline-flex';
 
@@ -499,6 +504,8 @@
                     if (saveDraftBtn) saveDraftBtn.style.display = 'none';
                     if (resetHeaderBtn) resetHeaderBtn.style.display = 'none';
                     if (homeHeaderBtn) homeHeaderBtn.style.display = 'none';
+                    const qrDropBtnHidden = document.getElementById('btnQrDropInbox');
+                    if (qrDropBtnHidden) qrDropBtnHidden.style.display = 'none';
 
                     if (webDlView) webDlView.style.display = 'block';
                     if (workArea) workArea.style.display = 'none';

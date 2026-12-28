@@ -10147,7 +10147,39 @@ async function runTests() {
                     'TEST 126.v1176DirectPrintTool6AndUsageCounter: 3-Pill Header, More Menu, Tool 4 Remove Doc, Auto-Scroll, Native Print, Passport Sheet, ID Card A4, Tool 6 & Usage Counter verified'
                 );
 
-                passedCount += 13;
+                // Scenario 14: Verify QR Drop & Quick Print Engine (Permanent Shop Code, SVG QR, 30-Min TTL, Multi-File Inbox & Tools/Services Bridge)
+                const qrDropSvc126 = require('../src/services/qr_drop_service');
+                const qrInboxJs126 = fs.readFileSync(path.join(__dirname, '../public/js/modules/qr_drop_inbox.js'), 'utf8');
+                const qrMobileHtml126 = fs.readFileSync(path.join(__dirname, '../public/qr-drop.html'), 'utf8');
+                const expLabUi126 = fs.readFileSync(path.join(__dirname, '../public/js/modules/express_checklist_lab.js'), 'utf8');
+                const shopA126 = await qrDropSvc126.registerOrGetShop({ operatorUid: 'test_qr_uid_126', shopName: 'Test eSevai' });
+                const shopB126 = await qrDropSvc126.registerOrGetShop({ operatorUid: 'test_qr_uid_126', shopName: 'Test eSevai' });
+                const savedQr126 = await qrDropSvc126.saveQrDropFiles({
+                    shopCode: shopA126.shopCode,
+                    customerName: 'Raja',
+                    files: [{ originalname: 'aadhaar_front.jpg', mimetype: 'image/jpeg', buffer: Buffer.from('FAKE_JPG_DATA_12345') }]
+                });
+                const inbox126 = await qrDropSvc126.listQrDropInbox(shopA126.shopCode);
+                const fetchedQr126 = savedQr126[0] ? await qrDropSvc126.getQrDropFileBuffer(savedQr126[0].id) : null;
+                if (savedQr126[0]) await qrDropSvc126.deleteQrDropItem(savedQr126[0].id);
+                assert(
+                    shopA126.shopCode.length === 5 &&
+                    shopA126.shopCode === shopB126.shopCode &&
+                    shopA126.qrSvg.includes('<svg') &&
+                    savedQr126.length === 1 &&
+                    inbox126.some(x => x.id === savedQr126[0].id) &&
+                    fetchedQr126 && fetchedQr126.buffer.toString() === 'FAKE_JPG_DATA_12345' &&
+                    qrDropSvc126.TTL_MS === 30 * 60 * 1000 &&
+                    qrInboxJs126.includes('window.printShopCounterQrPoster') &&
+                    qrInboxJs126.includes('window.qrDropSendToTool') &&
+                    qrInboxJs126.includes('window.qrDropSendToGovtService') &&
+                    qrMobileHtml126.includes('/api/qr-drop/upload/') &&
+                    expLabUi126.includes('window.__pendingQrServiceFiles') &&
+                    indexHtml126.includes('id="btnQrDropInbox"'),
+                    'TEST 126.v1200QrDropQuickPrintAndServiceBridge: Permanent QR Shop Code, SVG QR, 30-min TTL, Mobile Upload Page, Quick Print & Tools/Services Bridge verified'
+                );
+
+                passedCount += 14;
             }
 
             passedCount += cartridgeDirs81.length + 25;

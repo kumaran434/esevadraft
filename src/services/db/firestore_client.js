@@ -555,6 +555,7 @@ module.exports = {
     base64ToFile,
     syncFatherOrHusband,
     getFirestoreInstance: () => firestoreInstance,
+    getStorageInstance: () => storageInstance,
     isFirestoreAvailable: () => firestoreAvailable,
     isStorageAvailable: () => storageAvailable
 };

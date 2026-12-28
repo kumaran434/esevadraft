@@ -875,6 +875,8 @@
             if (btnFounderGal) btnFounderGal.style.display = 'none';
             const btnNotif = document.getElementById('btnOperatorNotifications');
             if (btnNotif) btnNotif.style.display = 'none';
+            const btnQrDrop = document.getElementById('btnQrDropInbox');
+            if (btnQrDrop) btnQrDrop.style.display = 'none';
             const btnMore = document.getElementById('btnHeaderMoreMenu');
             if (btnMore) btnMore.style.display = 'none';
             if (typeof window.closeHeaderMoreMenu === 'function') window.closeHeaderMoreMenu();
