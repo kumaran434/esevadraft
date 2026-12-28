@@ -95,16 +95,26 @@ router.get('/api/qr-drop/shop', async (req, res) => {
         let shopName = String(rawName);
         try { shopName = decodeURIComponent(shopName); } catch (_) {}
 
-        const info = await registerOrGetShop({ operatorUid, shopName });
-        // Ensure shop code is also registered in Cloud Firestore so customer phones scanning esevadraft.in/q/<code> see the exact Shop Name!
+        // On Desktop, relay FIRST to Cloud Run so the shop is synchronously registered in Firestore
+        // AND the crisp ISO-18004 SVG QR is returned even if local resources/node_modules lacks qrcode!
         if (shouldRelayToCloud()) {
-            relayCloudRequest(
+            const cloudRes = await relayCloudRequest(
                 `/api/qr-drop/shop?uid=${encodeURIComponent(operatorUid)}&shopName=${encodeURIComponent(shopName)}`,
                 'GET',
                 null,
-                5000
-            ).catch(() => {});
+                7000
+            );
+            if (cloudRes.ok && cloudRes.buffer.length > 0) {
+                try {
+                    const parsed = JSON.parse(cloudRes.buffer.toString('utf8'));
+                    if (parsed && parsed.success && parsed.shopCode) {
+                        return res.json(parsed);
+                    }
+                } catch (_) {}
+            }
         }
+
+        const info = await registerOrGetShop({ operatorUid, shopName });
         return res.json({ success: true, ...info });
     } catch (e) {
         return res.status(500).json({ success: false, error: e.message });

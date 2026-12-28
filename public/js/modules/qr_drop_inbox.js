@@ -24,8 +24,19 @@
     }
 
     function getOperatorAuth() {
-        const uid = localStorage.getItem('eseva_operator_uid') || '';
-        const name = localStorage.getItem('eseva_operator_name') || localStorage.getItem('eseva_user_name') || 'இ-சேவை மையம்';
+        const uid = (
+            localStorage.getItem('eseva_operator_uid') ||
+            localStorage.getItem('eseva_auth_email') ||
+            localStorage.getItem('eseva_operator_mobile') ||
+            localStorage.getItem('eseva_user_mobile') ||
+            localStorage.getItem('eseva_operator_name') ||
+            'eseva_local_shop'
+        ).trim();
+        const name = (
+            localStorage.getItem('eseva_operator_name') ||
+            localStorage.getItem('eseva_user_name') ||
+            'இ-சேவை மையம்'
+        ).trim();
         return { uid, name };
     }
 
@@ -46,22 +57,29 @@
         }
     }
 
-    async function ensureShopRegistered() {
+    async function ensureShopRegistered(forceRefresh = false) {
         const { uid, name } = getOperatorAuth();
-        if (!uid) return null;
-        if (state.shop && state.shop.operatorUid === uid && state.shop.shopName === name) {
+        if (!forceRefresh && state.shop && state.shop.operatorUid === uid && state.shop.shopName === name && state.shop.qrSvg) {
             return state.shop;
         }
-        try {
-            const res = await fetch(`/api/qr-drop/shop?uid=${encodeURIComponent(uid)}&shopName=${encodeURIComponent(name)}`, {
-                headers: { 'x-operator-uid': uid }
-            });
-            const data = await res.json();
-            if (res.ok && data && data.success && data.shopCode) {
-                state.shop = data;
-                return state.shop;
-            }
-        } catch (_) {}
+        const qs = `uid=${encodeURIComponent(uid)}&shopName=${encodeURIComponent(name)}`;
+        const endpoints = [
+            `/api/qr-drop/shop?${qs}`,
+            `https://esevadraft.in/api/qr-drop/shop?${qs}`
+        ];
+        for (const ep of endpoints) {
+            try {
+                const res = await fetch(ep, { headers: { 'x-operator-uid': uid } });
+                const data = await res.json();
+                if (res.ok && data && data.success && data.shopCode && data.qrSvg) {
+                    state.shop = data;
+                    return state.shop;
+                }
+                if (res.ok && data && data.success && data.shopCode && !state.shop) {
+                    state.shop = data;
+                }
+            } catch (_) {}
+        }
         return state.shop;
     }
 
@@ -296,24 +314,28 @@
         if (overlay) return overlay;
         overlay = document.createElement('div');
         overlay.id = 'qrDropDrawerOverlay';
-        overlay.style.cssText = 'position:fixed; inset:0; background:rgba(15,23,42,0.42); backdrop-filter:blur(2px); z-index:100040; display:none; justify-content:flex-end;';
+        // Start cleanly BELOW the 58px desktop header so Electron's top-right — ▢ ✕ window buttons NEVER overlap the drawer Close button!
+        overlay.style.cssText = 'position:fixed; top:58px; left:0; right:0; bottom:0; background:rgba(15,23,42,0.42); backdrop-filter:blur(2px); z-index:100040; display:none; justify-content:flex-end;';
         overlay.addEventListener('click', (e) => { if (e.target === overlay) closeQrDropDrawer(); });
         overlay.innerHTML = `
-            <div style="width:100%; max-width:440px; height:100%; background:#ffffff; box-shadow:-12px 0 36px rgba(15,23,42,0.22); display:flex; flex-direction:column;">
-                <div style="padding:14px 16px; border-bottom:1px solid #e4e4e7; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+            <div style="width:100%; max-width:450px; height:100%; background:#ffffff; box-shadow:-12px 0 36px rgba(15,23,42,0.22); display:flex; flex-direction:column; border-top:1px solid #e4e4e7;">
+                <div style="padding:12px 16px; border-bottom:1px solid #e4e4e7; display:flex; align-items:center; justify-content:space-between; gap:8px; background:#fafafa;">
                     <div>
                         <div style="font-size:15px; font-weight:900; color:#111827;">📥 QR கோப்புப் பெட்டி (QR Drop)</div>
                         <div style="font-size:11px; color:#71717a; font-weight:600;">வாடிக்கையாளர் போனிலிருந்து நேரடி கோப்பு &amp; Quick Print</div>
                     </div>
-                    <div style="display:flex; gap:6px;">
-                        <button type="button" onclick="refreshQrDropInboxNow()" title="புதுப்பி" style="width:32px;height:32px;border-radius:8px;border:1px solid #e4e4e7;background:#fff;color:#18181b;cursor:pointer;"><i class="fa-solid fa-rotate"></i></button>
-                        <button type="button" onclick="closeQrDropDrawer()" style="width:32px;height:32px;border-radius:8px;border:1px solid #e4e4e7;background:#fff;color:#52525b;cursor:pointer;font-weight:800;">✕</button>
+                    <div style="display:flex; gap:6px; align-items:center;">
+                        <button type="button" onclick="refreshQrDropInboxNow()" title="புதுப்பி" style="width:32px;height:32px;border-radius:8px;border:1px solid #d4d4d8;background:#fff;color:#18181b;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;"><i class="fa-solid fa-rotate"></i></button>
+                        <button type="button" id="btnCloseQrDropDrawer" onclick="closeQrDropDrawer()" title="மூடு" style="height:32px;padding:0 11px;border-radius:8px;border:1px solid #d4d4d8;background:#ffffff;color:#18181b;cursor:pointer;font-size:12px;font-weight:800;display:inline-flex;align-items:center;gap:4px;">✕ மூடு</button>
                     </div>
                 </div>
                 <div id="qrDropDrawerBody" style="flex:1; overflow-y:auto; padding:14px 16px; display:flex; flex-direction:column; gap:12px;"></div>
             </div>
         `;
         document.body.appendChild(overlay);
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && state.drawerOpen) closeQrDropDrawer();
+        });
         return overlay;
     }
 
@@ -321,21 +343,24 @@
         const body = document.getElementById('qrDropDrawerBody');
         if (!body) return;
         const shop = state.shop;
+        const cleanSvg = (shop && shop.qrSvg)
+            ? shop.qrSvg.replace('<svg ', '<svg style="width:128px;height:128px;display:block;" ')
+            : '';
         const qrSection = shop ? `
             <div style="background:#fafafa; border:1px solid #e4e4e7; border-radius:12px; padding:12px; display:flex; gap:12px; align-items:center;">
-                <div style="width:94px; height:94px; background:#fff; border:1px solid #e4e4e7; border-radius:10px; padding:4px; flex-shrink:0; display:flex; align-items:center; justify-content:center;" id="qrMiniSvgSlot">
-                    ${shop.qrSvg ? shop.qrSvg.replace(/width="\d+"/, 'width="84"').replace(/height="\d+"/, 'height="84"') : ''}
+                <div style="width:138px; height:138px; background:#fff; border:1.5px solid #d4d4d8; border-radius:10px; padding:5px; flex-shrink:0; display:flex; align-items:center; justify-content:center;" id="qrMiniSvgSlot">
+                    ${cleanSvg || '<span style="font-size:11px;color:#71717a;">QR ஏற்றப்படுகிறது...</span>'}
                 </div>
                 <div style="min-width:0; flex:1;">
-                    <div style="font-size:12px; font-weight:800; color:#111827;">🏪 உங்கள் கடை நிரந்தர QR</div>
-                    <div style="font-size:12.5px; font-weight:900; color:#059669; margin:2px 0 4px;">${escapeHtml(shop.shortDisplayUrl)}</div>
-                    <div style="font-size:10.5px; color:#52525b; line-height:1.4; margin-bottom:7px;">போன் கேமரா / Google Lens-ல் Scan செய்து கஸ்டமர் கோப்பு அனுப்பலாம் (30 நிமிடத்தில் தானாக அழியும்).</div>
-                    <button type="button" onclick="printShopCounterQrPoster()" style="height:30px; padding:0 11px; border-radius:7px; border:none; background:#18181b; color:#fff; font-size:11px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:5px;">
+                    <div style="font-size:12.5px; font-weight:800; color:#111827;">🏪 ${escapeHtml(shop.shopName)}</div>
+                    <div style="font-size:13px; font-weight:900; color:#059669; margin:3px 0 5px; word-break:break-all;">${escapeHtml(shop.shortDisplayUrl)}</div>
+                    <div style="font-size:10.5px; color:#52525b; line-height:1.45; margin-bottom:9px;">போன் <b>Camera / Google Lens</b>-ல் Scan செய்து கஸ்டமர் கோப்பு அனுப்பலாம் (30 நிமிடத்தில் தானாக அழியும்).</div>
+                    <button type="button" id="btnPrintShopCounterQr" onclick="printShopCounterQrPoster()" style="width:100%; height:34px; padding:0 12px; border-radius:8px; border:none; background:#18181b; color:#fff; font-size:11.5px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:6px;">
                         <i class="fa-solid fa-print"></i> A5 கடை QR போஸ்டர் பிரிண்ட்
                     </button>
                 </div>
             </div>
-        ` : '<div style="font-size:12px; color:#71717a;">QR தயாராகிறது...</div>';
+        ` : `<div style="background:#fafafa; border:1px solid #e4e4e7; border-radius:12px; padding:14px; text-align:center; font-size:12px; color:#52525b; font-weight:700;">⏳ உங்கள் கடை QR கோடு தயாராகிறது...</div>`;
 
         const selCount = state.selectedIds.size;
         const bulkBar = state.items.length > 0 ? `
@@ -405,7 +430,8 @@
         const overlay = ensureDrawer();
         state.drawerOpen = true;
         overlay.style.display = 'flex';
-        await ensureShopRegistered();
+        renderDrawerBody();
+        await ensureShopRegistered(true);
         renderDrawerBody();
         await pollQrInbox(false);
     };
