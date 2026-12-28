@@ -281,6 +281,24 @@
         if (nWrap) nWrap.style.display = (tool1State.splitMode === 'n_parts') ? 'flex' : 'none';
     }
 
+    window.clearTool1Pdf = function () {
+        tool1State.file = null;
+        tool1State.totalPages = 0;
+        const inp = document.getElementById('tool1PdfInput');
+        if (inp) inp.value = '';
+        const emptyPrompt = document.getElementById('tool1EmptyPrompt');
+        const uploadedWrap = document.getElementById('tool1UploadedPreviewWrap');
+        const thumbsWrap = document.getElementById('tool1PageThumbsGrid');
+        const statusEl = document.getElementById('tool1StatusMsg');
+        const resultsBox = document.getElementById('tool1ResultsContainer');
+        if (emptyPrompt) emptyPrompt.style.display = 'block';
+        if (uploadedWrap) uploadedWrap.style.display = 'none';
+        if (thumbsWrap) thumbsWrap.innerHTML = '';
+        if (statusEl) statusEl.innerHTML = '';
+        if (resultsBox) resultsBox.innerHTML = '';
+        if (typeof showInAppToast === 'function') showInAppToast('🗑️ PDF கோப்பு நீக்கப்பட்டது.');
+    };
+
     window.handleTool1PdfSelected = async function (inputOrFile) {
         ensurePdfJsWorker();
         const file = inputOrFile instanceof File ? inputOrFile : (inputOrFile && inputOrFile.files && inputOrFile.files[0]);
@@ -1496,6 +1514,23 @@
         }
     };
 
+    window.clearTool2PdfToJpg = function () {
+        tool2State.pdfToJpgPages = [];
+        const inp = document.getElementById('tool2PdfInput');
+        if (inp) inp.value = '';
+        const emptyPrompt = document.getElementById('tool2PdfEmptyPrompt');
+        const uploadedWrap = document.getElementById('tool2PdfUploadedWrap');
+        const grid = document.getElementById('tool2PdfToJpgGrid');
+        const statusEl = document.getElementById('tool2PdfToJpgStatus');
+        const actionsBar = document.getElementById('tool2PdfToJpgBulkBar');
+        if (emptyPrompt) emptyPrompt.style.display = 'block';
+        if (uploadedWrap) uploadedWrap.style.display = 'none';
+        if (grid) grid.innerHTML = '';
+        if (statusEl) statusEl.innerHTML = '';
+        if (actionsBar) actionsBar.style.display = 'none';
+        if (typeof showInAppToast === 'function') showInAppToast('🗑️ PDF கோப்பு நீக்கப்பட்டது.');
+    };
+
     window.downloadAllPdfToJpgPages = function () {
         tool2State.pdfToJpgPages.forEach((p, idx) => {
             setTimeout(() => {
@@ -1692,6 +1727,23 @@
             resetTool3CropBoxForCurrentAspect();
         }
         drawTool3CropStage();
+    };
+
+    window.clearTool3Photo = function () {
+        tool3State.imgElement = null;
+        tool3State.rotation = 0;
+        tool3State.zoom = 1;
+        tool3State._zoomFocus = { x: 0.5, y: 0.5 };
+        updateTool3ZoomLabel();
+        const inp = document.getElementById('tool3PhotoInput');
+        if (inp) inp.value = '';
+        const emptyPrompt = document.getElementById('tool3EmptyPrompt');
+        const stageWrap = document.getElementById('tool3CropStageWrap');
+        const resBox = document.getElementById('tool3ResultContainer');
+        if (emptyPrompt) emptyPrompt.style.display = 'block';
+        if (stageWrap) stageWrap.style.display = 'none';
+        if (resBox) resBox.innerHTML = '';
+        if (typeof showInAppToast === 'function') showInAppToast('🗑️ புகைப்படம் நீக்கப்பட்டது.');
     };
 
     window.applyTool3Preset = function (presetKey, btnEl) {

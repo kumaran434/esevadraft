@@ -552,6 +552,25 @@
         scheduleLivePreview();
     };
 
+    window.clearTool5Side = function (side) {
+        if (side !== 'front' && side !== 'back') return;
+        state[side] = { img: null, rot: 0, zoom: 1, crop: { x: 0.04, y: 0.04, w: 0.92, h: 0.92 }, name: '', drawInfo: null };
+        updateTool5ZoomLabel(side);
+        const cap = side === 'front' ? 'Front' : 'Back';
+        const e = document.getElementById(`tool5${cap}Empty`);
+        const s = document.getElementById(`tool5${cap}Stage`);
+        const inp = document.getElementById(`tool5${cap}Input`);
+        if (e) e.style.display = 'block';
+        if (s) s.style.display = 'none';
+        if (inp) inp.value = '';
+        const resBox = document.getElementById('tool5ResultBox');
+        if (resBox) resBox.innerHTML = '';
+        scheduleLivePreview();
+        if (typeof showInAppToast === 'function') {
+            showInAppToast(side === 'front' ? '🗑️ முன் பக்கப் படம் நீக்கப்பட்டது.' : '🗑️ பின் பக்கப் படம் நீக்கப்பட்டது.');
+        }
+    };
+
     window.clearTool5Merge = function () {
         state.front = { img: null, rot: 0, crop: { x: 0.04, y: 0.04, w: 0.92, h: 0.92 }, name: '', drawInfo: null };
         state.back = { img: null, rot: 0, crop: { x: 0.04, y: 0.04, w: 0.92, h: 0.92 }, name: '', drawInfo: null };

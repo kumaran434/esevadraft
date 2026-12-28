@@ -1715,9 +1715,14 @@
                                             <div id="tool1FileMeta" style="font-size: 11.5px; color: #059669; font-weight: 700;">—</div>
                                         </div>
                                     </div>
-                                    <button type="button" onclick="document.getElementById('tool1PdfInput').click()" title="வேறு PDF மாற்று" style="height: 32px; padding: 0 12px; background: #f1f5f9; border: 1px solid #cbd5e1; color: #334155; border-radius: 6px; font-size: 11.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
-                                        <i class="fa-solid fa-folder-open"></i> மாற்று
-                                    </button>
+                                    <div style="display: flex; gap: 6px; align-items: center;">
+                                        <button type="button" onclick="document.getElementById('tool1PdfInput').click()" title="வேறு PDF மாற்று" style="height: 32px; padding: 0 12px; background: #f1f5f9; border: 1px solid #cbd5e1; color: #334155; border-radius: 6px; font-size: 11.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
+                                            <i class="fa-solid fa-folder-open"></i> மாற்று
+                                        </button>
+                                        <button type="button" id="btnTool1ClearPdf" onclick="clearTool1Pdf()" title="PDF நீக்கு" style="height: 32px; padding: 0 11px; background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; border-radius: 6px; font-size: 11.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
+                                            <i class="fa-solid fa-trash-can"></i> நீக்கு
+                                        </button>
+                                    </div>
                                 </div>
                                 <!-- Large Visual Page Previews inside the upload box -->
                                 <div id="tool1PageThumbsGrid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; max-height: 240px; overflow-y: auto; padding: 4px;"></div>
@@ -1932,9 +1937,14 @@
                                 <div id="tool2PdfUploadedWrap" style="display: none; flex-direction: column; gap: 10px;">
                                     <div style="display: flex; justify-content: space-between; align-items: center;">
                                         <div id="tool2PdfToJpgStatus" style="font-size: 12px; font-weight: 800; color: #111827;"></div>
-                                        <button type="button" onclick="document.getElementById('tool2PdfInput').click()" style="height: 30px; padding: 0 12px; background: #ffffff; border: 1px solid #d4d4d8; color: #18181b; border-radius: 7px; font-size: 11.5px; font-weight: 700; cursor: pointer;">
-                                            <i class="fa-solid fa-folder-open"></i> வேறு PDF
-                                        </button>
+                                        <div style="display: flex; gap: 6px; align-items: center;">
+                                            <button type="button" onclick="document.getElementById('tool2PdfInput').click()" style="height: 30px; padding: 0 12px; background: #ffffff; border: 1px solid #d4d4d8; color: #18181b; border-radius: 7px; font-size: 11.5px; font-weight: 700; cursor: pointer;">
+                                                <i class="fa-solid fa-folder-open"></i> வேறு PDF
+                                            </button>
+                                            <button type="button" id="btnTool2ClearPdf" onclick="clearTool2PdfToJpg()" title="PDF நீக்கு" style="height: 30px; padding: 0 10px; background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; border-radius: 7px; font-size: 11.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
+                                                <i class="fa-solid fa-trash-can"></i> நீக்கு
+                                            </button>
+                                        </div>
                                     </div>
                                     <div id="tool2PdfToJpgGrid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; max-height: 260px; overflow-y: auto;"></div>
                                 </div>
@@ -1997,9 +2007,14 @@
                                             <span id="tool3ZoomLabel" style="font-size: 11px; font-weight: 800; color: #334155; min-width: 38px; text-align: center;">100%</span>
                                             <button type="button" onclick="zoomTool3Photo(0.35)" title="பெரிதாக்கு (Zoom In)" style="width: 26px; height: 26px; border: none; background: transparent; color: #18181b; font-size: 13px; font-weight: 800; cursor: pointer; border-radius: 5px;">+</button>
                                         </div>
-                                        <button type="button" onclick="document.getElementById('tool3PhotoInput').click()" title="வேறு படம் மாற்று" style="height: 32px; padding: 0 10px; border-radius: 7px; background: #ffffff; border: 1px solid #d4d4d8; color: #334155; font-size: 11.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
-                                            <i class="fa-solid fa-folder-open"></i> மாற்று
-                                        </button>
+                                        <div style="display: flex; gap: 5px; align-items: center;">
+                                            <button type="button" onclick="document.getElementById('tool3PhotoInput').click()" title="வேறு படம் மாற்று" style="height: 32px; padding: 0 10px; border-radius: 7px; background: #ffffff; border: 1px solid #d4d4d8; color: #334155; font-size: 11.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
+                                                <i class="fa-solid fa-folder-open"></i> மாற்று
+                                            </button>
+                                            <button type="button" id="btnTool3ClearPhoto" onclick="clearTool3Photo()" title="படம் நீக்கு" style="width: 32px; height: 32px; border-radius: 7px; background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;">
+                                                <i class="fa-solid fa-trash-can"></i>
+                                            </button>
+                                        </div>
                                     </div>
                                     <canvas id="tool3CropCanvas" width="1360" height="840" style="width: 100%; max-height: 410px; height: auto; border-radius: 10px; border: 1.5px solid #cbd5e1; background: #1e293b; touch-action: none;"></canvas>
                                 </div>
@@ -2273,7 +2288,10 @@
                                             <span id="tool5FrontZoomLabel" style="font-size: 10.5px; font-weight: 800; color: #334155; min-width: 34px; text-align: center;">100%</span>
                                             <button type="button" onclick="zoomTool5Side('front', 0.35)" title="பெரிதாக்கு" style="width: 24px; height: 24px; border: none; background: transparent; color: #18181b; font-size: 13px; font-weight: 800; cursor: pointer;">+</button>
                                         </div>
-                                        <button type="button" onclick="document.getElementById('tool5FrontInput').click()" title="வேறு கோப்பு மாற்று" style="width: 28px; height: 28px; border-radius: 6px; background: #fff; border: 1px solid #d4d4d8; color: #334155; cursor: pointer;"><i class="fa-solid fa-folder-open"></i></button>
+                                        <div style="display: flex; gap: 4px; align-items: center;">
+                                            <button type="button" onclick="document.getElementById('tool5FrontInput').click()" title="வேறு கோப்பு மாற்று" style="width: 28px; height: 28px; border-radius: 6px; background: #fff; border: 1px solid #d4d4d8; color: #334155; cursor: pointer;"><i class="fa-solid fa-folder-open"></i></button>
+                                            <button type="button" id="btnTool5ClearFront" onclick="clearTool5Side('front')" title="முன் பக்கம் நீக்கு" style="width: 28px; height: 28px; border-radius: 6px; background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; cursor: pointer;"><i class="fa-solid fa-trash-can"></i></button>
+                                        </div>
                                     </div>
                                     <canvas id="tool5FrontCanvas" width="1200" height="720" style="width: 100%; max-width: 100%; height: auto; border-radius: 9px; border: 1.5px solid #cbd5e1; background: #1e293b; touch-action: none;"></canvas>
                                 </div>
@@ -2304,7 +2322,10 @@
                                             <span id="tool5BackZoomLabel" style="font-size: 10.5px; font-weight: 800; color: #334155; min-width: 34px; text-align: center;">100%</span>
                                             <button type="button" onclick="zoomTool5Side('back', 0.35)" title="பெரிதாக்கு" style="width: 24px; height: 24px; border: none; background: transparent; color: #18181b; font-size: 13px; font-weight: 800; cursor: pointer;">+</button>
                                         </div>
-                                        <button type="button" onclick="document.getElementById('tool5BackInput').click()" title="வேறு கோப்பு மாற்று" style="width: 28px; height: 28px; border-radius: 6px; background: #fff; border: 1px solid #d4d4d8; color: #334155; cursor: pointer;"><i class="fa-solid fa-folder-open"></i></button>
+                                        <div style="display: flex; gap: 4px; align-items: center;">
+                                            <button type="button" onclick="document.getElementById('tool5BackInput').click()" title="வேறு கோப்பு மாற்று" style="width: 28px; height: 28px; border-radius: 6px; background: #fff; border: 1px solid #d4d4d8; color: #334155; cursor: pointer;"><i class="fa-solid fa-folder-open"></i></button>
+                                            <button type="button" id="btnTool5ClearBack" onclick="clearTool5Side('back')" title="பின் பக்கம் நீக்கு" style="width: 28px; height: 28px; border-radius: 6px; background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; cursor: pointer;"><i class="fa-solid fa-trash-can"></i></button>
+                                        </div>
                                     </div>
                                     <canvas id="tool5BackCanvas" width="1200" height="720" style="width: 100%; max-width: 100%; height: auto; border-radius: 9px; border: 1.5px solid #cbd5e1; background: #1e293b; touch-action: none;"></canvas>
                                 </div>
@@ -4086,9 +4107,9 @@
     <script src="js/modules/admin_radar.js?v=1172h"></script>
     <script src="js/modules/express_checklist_lab.js?v=1171h"></script>
     <!-- PDF libraries (pdf-lib.min.js + pdf.min.js = 826KB) are lazy-loaded on demand by eseva_tools.js for instant app startup -->
-    <script src="js/modules/smart_auto_crop.js?v=1200c"></script>
-    <script src="js/modules/eseva_tools.js?v=1200c"></script>
-    <script src="js/modules/eseva_merge_tool.js?v=1200c"></script>
+    <script src="js/modules/smart_auto_crop.js?v=1200d"></script>
+    <script src="js/modules/eseva_tools.js?v=1200d"></script>
+    <script src="js/modules/eseva_merge_tool.js?v=1200d"></script>
     <script src="js/modules/eseva_print_and_usage.js?v=1176b"></script>
     <script src="js/modules/eseva_pdf_merge_unlock.js?v=1176b"></script>
     <script src="js/modules/qr_drop_inbox.js?v=1200a"></script>

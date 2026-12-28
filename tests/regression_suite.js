@@ -10190,7 +10190,16 @@ async function runTests() {
                     indexHtml126.includes('id="tool5FrontCanvas" width="1200" height="720"') &&
                     indexHtml126.includes('id="tool5BackCanvas" width="1200" height="720"') &&
                     toolsJsSrc126.includes('window.zoomTool3Photo') &&
+                    toolsJsSrc126.includes('window.clearTool1Pdf') &&
+                    toolsJsSrc126.includes('window.clearTool2PdfToJpg') &&
+                    toolsJsSrc126.includes('window.clearTool3Photo') &&
                     mergeJsSrc126.includes('window.zoomTool5Side') &&
+                    mergeJsSrc126.includes('window.clearTool5Side') &&
+                    indexHtml126.includes('id="btnTool1ClearPdf"') &&
+                    indexHtml126.includes('id="btnTool2ClearPdf"') &&
+                    indexHtml126.includes('id="btnTool3ClearPhoto"') &&
+                    indexHtml126.includes('id="btnTool5ClearFront"') &&
+                    indexHtml126.includes('id="btnTool5ClearBack"') &&
                     !indexHtml126.includes('id="tool3AutoCropBadge"'),
                     'TEST 126.v1200SmartAutoCropAndZoomModal: Minimalist HiDPI Zero-Scroll Crop Studio, In-Canvas Zoom & Safe Uniform-Border Auto-Trim verified'
                 );
