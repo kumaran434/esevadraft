@@ -170,6 +170,48 @@
         if (typeof window.trackEsevaUsage === 'function') window.trackEsevaUsage('QR_DROP_POSTER_PRINT', 'TOOL');
     };
 
+    window.copyShopQrLink = async function () {
+        if (!state.shop) await ensureShopLoaded();
+        const url = state.shop?.uploadUrl || '';
+        if (!url) return;
+        try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                await navigator.clipboard.writeText(url);
+            } else {
+                const ta = document.createElement('textarea');
+                ta.value = url;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                ta.remove();
+            }
+            if (typeof window.showInAppToast === 'function') {
+                window.showInAppToast('✅ கடை QR லிங்க் காப்பி ஆனது! எங்கு வேண்டுமானாலும் Paste செய்யலாம்.');
+            }
+            if (typeof window.trackEsevaUsage === 'function') window.trackEsevaUsage('QR_DROP_LINK_COPY', 'TOOL');
+        } catch (_) {
+            if (typeof window.showInAppToast === 'function') window.showInAppToast('⚠️ லிங்கை காப்பி செய்ய முடியவில்லை.', 'error');
+        }
+    };
+
+    window.shareShopQrOnWhatsApp = async function () {
+        if (!state.shop) await ensureShopLoaded();
+        const shop = state.shop;
+        if (!shop || !shop.uploadUrl) return;
+        const msg = `🏪 ${shop.shopName}\n\nஉங்கள் ஆவணங்களை (போட்டோ / ஆதார் / PDF) நேரடியாக எங்கள் கடைக்கு அனுப்ப இந்த லிங்கை கிளிக் செய்யவும்:\n👉 ${shop.uploadUrl}\n\n🔒 30 நிமிடத்தில் தானாக அழியும் — 100% பாதுகாப்பு`;
+        const waUrl = `https://wa.me/?text=${encodeURIComponent(msg)}`;
+        try {
+            if (window.esevaDesktopBridge && typeof window.esevaDesktopBridge.openExternal === 'function') {
+                await window.esevaDesktopBridge.openExternal(waUrl);
+            } else {
+                window.open(waUrl, '_blank', 'noopener');
+            }
+            if (typeof window.trackEsevaUsage === 'function') window.trackEsevaUsage('QR_DROP_WHATSAPP_SHARE', 'TOOL');
+        } catch (_) {
+            window.open(waUrl, '_blank', 'noopener');
+        }
+    };
+
     // =========================================================================
     // 2. BRIDGE ACTIONS: 1) DIRECT PRINT, 2) SEND TO ANY OF 6 TOOLS, 3) SERVICES
     // =========================================================================
@@ -357,9 +399,17 @@
                     <div style="font-size:12.5px; font-weight:800; color:#111827;">🏪 ${escapeHtml(shop.shopName)}</div>
                     <div style="font-size:13px; font-weight:900; color:#059669; margin:3px 0 5px; word-break:break-all;">${escapeHtml(shop.shortDisplayUrl)}</div>
                     <div style="font-size:10.5px; color:#52525b; line-height:1.45; margin-bottom:9px;">போன் <b>Camera / Google Lens</b>-ல் Scan செய்து கஸ்டமர் கோப்பு அனுப்பலாம் (30 நிமிடத்தில் தானாக அழியும்).</div>
-                    <button type="button" id="btnPrintShopCounterQr" onclick="printShopCounterQrPoster()" style="width:100%; height:34px; padding:0 12px; border-radius:8px; border:none; background:#18181b; color:#fff; font-size:11.5px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:6px;">
-                        <i class="fa-solid fa-print"></i> A5 கடை QR போஸ்டர் பிரிண்ட்
-                    </button>
+                    <div style="display:flex; gap:6px; align-items:center;">
+                        <button type="button" id="btnPrintShopCounterQr" onclick="printShopCounterQrPoster()" title="A5 கடை QR போஸ்டர் பிரிண்ட்" style="flex:1; min-width:0; height:34px; padding:0 10px; border-radius:8px; border:none; background:#18181b; color:#fff; font-size:11.5px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:6px; white-space:nowrap;">
+                            <i class="fa-solid fa-print"></i> A5 QR போஸ்டர்
+                        </button>
+                        <button type="button" id="btnCopyShopQrLink" onclick="copyShopQrLink()" title="கடை QR லிங்கை காப்பி செய்" aria-label="லிங்க் காப்பி" style="width:34px; height:34px; padding:0; border-radius:8px; border:1px solid #d4d4d8; background:#ffffff; color:#18181b; font-size:13px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;" onmouseover="this.style.background='#f4f4f5';" onmouseout="this.style.background='#ffffff';">
+                            <i class="fa-regular fa-copy"></i>
+                        </button>
+                        <button type="button" id="btnShareShopQrWhatsApp" onclick="shareShopQrOnWhatsApp()" title="WhatsApp-இல் கடை QR லிங்க் பகிர்" aria-label="WhatsApp பகிர்" style="width:34px; height:34px; padding:0; border-radius:8px; border:none; background:#16a34a; color:#ffffff; font-size:16px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; box-shadow:0 1px 4px rgba(22,163,74,0.28);" onmouseover="this.style.background='#15803d';" onmouseout="this.style.background='#16a34a';">
+                            <i class="fa-brands fa-whatsapp"></i>
+                        </button>
+                    </div>
                 </div>
             </div>
         ` : `<div style="background:#fafafa; border:1px solid #e4e4e7; border-radius:12px; padding:14px; text-align:center; font-size:12px; color:#52525b; font-weight:700;">⏳ உங்கள் கடை QR கோடு தயாராகிறது...</div>`;
