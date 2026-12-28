@@ -8,13 +8,27 @@
     'use strict';
 
     const state = {
-        front: { img: null, rot: 0, crop: { x: 0.04, y: 0.04, w: 0.92, h: 0.92 }, name: '', drawInfo: null },
-        back: { img: null, rot: 0, crop: { x: 0.04, y: 0.04, w: 0.92, h: 0.92 }, name: '', drawInfo: null },
+        front: { img: null, rot: 0, zoom: 1, crop: { x: 0.04, y: 0.04, w: 0.92, h: 0.92 }, name: '', drawInfo: null },
+        back: { img: null, rot: 0, zoom: 1, crop: { x: 0.04, y: 0.04, w: 0.92, h: 0.92 }, name: '', drawInfo: null },
         layout: 'horizontal',
         targetKb: 200,
         bound: false,
         drag: null,
         previewTimer: null
+    };
+
+    function updateTool5ZoomLabel(side) {
+        const lbl = document.getElementById(side === 'front' ? 'tool5FrontZoomLabel' : 'tool5BackZoomLabel');
+        if (lbl) lbl.textContent = `${Math.round((state[side]?.zoom || 1) * 100)}%`;
+    }
+
+    window.zoomTool5Side = function (side, delta) {
+        if (!state[side] || !state[side].img) return;
+        const next = Math.max(1, Math.min(4, Math.round(((state[side].zoom || 1) + delta) * 100) / 100));
+        if (next === state[side].zoom) return;
+        state[side].zoom = next;
+        updateTool5ZoomLabel(side);
+        drawSideCanvas(side);
     };
 
     let _pdfJsPromise = null;
@@ -78,19 +92,24 @@
         const canvas = document.getElementById(canvasId);
         if (!canvas || !s.img) return;
         const ctx = canvas.getContext('2d');
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
         const cw = canvas.width;
         const ch = canvas.height;
         ctx.clearRect(0, 0, cw, ch);
-        ctx.fillStyle = '#0f172a';
+        ctx.fillStyle = '#1e293b';
         ctx.fillRect(0, 0, cw, ch);
 
         const rotCanvas = getRotatedCanvas(s.img, s.rot);
-        const pad = 16;
-        const scale = Math.min((cw - pad * 2) / rotCanvas.width, (ch - pad * 2) / rotCanvas.height);
+        const pad = 20;
+        const z = Math.max(1, Number(s.zoom) || 1);
+        const scale = Math.min((cw - pad * 2) / rotCanvas.width, (ch - pad * 2) / rotCanvas.height) * z;
         const dw = rotCanvas.width * scale;
         const dh = rotCanvas.height * scale;
-        const dx = (cw - dw) / 2;
-        const dy = (ch - dh) / 2;
+        const focusX = z > 1 ? Math.max(0.05, Math.min(0.95, s.crop.x + s.crop.w / 2)) : 0.5;
+        const focusY = z > 1 ? Math.max(0.05, Math.min(0.95, s.crop.y + s.crop.h / 2)) : 0.5;
+        const dx = (cw / 2) - focusX * dw;
+        const dy = (ch / 2) - focusY * dh;
         s.drawInfo = { dx, dy, dw, dh };
 
         ctx.drawImage(rotCanvas, dx, dy, dw, dh);
@@ -101,13 +120,13 @@
         const rh = s.crop.h * dh;
 
         ctx.fillStyle = 'rgba(15, 23, 42, 0.56)';
-        ctx.fillRect(dx, dy, dw, ry - dy);
-        ctx.fillRect(dx, ry + rh, dw, (dy + dh) - (ry + rh));
-        ctx.fillRect(dx, ry, rx - dx, rh);
-        ctx.fillRect(rx + rw, ry, (dx + dw) - (rx + rw), rh);
+        ctx.fillRect(dx, dy, dw, Math.max(0, ry - dy));
+        ctx.fillRect(dx, ry + rh, dw, Math.max(0, (dy + dh) - (ry + rh)));
+        ctx.fillRect(dx, ry, Math.max(0, rx - dx), rh);
+        ctx.fillRect(rx + rw, ry, Math.max(0, (dx + dw) - (rx + rw)), rh);
 
-        ctx.strokeStyle = 'rgba(255,255,255,0.32)';
-        ctx.lineWidth = 1;
+        ctx.strokeStyle = 'rgba(255,255,255,0.36)';
+        ctx.lineWidth = 1.5;
         ctx.beginPath();
         ctx.moveTo(rx + rw / 3, ry); ctx.lineTo(rx + rw / 3, ry + rh);
         ctx.moveTo(rx + (2 * rw) / 3, ry); ctx.lineTo(rx + (2 * rw) / 3, ry + rh);
@@ -116,7 +135,7 @@
         ctx.stroke();
 
         ctx.strokeStyle = '#10b981';
-        ctx.lineWidth = 2.5;
+        ctx.lineWidth = 3.5;
         ctx.strokeRect(rx, ry, rw, rh);
 
         const handles = [
@@ -127,9 +146,9 @@
         handles.forEach(([hx, hy]) => {
             ctx.fillStyle = '#10b981';
             ctx.strokeStyle = '#ffffff';
-            ctx.lineWidth = 2;
+            ctx.lineWidth = 2.5;
             ctx.beginPath();
-            ctx.rect(hx - 5.5, hy - 5.5, 11, 11);
+            ctx.rect(hx - 9, hy - 9, 18, 18);
             ctx.fill();
             ctx.stroke();
         });
@@ -149,7 +168,7 @@
             s: [rx + rw / 2, ry + rh], sw: [rx, ry + rh], w: [rx, ry + rh / 2]
         };
         for (const [k, [hx, hy]] of Object.entries(pts)) {
-            if (Math.abs(px - hx) <= 14 && Math.abs(py - hy) <= 14) return k;
+            if (Math.abs(px - hx) <= 26 && Math.abs(py - hy) <= 26) return k;
         }
         if (px >= rx && px <= rx + rw && py >= ry && py <= ry + rh) return 'move';
         return null;
@@ -218,6 +237,11 @@
         const endDrag = () => { state.drag = null; };
         canvas.addEventListener('pointerup', endDrag);
         canvas.addEventListener('pointercancel', endDrag);
+        canvas.addEventListener('wheel', (e) => {
+            if (!state[side].img) return;
+            e.preventDefault();
+            window.zoomTool5Side(side, e.deltaY < 0 ? 0.25 : -0.25);
+        }, { passive: false });
     }
 
     function cropSideToCanvas(side) {
@@ -401,7 +425,9 @@
         if (!img) return;
         state[side].img = img;
         state[side].rot = 0;
+        state[side].zoom = 1;
         state[side].name = file.name || `${side}.jpg`;
+        updateTool5ZoomLabel(side);
         applySmartAutoCropSide(side);
         const emptyEl = document.getElementById(side === 'front' ? 'tool5FrontEmpty' : 'tool5BackEmpty');
         const stageEl = document.getElementById(side === 'front' ? 'tool5FrontStage' : 'tool5BackStage');
@@ -481,9 +507,9 @@
 
     window.resetTool5Crop = function (side) {
         if (!state[side].img) return;
+        state[side].zoom = 1;
+        updateTool5ZoomLabel(side);
         state[side].crop = { x: 0, y: 0, w: 1, h: 1 };
-        const badge = document.getElementById(side === 'front' ? 'tool5FrontAutoBadge' : 'tool5BackAutoBadge');
-        if (badge) badge.style.display = 'none';
         drawSideCanvas(side);
         scheduleLivePreview();
     };

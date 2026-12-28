@@ -94,8 +94,14 @@
             const d = imgData.data;
 
             const { bgR, bgG, bgB, avgSpread } = sampleEdgeBackground(d, w, h);
-            const isCleanPaperBg = (bgR > 215 && bgG > 215 && bgB > 215 && avgSpread < 24);
-            const colorThresh = isCleanPaperBg ? 34 : Math.max(46, Math.min(92, Math.round(avgSpread * 2.1 + 26)));
+            // Only auto-trim when the outer border is genuinely uniform (e.g. clean white A4 scan, e-Aadhaar PDF, or solid studio backdrop).
+            // Never guess on textured wooden tables / cluttered backgrounds!
+            const isCleanUniformBg = (avgSpread < 16);
+            if (!isCleanUniformBg) {
+                return { x: 0.02, y: 0.02, w: 0.96, h: 0.96, detected: false, method: 'textured_bg_skip' };
+            }
+            const isCleanPaperBg = (bgR > 215 && bgG > 215 && bgB > 215);
+            const colorThresh = isCleanPaperBg ? 32 : 40;
 
             const rowHits = new Float32Array(h);
             const colHits = new Float32Array(w);

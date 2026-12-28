@@ -10179,25 +10179,20 @@ async function runTests() {
                     'TEST 126.v1200QrDropQuickPrintAndServiceBridge: Permanent QR Shop Code, SVG QR, 30-min TTL, Mobile Upload Page, Quick Print & Tools/Services Bridge verified'
                 );
 
-                // Scenario 15: Verify Smart Auto-Crop (Document Edges + Portrait/Face Framing) + 2x Bigger Previews + Fullscreen Zoom Modal
+                // Scenario 15: Verify Minimalist HiDPI Crop Studio, In-Canvas Zoom & Quiet Uniform-Border Auto-Trim across Tools 2, 3, and 5
                 const smartAutoCropSrc126 = fs.readFileSync(path.join(__dirname, '../public/js/modules/smart_auto_crop.js'), 'utf8');
                 assert(
                     smartAutoCropSrc126.includes('detectDocumentBounds') &&
-                    smartAutoCropSrc126.includes('detectPortraitBounds') &&
-                    smartAutoCropSrc126.includes('openZoomModal') &&
-                    smartAutoCropSrc126.includes('esevaSmartZoomModal') &&
+                    smartAutoCropSrc126.includes('textured_bg_skip') &&
                     indexHtml126.includes('js/modules/smart_auto_crop.js') &&
-                    indexHtml126.includes('id="tool2CropCanvas" width="820" height="460"') &&
-                    indexHtml126.includes('id="tool3CropCanvas" width="820" height="460"') &&
-                    indexHtml126.includes('id="tool5FrontCanvas" width="720" height="420"') &&
-                    indexHtml126.includes('id="tool5BackCanvas" width="720" height="420"') &&
-                    toolsJsSrc126.includes('window.autoCropTool2Photo') &&
-                    toolsJsSrc126.includes('window.openTool2ZoomCrop') &&
-                    toolsJsSrc126.includes('window.autoCropTool3Photo') &&
-                    toolsJsSrc126.includes('window.openTool3ZoomCrop') &&
-                    mergeJsSrc126.includes('window.autoCropTool5Side') &&
-                    mergeJsSrc126.includes('window.openTool5ZoomCrop'),
-                    'TEST 126.v1200SmartAutoCropAndZoomModal: Offline Document/Portrait Auto-Crop, 2x Larger Previews & Fullscreen Zoom Modal verified'
+                    indexHtml126.includes('id="tool2CropCanvas" width="1200" height="680"') &&
+                    indexHtml126.includes('id="tool3CropCanvas" width="1360" height="840"') &&
+                    indexHtml126.includes('id="tool5FrontCanvas" width="1200" height="720"') &&
+                    indexHtml126.includes('id="tool5BackCanvas" width="1200" height="720"') &&
+                    toolsJsSrc126.includes('window.zoomTool3Photo') &&
+                    mergeJsSrc126.includes('window.zoomTool5Side') &&
+                    !indexHtml126.includes('id="tool3AutoCropBadge"'),
+                    'TEST 126.v1200SmartAutoCropAndZoomModal: Minimalist HiDPI Zero-Scroll Crop Studio, In-Canvas Zoom & Safe Uniform-Border Auto-Trim verified'
                 );
 
                 passedCount += 15;

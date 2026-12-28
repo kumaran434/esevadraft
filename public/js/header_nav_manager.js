@@ -22,7 +22,11 @@
         const isOp = currentRole === 'operator';
         const activeCustMob = localStorage.getItem('eseva_active_customer_mobile');
         const hasActiveCustomer = Boolean(activeCustMob && activeCustMob.trim().length >= 10);
-        const currentTab = tab || (isOp ? 'operator' : 'citizen');
+        const activeDomTab = (function () {
+            const activePanel = document.querySelector('.tab-panel.active');
+            return activePanel && activePanel.id ? activePanel.id.replace(/^panel-/, '') : '';
+        })();
+        const currentTab = tab || activeDomTab || (isOp ? 'operator' : 'citizen');
 
         const btnBackDesk = document.getElementById('btnBackToOperator');
         const btnHome = document.getElementById('btnHeaderHome');

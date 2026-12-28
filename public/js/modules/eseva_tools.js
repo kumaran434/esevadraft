@@ -811,7 +811,6 @@
                 loaded++;
                 if (loaded === files.length) {
                     renderTool2ImagesList();
-                    openTool2ImageCropper(firstAddedIdx);
                 }
             };
             reader.readAsDataURL(file);
@@ -1079,18 +1078,22 @@
         const img = tool2State.crop.imgElement;
         if (!canvas || !img) return;
         const ctx = canvas.getContext('2d');
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
         ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-        ctx.fillStyle = '#0f172a';
+        ctx.fillStyle = '#1e293b';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
 
         const rot = tool2State.crop.rotation;
-        const { dx, dy, dw, dh } = getRotatedImageDrawBounds(canvas, img, rot);
+        const { dx, dy, dw, dh } = getRotatedImageDrawBounds(canvas, img, rot, 1);
 
         const off = document.createElement('canvas');
         off.width = canvas.width;
         off.height = canvas.height;
         const octx = off.getContext('2d');
+        octx.imageSmoothingEnabled = true;
+        octx.imageSmoothingQuality = 'high';
         octx.save();
         octx.translate(canvas.width / 2, canvas.height / 2);
         octx.rotate((rot * Math.PI) / 180);
@@ -1104,7 +1107,7 @@
 
         // Dimmed outside cropBox
         ctx.drawImage(off, 0, 0);
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.62)';
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.56)';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
 
         // Bright inside cropBox
@@ -1118,11 +1121,11 @@
 
         // Border & Rule-of-Thirds Grid
         ctx.strokeStyle = '#10b981';
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 3.5;
         ctx.strokeRect(x, y, w, h);
 
-        ctx.strokeStyle = 'rgba(255,255,255,0.35)';
-        ctx.lineWidth = 1;
+        ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+        ctx.lineWidth = 1.5;
         ctx.beginPath();
         ctx.moveTo(x + w / 3, y); ctx.lineTo(x + w / 3, y + h);
         ctx.moveTo(x + (2 * w) / 3, y); ctx.lineTo(x + (2 * w) / 3, y + h);
@@ -1131,10 +1134,10 @@
         ctx.stroke();
 
         // 8 Interactive Handles (4 corners + 4 edges) for effortless Free Crop
-        const hs = 10;
+        const hs = 16;
         ctx.fillStyle = '#10b981';
         ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 1.5;
+        ctx.lineWidth = 2.5;
         const handles = [
             [x, y], [x + w / 2, y], [x + w, y],
             [x, y + h / 2], [x + w, y + h / 2],
@@ -1274,6 +1277,11 @@
         canvas.addEventListener('touchstart', onDown, { passive: false });
         window.addEventListener('touchmove', onMove, { passive: false });
         window.addEventListener('touchend', onUp);
+        canvas.addEventListener('wheel', (e) => {
+            if (!tool3State.imgElement) return;
+            e.preventDefault();
+            window.zoomTool3Photo(e.deltaY < 0 ? 0.25 : -0.25);
+        }, { passive: false });
     }
 
     window.applyTool2ImageCrop = function (goNext = false) {
@@ -1531,7 +1539,8 @@
     let tool3State = {
         imgElement: null,
         rotation: 0,
-        cropBox: { x: 60, y: 30, w: 220, h: 250 },
+        zoom: 1,
+        cropBox: { x: 120, y: 80, w: 420, h: 480 },
         aspectRatio: null, // Free mouse crop by default so user can resize any edge/corner freely!
         isDragging: false,
         dragMode: null, // 'move' | 'nw' | 'ne' | 'sw' | 'se' | 'n' | 's' | 'w' | 'e'
@@ -1539,6 +1548,42 @@
         startY: 0,
         startBox: null,
         presetLabel: 'Custom_Crop'
+    };
+
+    function updateTool3ZoomLabel() {
+        const lbl = document.getElementById('tool3ZoomLabel');
+        if (lbl) lbl.textContent = `${Math.round((tool3State.zoom || 1) * 100)}%`;
+    }
+
+    window.zoomTool3Photo = function (delta) {
+        const canvas = document.getElementById('tool3CropCanvas');
+        const img = tool3State.imgElement;
+        if (!canvas || !img) return;
+        const oldBounds = tool3State._lastImageBounds || getRotatedImageDrawBounds(canvas, img, tool3State.rotation, tool3State.zoom);
+        const b = tool3State.cropBox;
+        // Preserve exact normalized crop region on the image across zoom changes
+        const normX = (b.x - oldBounds.dx) / Math.max(1, oldBounds.dw);
+        const normY = (b.y - oldBounds.dy) / Math.max(1, oldBounds.dh);
+        const normW = b.w / Math.max(1, oldBounds.dw);
+        const normH = b.h / Math.max(1, oldBounds.dh);
+
+        const nextZoom = Math.max(1, Math.min(4, Math.round(((tool3State.zoom || 1) + delta) * 100) / 100));
+        if (nextZoom === tool3State.zoom) return;
+        tool3State.zoom = nextZoom;
+        updateTool3ZoomLabel();
+
+        const focusX = Math.max(0.05, Math.min(0.95, normX + normW / 2));
+        const focusY = Math.max(0.05, Math.min(0.95, normY + normH / 2));
+        tool3State._zoomFocus = { x: focusX, y: focusY };
+
+        const newBounds = getRotatedImageDrawBounds(canvas, img, tool3State.rotation, tool3State.zoom);
+        tool3State.cropBox = {
+            x: Math.max(0, Math.min(canvas.width - 40, Math.round(newBounds.dx + normX * newBounds.dw))),
+            y: Math.max(0, Math.min(canvas.height - 40, Math.round(newBounds.dy + normY * newBounds.dh))),
+            w: Math.max(40, Math.min(canvas.width, Math.round(normW * newBounds.dw))),
+            h: Math.max(40, Math.min(canvas.height, Math.round(normH * newBounds.dh)))
+        };
+        drawTool3CropStage();
     };
 
     window.handleTool3PhotoSelected = function (input) {
@@ -1556,6 +1601,9 @@
                 if (stageWrap) stageWrap.style.display = 'flex';
                 tool3State.imgElement = img;
                 tool3State.rotation = 0;
+                tool3State.zoom = 1;
+                tool3State._zoomFocus = { x: 0.5, y: 0.5 };
+                updateTool3ZoomLabel();
                 initPhotoCropCanvasEvents();
                 applySmartAutoCropTool3Internal(false);
             };
@@ -1567,41 +1615,24 @@
     async function applySmartAutoCropTool3Internal(showToast = false) {
         const canvas = document.getElementById('tool3CropCanvas');
         const img = tool3State.imgElement;
-        const badge = document.getElementById('tool3AutoCropBadge');
         if (!canvas || !img) return;
-        const bounds = getRotatedImageDrawBounds(canvas, img, tool3State.rotation);
+        const bounds = getRotatedImageDrawBounds(canvas, img, tool3State.rotation, tool3State.zoom);
 
+        // Silently trim ONLY genuine uniform solid margins (never mis-crop textured tables!)
         let det = null;
-        if (window.SmartAutoCrop) {
-            if (tool3State.presetLabel === 'Signature_20KB') {
-                det = window.SmartAutoCrop.detectDocumentBounds(img, tool3State.rotation);
-            } else {
-                det = await window.SmartAutoCrop.detectPortraitBounds(img, tool3State.rotation, tool3State.aspectRatio);
-            }
+        if (window.SmartAutoCrop && !tool3State.aspectRatio) {
+            det = window.SmartAutoCrop.detectDocumentBounds(img, tool3State.rotation);
         }
 
         if (det && det.detected) {
             tool3State.cropBox = {
                 x: Math.round(bounds.dx + det.x * bounds.dw),
                 y: Math.round(bounds.dy + det.y * bounds.dh),
-                w: Math.max(40, Math.round(det.w * bounds.dw)),
-                h: Math.max(40, Math.round(det.h * bounds.dh))
+                w: Math.max(60, Math.round(det.w * bounds.dw)),
+                h: Math.max(60, Math.round(det.h * bounds.dh))
             };
-            if (badge) {
-                badge.textContent = tool3State.presetLabel === 'Signature_20KB'
-                    ? '✨ கையொப்பம் தானாகக் கண்டறியப்பட்டது — தேவைப்பட்டால் இழுக்கலாம்'
-                    : '✨ முகம் தானாகக் கண்டறியப்பட்டது — தேவைப்பட்டால் மவுஸால் சரி செய்யலாம்';
-                badge.style.display = 'inline-block';
-            }
-            if (showToast && typeof showInAppToast === 'function') {
-                showInAppToast('✨ புகைப்படம் தானாகச் சரியான இடத்தில் கிராப் செய்யப்பட்டது!');
-            }
         } else {
             resetTool3CropBoxForCurrentAspect();
-            if (badge) badge.style.display = 'none';
-            if (showToast && typeof showInAppToast === 'function') {
-                showInAppToast('📐 புகைப்படம் மையமாக அமைக்கப்பட்டது — மவுஸால் தேவைக்கேற்ப இழுக்கலாம்.');
-            }
         }
         drawTool3CropStage();
     }
@@ -1645,10 +1676,11 @@
 
     window.resetTool3CropBox = function () {
         if (!tool3State.imgElement) return;
-        const badge = document.getElementById('tool3AutoCropBadge');
-        if (badge) badge.style.display = 'none';
+        tool3State.zoom = 1;
+        tool3State._zoomFocus = { x: 0.5, y: 0.5 };
+        updateTool3ZoomLabel();
         const canvas = document.getElementById('tool3CropCanvas');
-        const bounds = canvas ? getRotatedImageDrawBounds(canvas, tool3State.imgElement, tool3State.rotation) : null;
+        const bounds = canvas ? getRotatedImageDrawBounds(canvas, tool3State.imgElement, tool3State.rotation, 1) : null;
         if (bounds && !tool3State.aspectRatio) {
             tool3State.cropBox = {
                 x: Math.round(bounds.dx),
@@ -1749,18 +1781,20 @@
         };
     }
 
-    function getRotatedImageDrawBounds(canvas, img, rotation) {
+    function getRotatedImageDrawBounds(canvas, img, rotation, zoomVal) {
         const isSwap = (rotation === 90 || rotation === 270);
         const iw = isSwap ? img.height : img.width;
         const ih = isSwap ? img.width : img.height;
-        const pad = 16;
+        const pad = 20;
         const availW = canvas.width - pad * 2;
         const availH = canvas.height - pad * 2;
-        const scale = Math.min(availW / iw, availH / ih);
+        const z = Math.max(1, Number(zoomVal) || 1);
+        const scale = Math.min(availW / iw, availH / ih) * z;
         const dw = iw * scale;
         const dh = ih * scale;
-        const dx = (canvas.width - dw) / 2;
-        const dy = (canvas.height - dh) / 2;
+        const focus = (z > 1 && tool3State._zoomFocus) ? tool3State._zoomFocus : { x: 0.5, y: 0.5 };
+        const dx = (canvas.width / 2) - focus.x * dw;
+        const dy = (canvas.height / 2) - focus.y * dh;
         return { dx, dy, dw, dh, iw, ih };
     }
 
@@ -1768,21 +1802,25 @@
         const canvas = document.getElementById('tool3CropCanvas');
         if (!canvas || !tool3State.imgElement) return;
         const ctx = canvas.getContext('2d');
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
         ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-        ctx.fillStyle = '#0f172a';
+        ctx.fillStyle = '#1e293b';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
 
         const img = tool3State.imgElement;
         const rot = tool3State.rotation;
-        const { dx, dy, dw, dh } = getRotatedImageDrawBounds(canvas, img, rot);
+        const { dx, dy, dw, dh } = getRotatedImageDrawBounds(canvas, img, rot, tool3State.zoom);
 
         const off = document.createElement('canvas');
         off.width = canvas.width;
         off.height = canvas.height;
         const octx = off.getContext('2d');
+        octx.imageSmoothingEnabled = true;
+        octx.imageSmoothingQuality = 'high';
         octx.save();
-        octx.translate(canvas.width / 2, canvas.height / 2);
+        octx.translate(dx + dw / 2, dy + dh / 2);
         octx.rotate((rot * Math.PI) / 180);
         if (rot === 90 || rot === 270) {
             octx.drawImage(img, -dh / 2, -dw / 2, dh, dw);
@@ -1795,7 +1833,7 @@
 
         // Dimmed outside
         ctx.drawImage(off, 0, 0);
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.62)';
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.56)';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
 
         // Bright inside cropBox
@@ -1807,13 +1845,13 @@
         ctx.drawImage(off, 0, 0);
         ctx.restore();
 
-        // Border & grid
+        // Crisp HiDPI Border & Rule-of-Thirds grid
         ctx.strokeStyle = '#10b981';
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 3.5;
         ctx.strokeRect(x, y, w, h);
 
-        ctx.strokeStyle = 'rgba(255,255,255,0.35)';
-        ctx.lineWidth = 1;
+        ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+        ctx.lineWidth = 1.5;
         ctx.beginPath();
         ctx.moveTo(x + w / 3, y); ctx.lineTo(x + w / 3, y + h);
         ctx.moveTo(x + (2 * w) / 3, y); ctx.lineTo(x + (2 * w) / 3, y + h);
@@ -1821,11 +1859,11 @@
         ctx.moveTo(x, y + (2 * h) / 3); ctx.lineTo(x + w, y + (2 * h) / 3);
         ctx.stroke();
 
-        // Draw 8 Interactive Handles (4 corners + 4 mid-edges) so mouse resizing is effortless
-        const hs = 10;
+        // Crisp 8 Interactive Handles (scaled for 1360x840 HiDPI canvas)
+        const hs = 18;
         ctx.fillStyle = '#10b981';
         ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 1.5;
+        ctx.lineWidth = 2.5;
         const handles = [
             [x, y],                 // NW
             [x + w / 2, y],         // N
@@ -1843,7 +1881,7 @@
     }
 
     function detectCropHitZone(pos, b) {
-        const pad = 14;
+        const pad = 26;
         const nearL = Math.abs(pos.x - b.x) <= pad;
         const nearR = Math.abs(pos.x - (b.x + b.w)) <= pad;
         const nearT = Math.abs(pos.y - b.y) <= pad;
@@ -1999,6 +2037,11 @@
         canvas.addEventListener('touchstart', onDown, { passive: false });
         window.addEventListener('touchmove', onMove, { passive: false });
         window.addEventListener('touchend', onUp);
+        canvas.addEventListener('wheel', (e) => {
+            if (!tool3State.imgElement) return;
+            e.preventDefault();
+            window.zoomTool3Photo(e.deltaY < 0 ? 0.25 : -0.25);
+        }, { passive: false });
     }
 
     window.runTool3CropAndResize = async function () {
@@ -2951,6 +2994,11 @@
         canvas.addEventListener('touchstart', onDown, { passive: false });
         window.addEventListener('touchmove', onMove, { passive: false });
         window.addEventListener('touchend', onUp);
+        canvas.addEventListener('wheel', (e) => {
+            if (!tool3State.imgElement) return;
+            e.preventDefault();
+            window.zoomTool3Photo(e.deltaY < 0 ? 0.25 : -0.25);
+        }, { passive: false });
     }
 
     function renderSignedPageFullResolutionDataUrl(pageObj) {
