@@ -1661,7 +1661,7 @@
 
             <!-- 5. E-SEVA OPERATOR UTILITY TOOLS SUITE (#panel-tools — Unified 90-10 Minimalist Studio) -->
             <div id="panel-tools" class="tab-panel" style="overflow-y: auto; background: #fafafa; padding: 18px 24px;">
-                <div style="max-width: 1060px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px;">
+                <div style="max-width: 1220px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px;">
                     
                     <!-- Compact Top Bar: All 5 Tool Tabs on 1 Clean Row -->
                     <div style="background: #ffffff; border-radius: 12px; padding: 8px 10px; border: 1px solid #e4e4e7; display: flex; align-items: center;">
@@ -1854,6 +1854,12 @@
                                         <!-- Rotate / Reset / Restore Toolbar + Interactive Canvas -->
                                         <div style="display: flex; flex-direction: column; align-items: center; gap: 8px;">
                                             <div style="display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap;">
+                                                <button type="button" onclick="autoCropTool2Photo()" title="ஆவணத்தின் ஓரங்களைத் தானாகக் கண்டறி (Smart Auto-Crop)" style="height: 32px; padding: 0 11px; border-radius: 7px; background: #ecfdf5; border: 1.5px solid #10b981; color: #065f46; font-size: 12px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
+                                                    <i class="fa-solid fa-wand-magic-sparkles"></i> ✨ ஆட்டோ கிராப்
+                                                </button>
+                                                <button type="button" onclick="openTool2ZoomCrop()" title="முழுத் திரையில் பெரிதாக்கி கிராப் செய்க" style="height: 32px; padding: 0 11px; border-radius: 7px; background: #18181b; border: 1.5px solid #18181b; color: #ffffff; font-size: 12px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
+                                                    <i class="fa-solid fa-magnifying-glass-plus"></i> 🔍 பெரிதாக்கு
+                                                </button>
                                                 <button type="button" onclick="rotateTool2CropPhoto(-90)" title="இடதுபுறம் சுழற்று (Rotate Left)" style="height: 32px; padding: 0 10px; border-radius: 7px; background: #f8fafc; border: 1.5px solid #cbd5e1; color: #334155; font-size: 12px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
                                                     <i class="fa-solid fa-rotate-left"></i> இடது சுழற்று
                                                 </button>
@@ -1868,7 +1874,7 @@
                                                 </button>
                                             </div>
 
-                                            <canvas id="tool2CropCanvas" width="540" height="340" style="width: 100%; max-width: 540px; height: auto; border-radius: 10px; border: 2px solid #334155; background: #0f172a; touch-action: none; cursor: crosshair;"></canvas>
+                                            <canvas id="tool2CropCanvas" width="820" height="460" style="width: 100%; max-width: 820px; height: auto; border-radius: 10px; border: 2px solid #334155; background: #0f172a; touch-action: none; cursor: crosshair;"></canvas>
                                             <div style="font-size: 11px; color: #64748b; text-align: center;">
                                                 🖱️ பச்சைக் கட்டத்தின் மூலைகள் அல்லது ஓரங்களை மவுஸால் இழுத்து (Free Crop) தேவையான அளவுக்கு சுருக்கிக்கொள்ளவும்.
                                             </div>
@@ -1978,22 +1984,29 @@
 
                             <!-- Interactive Crop Canvas + Icon-Only Toolbar (Shown after photo upload) -->
                             <div id="tool3CropStageWrap" style="display: none; flex-direction: column; align-items: center; gap: 8px; width: 100%;">
-                                <!-- Icon-Only Controls (NO text labels on rotate buttons per user request) -->
-                                <div style="display: flex; gap: 8px; align-items: center; justify-content: center;">
+                                <!-- Interactive Controls + Auto-Crop & Fullscreen Zoom -->
+                                <div style="display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap;">
+                                    <button type="button" onclick="autoCropTool3Photo()" title="முகம் / படத்தைத் தானாகக் கண்டறி (Smart Auto-Crop)" style="height: 34px; padding: 0 11px; border-radius: 8px; background: #ecfdf5; border: 1.5px solid #10b981; color: #065f46; font-size: 12px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
+                                        <i class="fa-solid fa-wand-magic-sparkles"></i> ✨ ஆட்டோ கிராப்
+                                    </button>
+                                    <button type="button" onclick="openTool3ZoomCrop()" title="முழுத் திரையில் பெரிதாக்கி கிராப் செய்க" style="height: 34px; padding: 0 11px; border-radius: 8px; background: #18181b; border: 1.5px solid #18181b; color: #ffffff; font-size: 12px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
+                                        <i class="fa-solid fa-magnifying-glass-plus"></i> 🔍 பெரிதாக்கு
+                                    </button>
                                     <button type="button" onclick="rotateTool3Photo(-90)" title="இடதுபுறம் சுழற்று (Rotate Left)" style="width: 34px; height: 34px; border-radius: 8px; background: white; border: 1.5px solid #cbd5e1; color: #334155; font-size: 14px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;">
                                         <i class="fa-solid fa-rotate-left"></i>
                                     </button>
                                     <button type="button" onclick="rotateTool3Photo(90)" title="வலதுபுறம் சுழற்று (Rotate Right)" style="width: 34px; height: 34px; border-radius: 8px; background: white; border: 1.5px solid #cbd5e1; color: #334155; font-size: 14px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;">
                                         <i class="fa-solid fa-rotate-right"></i>
                                     </button>
-                                    <button type="button" onclick="resetTool3CropBox()" title="கிராப் மீட்டமை (Reset Crop)" style="width: 34px; height: 34px; border-radius: 8px; background: white; border: 1.5px solid #cbd5e1; color: #334155; font-size: 14px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;">
+                                    <button type="button" onclick="resetTool3CropBox()" title="முழு அளவு மீட்டமை (Reset Crop)" style="width: 34px; height: 34px; border-radius: 8px; background: white; border: 1.5px solid #cbd5e1; color: #334155; font-size: 14px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;">
                                         <i class="fa-solid fa-expand"></i>
                                     </button>
                                     <button type="button" onclick="document.getElementById('tool3PhotoInput').click()" title="வேறு புகைப்படம் மாற்று (Change Photo)" style="width: 34px; height: 34px; border-radius: 8px; background: #fffbeb; border: 1.5px solid #f59e0b; color: #b45309; font-size: 14px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;">
                                         <i class="fa-solid fa-folder-open"></i>
                                     </button>
                                 </div>
-                                <canvas id="tool3CropCanvas" width="520" height="330" style="width: 100%; max-width: 520px; height: auto; border-radius: 10px; border: 2px solid #334155; background: #0f172a; touch-action: none;"></canvas>
+                                <span id="tool3AutoCropBadge" style="display: none; font-size: 11px; font-weight: 800; color: #065f46; background: #ecfdf5; border: 1px solid #a7f3d0; padding: 3px 10px; border-radius: 999px;">✨ தானாகக் கண்டறியப்பட்டது — தேவைப்பட்டால் மவுஸால் சரி செய்யலாம்</span>
+                                <canvas id="tool3CropCanvas" width="820" height="460" style="width: 100%; max-width: 820px; height: auto; border-radius: 10px; border: 2px solid #334155; background: #0f172a; touch-action: none;"></canvas>
                             </div>
                         </div>
 
@@ -2248,14 +2261,17 @@
                                     <div style="font-size: 11px; color: #71717a;">கிளிக், இழுத்துப் போடு அல்லது "📋 ஒட்டு"</div>
                                 </div>
                                 <div id="tool5FrontStage" style="display: none; flex-direction: column; align-items: center; gap: 7px; width: 100%;">
-                                    <div style="display: flex; gap: 6px; align-items: center; justify-content: center;">
+                                    <div style="display: flex; gap: 6px; align-items: center; justify-content: center; flex-wrap: wrap;">
+                                        <button type="button" onclick="autoCropTool5Side('front')" title="கார்டை மட்டும் தானாகக் கண்டறி (Smart Auto-Crop)" style="height: 30px; padding: 0 9px; border-radius: 7px; background: #ecfdf5; border: 1.5px solid #10b981; color: #065f46; font-size: 11.5px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;"><i class="fa-solid fa-wand-magic-sparkles"></i> ✨ ஆட்டோ</button>
+                                        <button type="button" onclick="openTool5ZoomCrop('front')" title="முழுத் திரையில் பெரிதாக்கி கிராப் செய்க" style="height: 30px; padding: 0 9px; border-radius: 7px; background: #18181b; border: 1.5px solid #18181b; color: #ffffff; font-size: 11.5px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;"><i class="fa-solid fa-magnifying-glass-plus"></i> 🔍 பெரிதாக்கு</button>
                                         <button type="button" onclick="rotateTool5Side('front', -90)" title="இடது சுழற்று" style="width: 30px; height: 30px; border-radius: 7px; background: #fff; border: 1.5px solid #cbd5e1; color: #334155; cursor: pointer;"><i class="fa-solid fa-rotate-left"></i></button>
                                         <button type="button" onclick="rotateTool5Side('front', 90)" title="வலது சுழற்று" style="width: 30px; height: 30px; border-radius: 7px; background: #fff; border: 1.5px solid #cbd5e1; color: #334155; cursor: pointer;"><i class="fa-solid fa-rotate-right"></i></button>
-                                        <button type="button" onclick="resetTool5Crop('front')" title="கிராப் மீட்டமை" style="width: 30px; height: 30px; border-radius: 7px; background: #fff; border: 1.5px solid #cbd5e1; color: #334155; cursor: pointer;"><i class="fa-solid fa-expand"></i></button>
+                                        <button type="button" onclick="resetTool5Crop('front')" title="முழு அளவு மீட்டமை" style="width: 30px; height: 30px; border-radius: 7px; background: #fff; border: 1.5px solid #cbd5e1; color: #334155; cursor: pointer;"><i class="fa-solid fa-expand"></i></button>
                                         <button type="button" onclick="document.getElementById('tool5FrontInput').click()" title="வேறு கோப்பு மாற்று" style="width: 30px; height: 30px; border-radius: 7px; background: #fffbeb; border: 1.5px solid #f59e0b; color: #b45309; cursor: pointer;"><i class="fa-solid fa-folder-open"></i></button>
                                     </div>
-                                    <canvas id="tool5FrontCanvas" width="420" height="260" style="width: 100%; max-width: 420px; height: auto; border-radius: 9px; border: 2px solid #334155; background: #0f172a; touch-action: none;"></canvas>
-                                    <div style="font-size: 11px; color: #64748b; text-align: center;">மவுஸால் இழுத்து (Drag & Corner Resize) கார்டை மட்டும் துல்லியமாக கிராப் செய்யலாம்</div>
+                                    <span id="tool5FrontAutoBadge" style="display: none; font-size: 10.5px; font-weight: 800; color: #065f46; background: #ecfdf5; border: 1px solid #a7f3d0; padding: 2px 9px; border-radius: 999px;">✨ கார்டு தானாகக் கண்டறியப்பட்டது</span>
+                                    <canvas id="tool5FrontCanvas" width="720" height="420" style="width: 100%; max-width: 100%; height: auto; border-radius: 9px; border: 2px solid #334155; background: #0f172a; touch-action: none;"></canvas>
+                                    <div style="font-size: 11px; color: #64748b; text-align: center;">மவுஸால் இழுத்து அல்லது <b>🔍 பெரிதாக்கு</b> கிளிக் செய்து துல்லியமாக கிராப் செய்யலாம்</div>
                                 </div>
                             </div>
 
@@ -2273,14 +2289,17 @@
                                     <div style="font-size: 11px; color: #71717a;">கிளிக், இழுத்துப் போடு அல்லது "📋 ஒட்டு"</div>
                                 </div>
                                 <div id="tool5BackStage" style="display: none; flex-direction: column; align-items: center; gap: 7px; width: 100%;">
-                                    <div style="display: flex; gap: 6px; align-items: center; justify-content: center;">
+                                    <div style="display: flex; gap: 6px; align-items: center; justify-content: center; flex-wrap: wrap;">
+                                        <button type="button" onclick="autoCropTool5Side('back')" title="கார்டை மட்டும் தானாகக் கண்டறி (Smart Auto-Crop)" style="height: 30px; padding: 0 9px; border-radius: 7px; background: #ecfdf5; border: 1.5px solid #10b981; color: #065f46; font-size: 11.5px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;"><i class="fa-solid fa-wand-magic-sparkles"></i> ✨ ஆட்டோ</button>
+                                        <button type="button" onclick="openTool5ZoomCrop('back')" title="முழுத் திரையில் பெரிதாக்கி கிராப் செய்க" style="height: 30px; padding: 0 9px; border-radius: 7px; background: #18181b; border: 1.5px solid #18181b; color: #ffffff; font-size: 11.5px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;"><i class="fa-solid fa-magnifying-glass-plus"></i> 🔍 பெரிதாக்கு</button>
                                         <button type="button" onclick="rotateTool5Side('back', -90)" title="இடது சுழற்று" style="width: 30px; height: 30px; border-radius: 7px; background: #fff; border: 1.5px solid #cbd5e1; color: #334155; cursor: pointer;"><i class="fa-solid fa-rotate-left"></i></button>
                                         <button type="button" onclick="rotateTool5Side('back', 90)" title="வலது சுழற்று" style="width: 30px; height: 30px; border-radius: 7px; background: #fff; border: 1.5px solid #cbd5e1; color: #334155; cursor: pointer;"><i class="fa-solid fa-rotate-right"></i></button>
-                                        <button type="button" onclick="resetTool5Crop('back')" title="கிராப் மீட்டமை" style="width: 30px; height: 30px; border-radius: 7px; background: #fff; border: 1.5px solid #cbd5e1; color: #334155; cursor: pointer;"><i class="fa-solid fa-expand"></i></button>
+                                        <button type="button" onclick="resetTool5Crop('back')" title="முழு அளவு மீட்டமை" style="width: 30px; height: 30px; border-radius: 7px; background: #fff; border: 1.5px solid #cbd5e1; color: #334155; cursor: pointer;"><i class="fa-solid fa-expand"></i></button>
                                         <button type="button" onclick="document.getElementById('tool5BackInput').click()" title="வேறு கோப்பு மாற்று" style="width: 30px; height: 30px; border-radius: 7px; background: #fffbeb; border: 1.5px solid #f59e0b; color: #b45309; cursor: pointer;"><i class="fa-solid fa-folder-open"></i></button>
                                     </div>
-                                    <canvas id="tool5BackCanvas" width="420" height="260" style="width: 100%; max-width: 420px; height: auto; border-radius: 9px; border: 2px solid #334155; background: #0f172a; touch-action: none;"></canvas>
-                                    <div style="font-size: 11px; color: #64748b; text-align: center;">மவுஸால் இழுத்து (Drag & Corner Resize) கார்டை மட்டும் துல்லியமாக கிராப் செய்யலாம்</div>
+                                    <span id="tool5BackAutoBadge" style="display: none; font-size: 10.5px; font-weight: 800; color: #065f46; background: #ecfdf5; border: 1px solid #a7f3d0; padding: 2px 9px; border-radius: 999px;">✨ கார்டு தானாகக் கண்டறியப்பட்டது</span>
+                                    <canvas id="tool5BackCanvas" width="720" height="420" style="width: 100%; max-width: 100%; height: auto; border-radius: 9px; border: 2px solid #334155; background: #0f172a; touch-action: none;"></canvas>
+                                    <div style="font-size: 11px; color: #64748b; text-align: center;">மவுஸால் இழுத்து அல்லது <b>🔍 பெரிதாக்கு</b> கிளிக் செய்து துல்லியமாக கிராப் செய்யலாம்</div>
                                 </div>
                             </div>
                         </div>
@@ -4060,8 +4079,9 @@
     <script src="js/modules/admin_radar.js?v=1172h"></script>
     <script src="js/modules/express_checklist_lab.js?v=1171h"></script>
     <!-- PDF libraries (pdf-lib.min.js + pdf.min.js = 826KB) are lazy-loaded on demand by eseva_tools.js for instant app startup -->
-    <script src="js/modules/eseva_tools.js?v=1176b"></script>
-    <script src="js/modules/eseva_merge_tool.js?v=1176b"></script>
+    <script src="js/modules/smart_auto_crop.js?v=1200b"></script>
+    <script src="js/modules/eseva_tools.js?v=1200b"></script>
+    <script src="js/modules/eseva_merge_tool.js?v=1200b"></script>
     <script src="js/modules/eseva_print_and_usage.js?v=1176b"></script>
     <script src="js/modules/eseva_pdf_merge_unlock.js?v=1176b"></script>
     <script src="js/modules/qr_drop_inbox.js?v=1200a"></script>

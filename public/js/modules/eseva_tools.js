@@ -957,7 +957,11 @@
             tool2State.crop.imgElement = img;
             tool2State.crop.rotation = 0;
             initTool2CropCanvasEvents();
-            resetTool2CropBoxInternal();
+            if (!item.isCropped && window.SmartAutoCrop) {
+                applySmartAutoCropTool2Internal();
+            } else {
+                resetTool2CropBoxInternal();
+            }
             drawTool2CropStage();
             renderTool2CropHeaderPills();
             renderTool2ImagesList();
@@ -976,10 +980,70 @@
         renderTool2ImagesList();
     };
 
+    function applySmartAutoCropTool2Internal() {
+        const canvas = document.getElementById('tool2CropCanvas');
+        const img = tool2State.crop.imgElement;
+        if (!canvas || !img) return false;
+        const bounds = getRotatedImageDrawBounds(canvas, img, tool2State.crop.rotation);
+        const det = window.SmartAutoCrop ? window.SmartAutoCrop.detectDocumentBounds(img, tool2State.crop.rotation) : null;
+        if (det && det.detected) {
+            tool2State.crop.cropBox = {
+                x: Math.round(bounds.dx + det.x * bounds.dw),
+                y: Math.round(bounds.dy + det.y * bounds.dh),
+                w: Math.max(40, Math.round(det.w * bounds.dw)),
+                h: Math.max(40, Math.round(det.h * bounds.dh))
+            };
+            return true;
+        }
+        resetTool2CropBoxInternal();
+        return false;
+    }
+
+    window.autoCropTool2Photo = function () {
+        if (!tool2State.crop.imgElement) return;
+        const hit = applySmartAutoCropTool2Internal();
+        drawTool2CropStage();
+        if (typeof showInAppToast === 'function') {
+            showInAppToast(hit ? '✨ ஆவணத்தின் ஓரங்கள் தானாகக் கண்டறியப்பட்டன!' : '📐 முழு ஆவணமும் ஏற்கனவே சரியாக உள்ளது.');
+        }
+    };
+
+    window.openTool2ZoomCrop = function () {
+        const canvas = document.getElementById('tool2CropCanvas');
+        const img = tool2State.crop.imgElement;
+        if (!canvas || !img || !window.SmartAutoCrop) return;
+        const bounds = getRotatedImageDrawBounds(canvas, img, tool2State.crop.rotation);
+        const b = tool2State.crop.cropBox;
+        const cropNorm = {
+            x: Math.max(0, Math.min(0.95, (b.x - bounds.dx) / Math.max(1, bounds.dw))),
+            y: Math.max(0, Math.min(0.95, (b.y - bounds.dy) / Math.max(1, bounds.dh))),
+            w: Math.max(0.05, Math.min(1, b.w / Math.max(1, bounds.dw))),
+            h: Math.max(0.05, Math.min(1, b.h / Math.max(1, bounds.dh)))
+        };
+        window.SmartAutoCrop.openZoomModal({
+            title: `🔍 படம் #${tool2State.crop.activeIndex + 1} — முழுத் திரை கிராப்`,
+            img,
+            rotDeg: tool2State.crop.rotation,
+            mode: 'document',
+            aspectRatio: null,
+            cropNorm,
+            onApply: (newNorm) => {
+                const curBounds = getRotatedImageDrawBounds(canvas, img, tool2State.crop.rotation);
+                tool2State.crop.cropBox = {
+                    x: Math.round(curBounds.dx + newNorm.x * curBounds.dw),
+                    y: Math.round(curBounds.dy + newNorm.y * curBounds.dh),
+                    w: Math.max(30, Math.round(newNorm.w * curBounds.dw)),
+                    h: Math.max(30, Math.round(newNorm.h * curBounds.dh))
+                };
+                drawTool2CropStage();
+            }
+        });
+    };
+
     window.rotateTool2CropPhoto = function (deg) {
         if (!tool2State.crop.imgElement) return;
         tool2State.crop.rotation = (tool2State.crop.rotation + deg + 360) % 360;
-        resetTool2CropBoxInternal();
+        applySmartAutoCropTool2Internal();
         drawTool2CropStage();
     };
 
@@ -1493,17 +1557,108 @@
                 tool3State.imgElement = img;
                 tool3State.rotation = 0;
                 initPhotoCropCanvasEvents();
-                resetTool3CropBoxForCurrentAspect();
-                drawTool3CropStage();
+                applySmartAutoCropTool3Internal(false);
             };
             img.src = e.target.result;
         };
         reader.readAsDataURL(file);
     };
 
+    async function applySmartAutoCropTool3Internal(showToast = false) {
+        const canvas = document.getElementById('tool3CropCanvas');
+        const img = tool3State.imgElement;
+        const badge = document.getElementById('tool3AutoCropBadge');
+        if (!canvas || !img) return;
+        const bounds = getRotatedImageDrawBounds(canvas, img, tool3State.rotation);
+
+        let det = null;
+        if (window.SmartAutoCrop) {
+            if (tool3State.presetLabel === 'Signature_20KB') {
+                det = window.SmartAutoCrop.detectDocumentBounds(img, tool3State.rotation);
+            } else {
+                det = await window.SmartAutoCrop.detectPortraitBounds(img, tool3State.rotation, tool3State.aspectRatio);
+            }
+        }
+
+        if (det && det.detected) {
+            tool3State.cropBox = {
+                x: Math.round(bounds.dx + det.x * bounds.dw),
+                y: Math.round(bounds.dy + det.y * bounds.dh),
+                w: Math.max(40, Math.round(det.w * bounds.dw)),
+                h: Math.max(40, Math.round(det.h * bounds.dh))
+            };
+            if (badge) {
+                badge.textContent = tool3State.presetLabel === 'Signature_20KB'
+                    ? '✨ கையொப்பம் தானாகக் கண்டறியப்பட்டது — தேவைப்பட்டால் இழுக்கலாம்'
+                    : '✨ முகம் தானாகக் கண்டறியப்பட்டது — தேவைப்பட்டால் மவுஸால் சரி செய்யலாம்';
+                badge.style.display = 'inline-block';
+            }
+            if (showToast && typeof showInAppToast === 'function') {
+                showInAppToast('✨ புகைப்படம் தானாகச் சரியான இடத்தில் கிராப் செய்யப்பட்டது!');
+            }
+        } else {
+            resetTool3CropBoxForCurrentAspect();
+            if (badge) badge.style.display = 'none';
+            if (showToast && typeof showInAppToast === 'function') {
+                showInAppToast('📐 புகைப்படம் மையமாக அமைக்கப்பட்டது — மவுஸால் தேவைக்கேற்ப இழுக்கலாம்.');
+            }
+        }
+        drawTool3CropStage();
+    }
+
+    window.autoCropTool3Photo = function () {
+        if (!tool3State.imgElement) return;
+        applySmartAutoCropTool3Internal(true);
+    };
+
+    window.openTool3ZoomCrop = function () {
+        const canvas = document.getElementById('tool3CropCanvas');
+        const img = tool3State.imgElement;
+        if (!canvas || !img || !window.SmartAutoCrop) return;
+        const bounds = getRotatedImageDrawBounds(canvas, img, tool3State.rotation);
+        const b = tool3State.cropBox;
+        const cropNorm = {
+            x: Math.max(0, Math.min(0.94, (b.x - bounds.dx) / Math.max(1, bounds.dw))),
+            y: Math.max(0, Math.min(0.94, (b.y - bounds.dy) / Math.max(1, bounds.dh))),
+            w: Math.max(0.06, Math.min(1, b.w / Math.max(1, bounds.dw))),
+            h: Math.max(0.06, Math.min(1, b.h / Math.max(1, bounds.dh)))
+        };
+        window.SmartAutoCrop.openZoomModal({
+            title: '🔍 போட்டோ கிராப் — முழுத் திரை பெரிதாக்கம்',
+            img,
+            rotDeg: tool3State.rotation,
+            mode: tool3State.presetLabel === 'Signature_20KB' ? 'document' : 'portrait',
+            aspectRatio: tool3State.aspectRatio,
+            cropNorm,
+            onApply: (newNorm) => {
+                const curBounds = getRotatedImageDrawBounds(canvas, img, tool3State.rotation);
+                tool3State.cropBox = {
+                    x: Math.round(curBounds.dx + newNorm.x * curBounds.dw),
+                    y: Math.round(curBounds.dy + newNorm.y * curBounds.dh),
+                    w: Math.max(36, Math.round(newNorm.w * curBounds.dw)),
+                    h: Math.max(36, Math.round(newNorm.h * curBounds.dh))
+                };
+                drawTool3CropStage();
+            }
+        });
+    };
+
     window.resetTool3CropBox = function () {
         if (!tool3State.imgElement) return;
-        resetTool3CropBoxForCurrentAspect();
+        const badge = document.getElementById('tool3AutoCropBadge');
+        if (badge) badge.style.display = 'none';
+        const canvas = document.getElementById('tool3CropCanvas');
+        const bounds = canvas ? getRotatedImageDrawBounds(canvas, tool3State.imgElement, tool3State.rotation) : null;
+        if (bounds && !tool3State.aspectRatio) {
+            tool3State.cropBox = {
+                x: Math.round(bounds.dx),
+                y: Math.round(bounds.dy),
+                w: Math.round(bounds.dw),
+                h: Math.round(bounds.dh)
+            };
+        } else {
+            resetTool3CropBoxForCurrentAspect();
+        }
         drawTool3CropStage();
     };
 
@@ -1560,34 +1715,37 @@
             tool3State.presetLabel = 'Custom_Crop';
         }
 
-        resetTool3CropBoxForCurrentAspect();
-        drawTool3CropStage();
+        if (tool3State.imgElement) {
+            applySmartAutoCropTool3Internal(false);
+        } else {
+            resetTool3CropBoxForCurrentAspect();
+            drawTool3CropStage();
+        }
     };
 
     window.rotateTool3Photo = function (deg) {
         if (!tool3State.imgElement) return;
         tool3State.rotation = (tool3State.rotation + deg + 360) % 360;
-        resetTool3CropBoxForCurrentAspect();
-        drawTool3CropStage();
+        applySmartAutoCropTool3Internal(false);
     };
 
     function resetTool3CropBoxForCurrentAspect() {
         const canvas = document.getElementById('tool3CropCanvas');
         if (!canvas) return;
-        const cw = canvas.width || 520;
-        const ch = canvas.height || 330;
-        const ratio = tool3State.aspectRatio || (4 / 3);
-        let bw = cw * 0.58;
+        const img = tool3State.imgElement;
+        const bounds = img ? getRotatedImageDrawBounds(canvas, img, tool3State.rotation) : { dx: 16, dy: 16, dw: (canvas.width || 820) - 32, dh: (canvas.height || 460) - 32 };
+        const ratio = tool3State.aspectRatio || (bounds.dw / Math.max(1, bounds.dh));
+        let bw = bounds.dw * 0.82;
         let bh = bw / ratio;
-        if (bh > ch * 0.76) {
-            bh = ch * 0.76;
+        if (bh > bounds.dh * 0.88) {
+            bh = bounds.dh * 0.88;
             bw = bh * ratio;
         }
         tool3State.cropBox = {
-            x: Math.round((cw - bw) / 2),
-            y: Math.round((ch - bh) / 2),
-            w: Math.round(bw),
-            h: Math.round(bh)
+            x: Math.round(bounds.dx + (bounds.dw - bw) / 2),
+            y: Math.round(bounds.dy + (bounds.dh - bh) / 2),
+            w: Math.max(40, Math.round(bw)),
+            h: Math.max(40, Math.round(bh))
         };
     }
 

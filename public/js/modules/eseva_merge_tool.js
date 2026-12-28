@@ -106,11 +106,18 @@
         ctx.fillRect(dx, ry, rx - dx, rh);
         ctx.fillRect(rx + rw, ry, (dx + dw) - (rx + rw), rh);
 
+        ctx.strokeStyle = 'rgba(255,255,255,0.32)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(rx + rw / 3, ry); ctx.lineTo(rx + rw / 3, ry + rh);
+        ctx.moveTo(rx + (2 * rw) / 3, ry); ctx.lineTo(rx + (2 * rw) / 3, ry + rh);
+        ctx.moveTo(rx, ry + rh / 3); ctx.lineTo(rx + rw, ry + rh / 3);
+        ctx.moveTo(rx, ry + (2 * rh) / 3); ctx.lineTo(rx + rw, ry + (2 * rh) / 3);
+        ctx.stroke();
+
         ctx.strokeStyle = '#10b981';
-        ctx.lineWidth = 2;
-        ctx.setLineDash([5, 3]);
+        ctx.lineWidth = 2.5;
         ctx.strokeRect(rx, ry, rw, rh);
-        ctx.setLineDash([]);
 
         const handles = [
             [rx, ry], [rx + rw / 2, ry], [rx + rw, ry],
@@ -118,11 +125,11 @@
             [rx + rw / 2, ry + rh], [rx, ry + rh], [rx, ry + rh / 2]
         ];
         handles.forEach(([hx, hy]) => {
-            ctx.fillStyle = '#ffffff';
-            ctx.strokeStyle = '#059669';
+            ctx.fillStyle = '#10b981';
+            ctx.strokeStyle = '#ffffff';
             ctx.lineWidth = 2;
             ctx.beginPath();
-            ctx.rect(hx - 4.5, hy - 4.5, 9, 9);
+            ctx.rect(hx - 5.5, hy - 5.5, 11, 11);
             ctx.fill();
             ctx.stroke();
         });
@@ -142,7 +149,7 @@
             s: [rx + rw / 2, ry + rh], sw: [rx, ry + rh], w: [rx, ry + rh / 2]
         };
         for (const [k, [hx, hy]] of Object.entries(pts)) {
-            if (Math.abs(px - hx) <= 10 && Math.abs(py - hy) <= 10) return k;
+            if (Math.abs(px - hx) <= 14 && Math.abs(py - hy) <= 14) return k;
         }
         if (px >= rx && px <= rx + rw && py >= ry && py <= ry + rh) return 'move';
         return null;
@@ -372,6 +379,21 @@
         }
     }
 
+    function applySmartAutoCropSide(side) {
+        const s = state[side];
+        const badge = document.getElementById(side === 'front' ? 'tool5FrontAutoBadge' : 'tool5BackAutoBadge');
+        if (!s || !s.img) return false;
+        if (window.SmartAutoCrop) {
+            const det = window.SmartAutoCrop.detectDocumentBounds(s.img, s.rot);
+            s.crop = { x: det.x, y: det.y, w: det.w, h: det.h };
+            if (badge) badge.style.display = det.detected ? 'inline-block' : 'none';
+            return Boolean(det.detected);
+        }
+        s.crop = { x: 0.03, y: 0.03, w: 0.94, h: 0.94 };
+        if (badge) badge.style.display = 'none';
+        return false;
+    }
+
     async function setSideFile(side, file) {
         const resBox = document.getElementById('tool5ResultBox');
         if (resBox) resBox.innerHTML = '';
@@ -379,8 +401,8 @@
         if (!img) return;
         state[side].img = img;
         state[side].rot = 0;
-        state[side].crop = { x: 0.03, y: 0.03, w: 0.94, h: 0.94 };
         state[side].name = file.name || `${side}.jpg`;
+        applySmartAutoCropSide(side);
         const emptyEl = document.getElementById(side === 'front' ? 'tool5FrontEmpty' : 'tool5BackEmpty');
         const stageEl = document.getElementById(side === 'front' ? 'tool5FrontStage' : 'tool5BackStage');
         if (emptyEl) emptyEl.style.display = 'none';
@@ -389,6 +411,33 @@
         drawSideCanvas(side);
         scheduleLivePreview();
     }
+
+    window.autoCropTool5Side = function (side) {
+        if (!state[side] || !state[side].img) return;
+        const hit = applySmartAutoCropSide(side);
+        drawSideCanvas(side);
+        scheduleLivePreview();
+        if (typeof showInAppToast === 'function') {
+            showInAppToast(hit ? '✨ கார்டு ஓரங்கள் தானாகக் கண்டறியப்பட்டன!' : '📐 முழு கார்டும் ஏற்கனவே சரியாக உள்ளது.');
+        }
+    };
+
+    window.openTool5ZoomCrop = function (side) {
+        if (!state[side] || !state[side].img || !window.SmartAutoCrop) return;
+        window.SmartAutoCrop.openZoomModal({
+            title: side === 'front' ? '🔍 1. முன் பக்கம் (Front) — முழுத் திரை கிராப்' : '🔍 2. பின் பக்கம் (Back) — முழுத் திரை கிராப்',
+            img: state[side].img,
+            rotDeg: state[side].rot,
+            mode: 'document',
+            aspectRatio: null,
+            cropNorm: { ...state[side].crop },
+            onApply: (newNorm) => {
+                state[side].crop = { ...newNorm };
+                drawSideCanvas(side);
+                scheduleLivePreview();
+            }
+        });
+    };
 
     window.handleTool5SideFile = async function (side, inputOrFile) {
         const file = inputOrFile instanceof File ? inputOrFile : (inputOrFile?.files?.[0] || null);
@@ -425,7 +474,7 @@
     window.rotateTool5Side = function (side, delta) {
         if (!state[side].img) return;
         state[side].rot = ((state[side].rot + delta) % 360 + 360) % 360;
-        state[side].crop = { x: 0.03, y: 0.03, w: 0.94, h: 0.94 };
+        applySmartAutoCropSide(side);
         drawSideCanvas(side);
         scheduleLivePreview();
     };
@@ -433,6 +482,8 @@
     window.resetTool5Crop = function (side) {
         if (!state[side].img) return;
         state[side].crop = { x: 0, y: 0, w: 1, h: 1 };
+        const badge = document.getElementById(side === 'front' ? 'tool5FrontAutoBadge' : 'tool5BackAutoBadge');
+        if (badge) badge.style.display = 'none';
         drawSideCanvas(side);
         scheduleLivePreview();
     };
