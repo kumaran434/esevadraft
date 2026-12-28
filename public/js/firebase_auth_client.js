@@ -46,6 +46,16 @@
         onAuthStateChanged(fbAuth, async (user) => {
             if (user) {
                 console.log('Firebase user state active:', user.email || user.uid);
+                if (user.photoURL) {
+                    try { localStorage.setItem('eseva_operator_photo', user.photoURL); } catch (_) {}
+                    const avImg = document.getElementById('authProfileAvatarImg');
+                    const avIcon = document.getElementById('authProfileIcon');
+                    if (avImg) {
+                        avImg.src = user.photoURL;
+                        avImg.style.display = 'inline-block';
+                        if (avIcon) avIcon.style.display = 'none';
+                    }
+                }
 
                 // Authenticated Firebase users in eSevaDraft are operators unless specifically saved otherwise
                 const role = localStorage.getItem('eseva_user_role') || 'operator';

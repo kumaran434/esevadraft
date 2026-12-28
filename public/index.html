@@ -410,7 +410,8 @@
 
                 <div id="headerProfileMenuWrap" style="position: relative; display: inline-flex; align-items: center;">
                     <button id="authProfileBadge" type="button" class="nav-icon-btn btn-profile-menu" onclick="toggleHeaderProfileMenu(event)" style="display: none; cursor: pointer;" data-tooltip="மையம் கணக்கு, உதவி & வெளியேறு" title="கணக்கு & உதவி">
-                        <i class="fa-solid fa-store" id="authProfileIcon" style="font-size: 13px;"></i>
+                        <img id="authProfileAvatarImg" src="" alt="" style="display: none; width: 22px; height: 22px; border-radius: 50%; object-fit: cover; border: 1px solid #d4d4d8;" onerror="this.style.display='none'; var ic=document.getElementById('authProfileIcon'); if(ic) ic.style.display='inline-block';">
+                        <i class="fa-solid fa-circle-user" id="authProfileIcon" style="font-size: 19px; color: #3f3f46;"></i>
                         <i class="fa-solid fa-chevron-down" style="font-size: 9px; opacity: 0.65;"></i>
                         <span id="authProfileName" style="display: none;">இ-சேவை மையம்</span>
                     </button>
@@ -4125,7 +4126,7 @@
     </div>
 
     <!-- Firebase Auth Modular Client -->
-    <script type="module" src="js/firebase_auth_client.js?v=1171e"></script>
+    <script type="module" src="js/firebase_auth_client.js?v=1171f"></script>
 
     <!-- eSevaDraft Domain Application Modules -->
     <script src="js/header_nav_manager.js?v=1172e"></script>
@@ -4171,7 +4172,7 @@
     <script src="js/modules/eseva_print_and_usage.js?v=1176b"></script>
     <script src="js/modules/eseva_pdf_merge_unlock.js?v=1176b"></script>
     <script src="js/modules/sign_validator_tool.js?v=1177a"></script>
-    <script src="js/modules/qr_drop_inbox.js?v=1200f"></script>
+    <script src="js/modules/qr_drop_inbox.js?v=1200g"></script>
     <script src="js/modules/field_lab_ui.js"></script>
     <script src="js/modules/share_and_feedback.js?v=1168e"></script>
     <script src="js/modules/download_assistant.js?v=1174c"></script>

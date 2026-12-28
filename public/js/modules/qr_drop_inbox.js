@@ -326,7 +326,7 @@
                     </div>
                     <div style="display:flex; gap:6px; align-items:center;">
                         <button type="button" onclick="refreshQrDropInboxNow()" title="புதுப்பி" style="width:32px;height:32px;border-radius:8px;border:1px solid #d4d4d8;background:#fff;color:#18181b;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;"><i class="fa-solid fa-rotate"></i></button>
-                        <button type="button" id="btnCloseQrDropDrawer" onclick="closeQrDropDrawer()" title="மூடு" style="height:32px;padding:0 11px;border-radius:8px;border:1px solid #d4d4d8;background:#ffffff;color:#18181b;cursor:pointer;font-size:12px;font-weight:800;display:inline-flex;align-items:center;gap:4px;">✕ மூடு</button>
+                        <button type="button" id="btnCloseQrDropDrawer" onclick="closeQrDropDrawer()" title="மூடு (Close)" aria-label="மூடு" style="width:32px;height:32px;padding:0;border-radius:8px;border:1px solid #d4d4d8;background:#ffffff;color:#18181b;cursor:pointer;font-size:15px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;line-height:1;" onmouseover="this.style.background='#f4f4f5';this.style.borderColor='#a1a1aa';" onmouseout="this.style.background='#ffffff';this.style.borderColor='#d4d4d8';"><i class="fa-solid fa-xmark"></i></button>
                     </div>
                 </div>
                 <div id="qrDropDrawerBody" style="flex:1; overflow-y:auto; padding:14px 16px; display:flex; flex-direction:column; gap:12px;"></div>

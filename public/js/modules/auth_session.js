@@ -58,6 +58,17 @@
                         const nameEl = document.getElementById('authProfileName');
                         if (badge) {
                             if (nameEl) nameEl.innerText = dispName;
+                            const storedPhoto = localStorage.getItem('eseva_operator_photo') || '';
+                            const avImg = document.getElementById('authProfileAvatarImg');
+                            const avIcon = document.getElementById('authProfileIcon');
+                            if (storedPhoto && avImg) {
+                                avImg.src = storedPhoto;
+                                avImg.style.display = 'inline-block';
+                                if (avIcon) avIcon.style.display = 'none';
+                            } else if (avIcon) {
+                                avIcon.style.display = 'inline-block';
+                                if (avImg) avImg.style.display = 'none';
+                            }
                             badge.setAttribute('data-tooltip', `${dispName} (சுயவிவரம்)`);
                             badge.setAttribute('title', `${dispName} (சுயவிவரம்)`);
                             badge.style.display = 'inline-flex';
