@@ -36,7 +36,10 @@ function isTestMode() {
 function getFirestoreSafe() {
     if (isTestMode()) return null;
     try {
-        const fh = require('./firebase_helper');
+        const fh = require('./db/firestore_client');
+        if (fh && typeof fh.ensureCloudClientsInitialized === 'function') {
+            fh.ensureCloudClientsInitialized();
+        }
         if (fh && typeof fh.isFirestoreAvailable === 'function' && fh.isFirestoreAvailable()) {
             return fh.getFirestoreInstance ? fh.getFirestoreInstance() : null;
         }
