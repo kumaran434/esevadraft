@@ -428,11 +428,14 @@
 
             updateSwitcherButtonsUi(role);
 
-            const iconHtml = isOp 
-                ? '<i class="fa-solid fa-store" style="color: #fde047; font-size: 13px;"></i>' 
-                : '<i class="fa-solid fa-user" style="color: #6ee7b7; font-size: 13px;"></i>';
+            const storedPhoto = localStorage.getItem('eseva_operator_photo') || '';
+            const safePhotoUrl = storedPhoto ? storedPhoto.replace(/"/g, '&quot;') : '';
+            const iconHtml = `
+                <img id="authProfileAvatarImg" referrerpolicy="no-referrer" src="${safePhotoUrl}" alt="" style="display: ${safePhotoUrl ? 'inline-block' : 'none'}; width: 23px; height: 23px; border-radius: 50%; object-fit: cover; border: 1px solid #d4d4d8;" onerror="this.style.display='none'; var ic=document.getElementById('authProfileIcon'); if(ic) ic.style.display='inline-block';">
+                <i class="fa-solid fa-circle-user" id="authProfileIcon" style="display: ${safePhotoUrl ? 'none' : 'inline-block'}; font-size: 19px; color: #3f3f46;"></i>
+            `;
 
-            // Profile Badge & Unified Profile Menu (keeps chevron intact!)
+            // Profile Badge & Unified Profile Menu (keeps user avatar + chevron intact!)
             if (badge) {
                 const tooltipText = `${name} — கணக்கு, உதவி & வெளியேறு`;
                 badge.setAttribute('data-tooltip', tooltipText);
