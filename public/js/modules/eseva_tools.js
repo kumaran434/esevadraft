@@ -2039,29 +2039,14 @@
                     nh = sb.h - clampedDy;
                 }
 
-                if (tool3State.aspectRatio) {
-                    if (mode === 'n' || mode === 's') {
-                        nw = nh * tool3State.aspectRatio;
-                    } else {
-                        nh = nw / tool3State.aspectRatio;
-                    }
-                    if (nx + nw > canvas.width) {
-                        nw = canvas.width - nx;
-                        nh = nw / tool3State.aspectRatio;
-                    }
-                    if (ny + nh > canvas.height) {
-                        nh = canvas.height - ny;
-                        nw = nh * tool3State.aspectRatio;
-                    }
-                }
-
                 b.x = Math.round(nx);
                 b.y = Math.round(ny);
                 b.w = Math.round(nw);
                 b.h = Math.round(nh);
 
-                // In Free Crop mode, update W & H inputs live to reflect the cropped aspect/size
-                if (!tool3State.aspectRatio && tool3State._lastImageBounds) {
+                // In Free Crop mode only, update W & H inputs live to reflect the cropped area;
+                // Presets keep their target W, H & Max KB intact while allowing free 8-handle adjustment!
+                if (tool3State.presetLabel === 'Custom_Crop' && tool3State._lastImageBounds) {
                     const bounds = tool3State._lastImageBounds;
                     const isSwap = (tool3State.rotation === 90 || tool3State.rotation === 270);
                     const fullW = isSwap ? tool3State.imgElement.height : tool3State.imgElement.width;
