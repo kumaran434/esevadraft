@@ -84,6 +84,53 @@
         return looksPdf ? { kind: 'pdf', bytes: uint8 } : { kind: 'image', mime: (file && file.type) || 'image/jpeg' };
     }
 
+    async function openPdfWithPasswordMemory(arrayBuf, stateObj = null) {
+        const pdfjsLib = await ensurePdfJsReady();
+        const bytes = arrayBuf instanceof Uint8Array ? arrayBuf : new Uint8Array(arrayBuf);
+        const tryOpen = async (pwd) => {
+            const opts = { data: new Uint8Array(bytes) };
+            if (pwd) opts.password = pwd;
+            return await pdfjsLib.getDocument(opts).promise;
+        };
+        const savedPwd = (stateObj && typeof stateObj.password === 'string') ? stateObj.password : '';
+        try {
+            return await tryOpen(savedPwd);
+        } catch (firstErr) {
+            if (!firstErr || firstErr.name !== 'PasswordException') {
+                throw firstErr;
+            }
+            let retryHint = '';
+            for (let attempt = 1; attempt <= 3; attempt++) {
+                const pwd = typeof window.showInAppPromptModal === 'function'
+                    ? await window.showInAppPromptModal({
+                        title: '🔒 கடவுச்சொல் பாதுகாக்கப்பட்ட PDF',
+                        message: `${retryHint}இந்த PDF கோப்பு கடவுச்சொல் (Password) பாதுகாக்கப்பட்டுள்ளது.\nகடவுச்சொல்லை உள்ளிடவும் (e-Aadhaar எனில் பெயரின் முதல் 4 எழுத்து CAPITAL + பிறந்த ஆண்டு — உதா: KUMA1995):`,
+                        placeholder: 'PDF கடவுச்சொல் (Password)',
+                        inputType: 'password',
+                        confirmText: '🔓 திறந்து தொடர்'
+                    })
+                    : window.prompt('இந்த PDF கோப்பு கடவுச்சொல் பாதுகாக்கப்பட்டுள்ளது. கடவுச்சொல்லை உள்ளிடவும்:');
+                if (pwd === null) {
+                    const cancelErr = new Error('கடவுச்சொல் உள்ளிடப்படவில்லை.');
+                    cancelErr.code = 'USER_CANCELLED_PASSWORD';
+                    throw cancelErr;
+                }
+                const cleanPwd = String(pwd).trim();
+                try {
+                    const doc = await tryOpen(cleanPwd);
+                    if (stateObj) stateObj.password = cleanPwd;
+                    return doc;
+                } catch (pwdErr) {
+                    if (!pwdErr || pwdErr.name !== 'PasswordException') throw pwdErr;
+                    retryHint = '❌ தவறான கடவுச்சொல்! மீண்டும் சரியான கடவுச்சொல்லை உள்ளிடவும்.\n\n';
+                }
+            }
+            const failErr = new Error('தவறான PDF கடவுச்சொல்.');
+            failErr.code = 'USER_CANCELLED_PASSWORD';
+            throw failErr;
+        }
+    }
+
     async function loadPdfDocumentWithFallback(pdfBytes) {
         const pdfjsLib = await ensurePdfJsReady();
         const tryOpen = async (bytesCopy, extraOpts = {}) => {
@@ -284,6 +331,7 @@
     window.clearTool1Pdf = function () {
         tool1State.file = null;
         tool1State.totalPages = 0;
+        tool1State.password = '';
         const inp = document.getElementById('tool1PdfInput');
         if (inp) inp.value = '';
         const emptyPrompt = document.getElementById('tool1EmptyPrompt');
@@ -305,6 +353,7 @@
         if (!file) return;
 
         tool1State.file = file;
+        tool1State.password = '';
 
         const emptyPrompt = document.getElementById('tool1EmptyPrompt');
         const uploadedWrap = document.getElementById('tool1UploadedPreviewWrap');
@@ -327,7 +376,7 @@
             const arrayBuf = await file.arrayBuffer();
             try { await ensurePdfJsReady(); } catch (_) {}
             if (window.pdfjsLib) {
-                const pdf = await window.pdfjsLib.getDocument({ data: new Uint8Array(arrayBuf) }).promise;
+                const pdf = await openPdfWithPasswordMemory(arrayBuf, tool1State);
                 tool1State.totalPages = pdf.numPages;
                 if (metaEl) {
                     metaEl.innerHTML = `${formatSizeLabel(file.size)} • <b>${pdf.numPages} பக்கங்கள்</b>`;
@@ -372,6 +421,11 @@
                 }
             }
         } catch (err) {
+            if (err && err.code === 'USER_CANCELLED_PASSWORD') {
+                if (metaEl) metaEl.innerHTML = `<span style="color:#b45309; font-weight:700;">🔒 கடவுச்சொல் உள்ளிடாததால் கோப்பு திறக்கப்படவில்லை — மீண்டும் அப்லோட் செய்து கடவுச்சொல் உள்ளிடவும்.</span>`;
+                if (statusEl) statusEl.innerHTML = `<span style="color:#b45309; font-weight:700;">ℹ️ கடவுச்சொல் பாதுகாக்கப்பட்ட PDF: திறக்க சரியான கடவுச்சொல்லை உள்ளிடவும்.</span>`;
+                return;
+            }
             console.error('PDF load error:', err);
             if (typeof window.reportSilentAppError === 'function') window.reportSilentAppError('TOOL1_PDF_COMPRESS', 'TOOL_ERROR', err?.message || String(err), 'PDF_LOAD');
             if (metaEl) metaEl.innerText = `${formatSizeLabel(file.size)}`;
@@ -439,7 +493,7 @@
             throw new Error('PDF.js தயாராகவில்லை.');
         }
         const arrayBuf = await file.arrayBuffer();
-        const pdf = await window.pdfjsLib.getDocument({ data: new Uint8Array(arrayBuf) }).promise;
+        const pdf = await openPdfWithPasswordMemory(arrayBuf, tool1State);
         const urls = [];
         for (let p = 1; p <= pdf.numPages; p++) {
             if (statusCallback) statusCallback(`⏳ பக்கம் ${p} / ${pdf.numPages} செயலாக்கப்படுகிறது...`);
@@ -1462,7 +1516,7 @@
         try {
             await ensurePdfJsReady();
             const arrayBuf = await file.arrayBuffer();
-            const pdf = await window.pdfjsLib.getDocument({ data: new Uint8Array(arrayBuf) }).promise;
+            const pdf = await openPdfWithPasswordMemory(arrayBuf, tool2State);
             const baseName = file.name.replace(/\.pdf$/i, '');
 
             for (let p = 1; p <= pdf.numPages; p++) {
