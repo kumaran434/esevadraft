@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "patchVersion": "1.1.78-p46836",
+  "patchVersion": "1.1.78-p29939",
   "minAppVersion": "1.1.76",
-  "publishedAt": "2026-12-29T13:59:06.845Z",
-  "releaseNotesTamil": "5-Use Free Guest Trial -> Daily Gentle 1-Click Google Login Nudge",
+  "publishedAt": "2026-12-29T14:20:29.948Z",
+  "releaseNotesTamil": "Restore Header Notification Bell icon after logout/re-login & guest mode",
   "liveNotice": {
     "active": false,
     "level": "info",
@@ -16,33 +16,33 @@
     "public/index.html": {
       "sha256": "b81f2454aad1c960cc2096df65e62560e4117e4bc1a0d7ebde2085deab63b6fa",
       "sizeBytes": 471552,
-      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.78-p46836/public/index.html"
+      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.78-p29939/public/index.html"
     },
     "public/css/studio_ultra_theme.css": {
       "sha256": "c1cd8d5cb380e2daa8b54916211a4e10f1adbc7d1730b6bfca0bbe04b8fa7157",
       "sizeBytes": 34387,
-      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.78-p46836/public/css/studio_ultra_theme.css"
+      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.78-p29939/public/css/studio_ultra_theme.css"
     },
     "public/js/modules/auth_session.js": {
-      "sha256": "a5039bb9a5d52c7bd5ba2a9af74aad6d21b46bfae0f6fe26799273af5584f376",
-      "sizeBytes": 67409,
-      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.78-p46836/public/js/modules/auth_session.js"
+      "sha256": "5a647f5c92352ae14e1e49dd0fd70608dab226d477e2d67b20c7a254c34aaa54",
+      "sizeBytes": 67920,
+      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.78-p29939/public/js/modules/auth_session.js"
     },
     "public/js/modules/qr_drop_inbox.js": {
       "sha256": "a63da7f896f77c5bfa73799afcce54323255e4ca2c396276dfb11da46815e706",
       "sizeBytes": 35287,
-      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.78-p46836/public/js/modules/qr_drop_inbox.js"
+      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.78-p29939/public/js/modules/qr_drop_inbox.js"
     },
     "public/js/modules/eseva_tools.js": {
       "sha256": "061f10a05b6762d4822bff64a5497de2d6d5bf33635978ed466427e4a4170de8",
       "sizeBytes": 162985,
-      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.78-p46836/public/js/modules/eseva_tools.js"
+      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.78-p29939/public/js/modules/eseva_tools.js"
     },
     "public/js/modules/eseva_print_and_usage.js": {
       "sha256": "380ae73bd3e3ec488e9d746cad3aeacd73b1da241151df8d888d90974e29410a",
       "sizeBytes": 29311,
-      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.78-p46836/public/js/modules/eseva_print_and_usage.js"
+      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.78-p29939/public/js/modules/eseva_print_and_usage.js"
     }
   },
-  "signature": "6bvBvLEyJwayYqlyZokCDfy+9HxDgmNlcI+Ip6EKXDWhL0Y/42cUy1EXAIMJH1oAX2M5UpV21n9SpVxFQdEDBg=="
+  "signature": "5cAPvjOcAUlLMGIVUIaI0BDh8OBAigEecl8fw3gMGfI5VAQf2xNZZXH6FvG/ZPXCFH22MXbneSlCnH1A1no0Ag=="
 }

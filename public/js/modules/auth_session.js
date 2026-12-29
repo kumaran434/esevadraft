@@ -40,6 +40,8 @@
             }
             const qrBtn = document.getElementById('btnQrDropInbox');
             if (qrBtn) qrBtn.style.display = 'inline-flex';
+            const notifBtn = document.getElementById('btnOperatorNotifications');
+            if (notifBtn) notifBtn.style.display = 'inline-flex';
             const navTools = document.getElementById('btnHeaderTools');
             const navHome = document.getElementById('btnHeaderHome');
             const navDesk = document.getElementById('btnBackToOperator');
@@ -106,6 +108,8 @@
                         if (screen) screen.style.display = 'none';
                         const badge = document.getElementById('authProfileBadge');
                         const nameEl = document.getElementById('authProfileName');
+                        const notifBtnBoot = document.getElementById('btnOperatorNotifications');
+                        if (notifBtnBoot) notifBtnBoot.style.display = 'inline-flex';
                         if (badge) {
                             if (nameEl) nameEl.innerText = dispName;
                             const storedPhoto = localStorage.getItem('eseva_operator_photo') || '';
@@ -826,6 +830,8 @@
                     if (screen) screen.style.display = 'none';
                     const guestBtn = document.getElementById('btnHeaderGuestSignIn');
                     if (guestBtn) guestBtn.style.display = 'none';
+                    const notifBtnLogin = document.getElementById('btnOperatorNotifications');
+                    if (notifBtnLogin) notifBtnLogin.style.display = 'inline-flex';
                     const actualRole = data.role || roleToSubmit || 'citizen';
                     localStorage.setItem('eseva_user_role', actualRole);
                     const finalName = data.displayName || displayName || 'பயனர்';
