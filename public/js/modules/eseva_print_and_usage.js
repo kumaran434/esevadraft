@@ -11,12 +11,28 @@
     // =========================================================================
     // 1. ZERO-PII USAGE COUNTER (No customer data, 0ms UI overhead)
     // =========================================================================
+    function getOrCreateGuestPcId() {
+        try {
+            let gid = localStorage.getItem('eseva_guest_pc_id') || '';
+            if (!gid) {
+                gid = 'guest_pc_' + Math.random().toString(36).slice(2, 8);
+                localStorage.setItem('eseva_guest_pc_id', gid);
+            }
+            return gid;
+        } catch (_) {
+            return 'guest_pc_local';
+        }
+    }
+
     function getOperatorMetaSafe() {
-        const uid = localStorage.getItem('eseva_operator_uid') || '';
-        const name = localStorage.getItem('eseva_operator_name') || localStorage.getItem('eseva_user_name') || '';
+        const realUid = localStorage.getItem('eseva_operator_uid') || '';
+        const uid = realUid || getOrCreateGuestPcId();
+        const name = realUid
+            ? (localStorage.getItem('eseva_operator_name') || localStorage.getItem('eseva_user_name') || '')
+            : (`Guest PC (${uid.replace('guest_pc_', '#')})`);
         const verEl = document.querySelector('.app-version-num');
-        const appVersion = verEl && verEl.textContent ? verEl.textContent.replace(/^v/i, '').trim() : '1.1.76';
-        return { uid, name, appVersion };
+        const appVersion = verEl && verEl.textContent ? verEl.textContent.replace(/^v/i, '').trim() : '1.1.78';
+        return { uid, name, appVersion, isGuest: !realUid };
     }
 
     function trackEsevaUsage(action, category = 'TOOL', meta = {}) {
@@ -40,6 +56,23 @@
                     meta: meta && typeof meta === 'object' ? meta : {}
                 })
             }).catch(() => {});
+
+            // Smart 2-Trial -> Gentle 1-Click Google Sign-In Nudge (Canva/Adobe model):
+            // First 2 tool uses have ZERO login friction; after 2nd use completes, warmly invite 1-Click Google Login!
+            if (op.isGuest && String(category || 'TOOL').toUpperCase() === 'TOOL' && !cleanAction.startsWith('TOOL_CLIPBOARD') && !cleanAction.startsWith('TOOL_DIRECT_PRINT')) {
+                try {
+                    const count = (parseInt(localStorage.getItem('eseva_guest_tool_uses') || '0', 10) || 0) + 1;
+                    localStorage.setItem('eseva_guest_tool_uses', String(count));
+                    if (count >= 3 && !sessionStorage.getItem('eseva_guest_nudge_shown_v1') && typeof window.openAuthScreenWithContext === 'function') {
+                        sessionStorage.setItem('eseva_guest_nudge_shown_v1', '1');
+                        setTimeout(() => {
+                            if (!localStorage.getItem('eseva_operator_uid')) {
+                                window.openAuthScreenWithContext('🎉 eSevaDraft உங்களுக்குப் பிடிச்சிருக்கா? 7 டூல்ஸும், QR கோப்புப் பெட்டியும் 100% இலவசமாகத் தொடர்ந்து பயன்படுத்த Google-இல் 1-கிளிக் உள்நுழைக!');
+                            }
+                        }, 1600);
+                    }
+                } catch (_) {}
+            }
         } catch (_) {}
     }
     window.trackEsevaUsage = trackEsevaUsage;

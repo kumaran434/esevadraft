@@ -1025,11 +1025,12 @@
 
         function switchTab(tabId) {
             const isLoggedInNow = Boolean(localStorage.getItem('eseva_operator_uid') || localStorage.getItem('eseva_user_mobile'));
-            if (!isLoggedInNow && (tabId === 'operator' || tabId === 'citizen')) {
+            const authVisibleNow = document.getElementById('authScreen')?.style?.display === 'flex';
+            if (!isLoggedInNow && !authVisibleNow && (tabId === 'operator' || tabId === 'citizen')) {
                 openAuthScreenWithContext(
                     tabId === 'operator'
-                        ? '📋 வாடிக்கையாளர் விண்ணப்ப மையத்தைத் திறக்க Google-இல் 1-கிளிக் உள்நுழைக!'
-                        : '🏛️ அரசு சேவைகள் & தானியங்கி படிவ நிரப்பலுக்கு Google-இல் 1-கிளிக் உள்நுழைக!',
+                        ? '📋 உங்கள் மையம் பணிப்பகுதியைத் திறக்க Google-இல் 1-கிளிக் உள்நுழைக!'
+                        : '✨ கூடுதல் இ-சேவை வசதிகளைத் திறக்க Google-இல் 1-கிளிக் உள்நுழைக!',
                     () => switchTab(tabId)
                 );
                 return;
