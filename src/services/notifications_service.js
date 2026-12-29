@@ -242,7 +242,7 @@ async function publishNotification(payload = {}, { operatorUid = '' } = {}) {
         return { success: true, notification: entry };
     }
 
-    const localList = filterAndSortNotifications([entry, ...readLocalCache()], 50);
+    const localList = filterAndSortNotifications([entry, ...readLocalCache()], 50, { includeAll: true });
     writeLocalCache(localList);
 
     let cloudSynced = false;
