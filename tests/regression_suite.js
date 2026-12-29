@@ -10083,7 +10083,7 @@ async function runTests() {
                     indexHtml126.includes('id="btnHeaderHelp"') &&
                     indexHtml126.includes('openOperatorHelpModal()') &&
                     indexHtml126.includes('fa-landmark') &&
-                    indexHtml126.includes('Google மூலம் உள்நுழைக (1-Click)') &&
+                    indexHtml126.includes('Google மூலம் உள்நுழைக') && indexHtml126.includes('1-Click') &&
                     shareFbSrc126.includes('919842367866') &&
                     shareFbSrc126.includes('window.openOperatorHelpModal') &&
                     dlAsstSrc126.includes('919842367866') &&
@@ -10263,6 +10263,32 @@ async function runTests() {
                     notifUi128.includes('let trayEnabled = true;') &&
                     notifUi128.includes('Auto-Start நிறுத்தப்பட்டது'),
                     'TEST 128.defaultOnTrayAndSilentAutoStart: Default-ON Background Tray, Silent --hidden Windows Auto-Start & 1-click OFF toggle verified'
+                );
+                passedCount += 1;
+            }
+
+            // =========================================================================
+            // TEST 129: Zero-Login-Wall 7-Tools Launch + Black+Emerald Auth Redesign
+            // =========================================================================
+            {
+                console.log('\n[TEST 129] ✨ Verifying Zero-Login-Wall 7-Tools Launch & Studio Auth Redesign...');
+                const idx129 = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+                const auth129 = fs.readFileSync(path.join(__dirname, '../public/js/modules/auth_session.js'), 'utf8');
+                const css129 = fs.readFileSync(path.join(__dirname, '../public/css/studio_ultra_theme.css'), 'utf8');
+                const qr129 = fs.readFileSync(path.join(__dirname, '../public/js/modules/qr_drop_inbox.js'), 'utf8');
+                assert(
+                    idx129.includes('id="btnHeaderGuestSignIn"') &&
+                    idx129.includes('id="btnToggleLegacyAuthForm"') &&
+                    idx129.includes('id="legacyPasswordAuthWrap"') &&
+                    idx129.includes('id="btnContinueGuestTools"') &&
+                    idx129.includes('id="authContextBanner"') &&
+                    idx129.includes('இ-சேவை வேலைகள் அனைத்தும் — ஒரே இலவச ஆப்பில்!') &&
+                    auth129.includes('function openAuthScreenWithContext(') &&
+                    auth129.includes('function dismissAuthToGuestTools(') &&
+                    auth129.includes('function toggleLegacyPasswordAuth(') &&
+                    qr129.includes('openAuthScreenWithContext') &&
+                    css129.includes('MINIMALIST MONOCHROME + EMERALD STUDIO AUTH PORTAL'),
+                    'TEST 129.zeroLoginWallAndStudioAuth: Direct 7-Tools guest boot, Black+Emerald Auth Portal, Collapsible Email/Mobile+Password & QR/Service Google 1-Click gates verified'
                 );
                 passedCount += 1;
             }

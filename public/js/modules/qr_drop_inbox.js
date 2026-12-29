@@ -480,6 +480,13 @@
     }
 
     window.openQrDropDrawer = async function () {
+        if (!localStorage.getItem('eseva_operator_uid') && typeof window.openAuthScreenWithContext === 'function') {
+            window.openAuthScreenWithContext(
+                '📲 உங்கள் கடைக்கான நிரந்தர QR கோடு பெற Google-இல் 1-கிளிக் உள்நுழைக!',
+                () => window.openQrDropDrawer()
+            );
+            return;
+        }
         const overlay = ensureDrawer();
         state.drawerOpen = true;
         overlay.style.display = 'flex';
@@ -500,10 +507,12 @@
     };
 
     function bootstrapQrDrop() {
-        setTimeout(() => { pollQrInbox(true); }, 5500);
+        setTimeout(() => {
+            if (localStorage.getItem('eseva_operator_uid')) pollQrInbox(true);
+        }, 5500);
         if (state.pollTimer) clearInterval(state.pollTimer);
         state.pollTimer = setInterval(() => {
-            if (document.hidden) return;
+            if (document.hidden || !localStorage.getItem('eseva_operator_uid')) return;
             pollQrInbox(true);
         }, 12000);
     }

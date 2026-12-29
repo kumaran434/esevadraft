@@ -409,6 +409,9 @@
                 </button>
 
                 <div id="headerProfileMenuWrap" style="position: relative; display: inline-flex; align-items: center;">
+                    <button id="btnHeaderGuestSignIn" type="button" onclick="openAuthScreenWithContext('✨ உங்கள் கடைக்கான நிரந்தர QR கோடு மற்றும் அரசு சேவை சேமிப்பிற்கு Google-இல் உள்நுழைக!')" title="Google மூலம் 1-கிளிக் உள்நுழைக" style="display: none; height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid #d4d4d8; background: #18181b; color: #ffffff; font-size: 12px; font-weight: 800; cursor: pointer; align-items: center; gap: 6px; white-space: nowrap; margin-left: 4px;">
+                        <i class="fa-brands fa-google" style="color: #34d399; font-size: 12px;"></i> உள்நுழைக
+                    </button>
                     <button id="authProfileBadge" type="button" class="nav-icon-btn btn-profile-menu" onclick="toggleHeaderProfileMenu(event)" style="display: none; cursor: pointer;" data-tooltip="மையம் கணக்கு, உதவி & வெளியேறு" title="கணக்கு & உதவி">
                         <img id="authProfileAvatarImg" referrerpolicy="no-referrer" src="" alt="" style="display: none; width: 23px; height: 23px; border-radius: 50%; object-fit: cover; border: 1px solid #d4d4d8;" onerror="this.style.display='none'; var ic=document.getElementById('authProfileIcon'); if(ic) ic.style.display='inline-block';">
                         <i class="fa-solid fa-circle-user" id="authProfileIcon" style="font-size: 19px; color: #3f3f46;"></i>
@@ -520,47 +523,47 @@
         <!-- App Body Container -->
         <div class="app-body">
 
-            <!-- 0. SIGNUP / LOGIN SCREEN (SECURE GATED PORTAL) -->
-            <div class="auth-screen" id="authScreen" style="display: flex;">
+            <!-- 0. SIGNUP / LOGIN SCREEN (ZERO-FRICTION 7-TOOLS STUDIO PORTAL) -->
+            <div class="auth-screen" id="authScreen" style="display: none;">
                 <div class="auth-portal-container">
-                    <!-- Left Hero Pane (International Standard Value Proposition & Clarity) -->
+                    <!-- Left Hero Pane (Clean 7 Tools + QR Drop + Govt Automation Showcase) -->
                     <div class="auth-hero-pane">
-                        <div class="auth-hero-badge" style="display: inline-flex; align-items: center;"><span>தமிழ்நாடு அரசு சேவைகள் ஏஐ • <strong style="color: #fde047; font-weight: 800;">eSevaDraft</strong></span></div>
+                        <div class="auth-hero-badge" style="display: inline-flex; align-items: center;"><span>தமிழ்நாடு இ-சேவை மையங்களுக்கான ஒரே தொகுப்பு • <strong>eSevaDraft</strong></span></div>
                         <h1 class="auth-hero-title">
-                            அனைத்து அரசு இ-சேவை விண்ணப்பங்களும் இனி விரல் நுனியில்!
+                            இ-சேவை வேலைகள் அனைத்தும் — ஒரே இலவச ஆப்பில்!
                         </h1>
                         <p class="auth-hero-desc">
-                            பொதுமக்கள் மற்றும் இ-சேவை மையங்களுக்கான ஒருங்கிணைந்த AI தானியங்கி தளம். ரேஷன் கார்டு, சான்றிதழ்கள், அரசு நலத்திட்டங்கள் என அனைத்தையும் எளிய உரையாடல் மூலம் விரல் நுனியில் துரிதமாக விண்ணப்பியுங்கள்.
+                            PDF சுருக்கி, சைன் வேலிடேட்டர் (Green Tick ✅), QR கோப்புப் பெட்டி, போட்டோ கிராப், ஆதார் முன்+பின் மெர்ஜ் மற்றும் அரசு சேவை தானியங்கி நிரப்பல் — அனைத்தும் உங்கள் கணினியிலேயே 100% பாதுகாப்பாக இயங்கும்.
                         </p>
                         
                         <div class="auth-hero-features">
                             <div class="auth-feat-item">
-                                <div class="auth-feat-icon"><i class="fa-solid fa-brain"></i></div>
+                                <div class="auth-feat-icon"><i class="fa-solid fa-qrcode"></i></div>
                                 <div class="auth-feat-text">
-                                    <h4>AI தானியங்கி ஆவண ஸ்கேனர்</h4>
-                                    <p>ஆதார் அட்டை பதிவேற்றினால் பெயர், பிறந்த தேதி, பாலினம், முகவரி தானாகவே கண்டறியப்படும்.</p>
+                                    <h4>QR கோப்புப் பெட்டி (QR Drop)</h4>
+                                    <p>வாடிக்கையாளர் நம்பர் சேவ் செய்யாமலேயே போன் Scan மூலம் 2 நொடியில் போட்டோ &amp; PDF கம்ப்யூட்டருக்கு வரும்.</p>
                                 </div>
                             </div>
                             <div class="auth-feat-item">
-                                <div class="auth-feat-icon"><i class="fa-solid fa-bolt-lightning"></i></div>
+                                <div class="auth-feat-icon"><i class="fa-solid fa-screwdriver-wrench"></i></div>
                                 <div class="auth-feat-text">
-                                    <h4>3 நிமிட உடனடி வரைவு (Instant Draft)</h4>
-                                    <p>வாடிக்கையாளர் தகவல்கள் பாதுகாப்பாகச் சேமிக்கப்பட்டு, தேவைப்படும்போது உடனடியாக சமர்ப்பிக்க தயார்.</p>
+                                    <h4>7 இலவச இ-சேவை டூல்கள்</h4>
+                                    <p>PDF &lt;200KB சுருக்கி, Green Tick சைன் வேலிடேட்டர், போட்டோ கிராப், டிஜிட்டல் சைன், ஆதார் மெர்ஜ் &amp; Unlock.</p>
                                 </div>
                             </div>
                             <div class="auth-feat-item">
                                 <div class="auth-feat-icon"><i class="fa-solid fa-shield-halved"></i></div>
                                 <div class="auth-feat-text">
-                                    <h4>100% அதிகாரப்பூர்வ அரசு இணையதள ஒருங்கிணைப்பு</h4>
-                                    <p>அரசு வழிகாட்டுதல்களின்படி பாதுகாப்பான தரவு பரிமாற்றம் மற்றும் நேரடி விண்ணப்பச் சமர்ப்பிப்பு.</p>
+                                    <h4>அரசு சேவைகள் &amp; பாதுகாப்பான சேமிப்பு</h4>
+                                    <p>வாடிக்கையாளர் ஆவணங்கள் மற்றும் விண்ணப்ப வரைவுகள் உங்கள் கணினியிலேயே 100% பாதுகாப்பாக இருக்கும்.</p>
                                 </div>
                             </div>
                         </div>
 
                         <div class="auth-hero-trust">
-                            <span><i class="fa-solid fa-lock" style="color: #34d399;"></i> எண்ட்-டு-எண்ட் என்க்ரிப்ஷன்</span>
-                            <span><i class="fa-solid fa-circle-check" style="color: #34d399;"></i> 51-படி முழு ஆட்டோமேஷன்</span>
-                            <span><i class="fa-solid fa-bolt" style="color: #fde047;"></i> அதிவேகம்</span>
+                            <span><i class="fa-solid fa-lock"></i> உங்கள் PC-யிலேயே 100% பாதுகாப்பு</span>
+                            <span><i class="fa-solid fa-circle-check"></i> 7 டூல்ஸும் 100% இலவசம்</span>
+                            <span><i class="fa-solid fa-bolt"></i> 1-கிளிக் பிரிண்ட் &amp; QR Drop</span>
                         </div>
 
                         <!-- Prominent Web Download Hero Card for Windows Desktop App (Removed in native Desktop App) -->
@@ -585,44 +588,55 @@
                         </div>
                     </div>
 
-                    <!-- Right Auth Card -->
-                    <!-- Right Auth Card (Operator Portal: Sign In & Sign Up) -->
+                    <!-- Right Auth Card (Clean 1-Click Google First + Collapsible Email/Mobile & Guest Escape) -->
                     <div class="auth-card">
                         <div style="display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 6px;">
-                            <img src="/favicon.svg" alt="eSevaDraft" width="40" height="40" style="width: 40px; height: 40px; border-radius: 10px; display: block; filter: drop-shadow(0 3px 8px rgba(6, 78, 59, 0.25));">
-                            <h2 style="font-size: 24px; font-weight: 900; letter-spacing: -0.5px; margin: 0; color: #0f172a;">eSeva<span style="color: #10b981; font-weight: 900;">Draft</span></h2>
+                            <img src="/favicon.svg" alt="eSevaDraft" width="40" height="40" style="width: 40px; height: 40px; border-radius: 10px; display: block; filter: drop-shadow(0 3px 8px rgba(6, 78, 59, 0.22));">
+                            <h2 style="font-size: 24px; font-weight: 900; letter-spacing: -0.5px; margin: 0; color: #111827;">eSeva<span style="color: #059669; font-weight: 900;">Draft</span></h2>
                         </div>
-                        <p style="margin: 0 0 14px 0; color: #059669; font-size: 13px; font-weight: 700; text-align: center;">🏪 இ-சேவை மையம் மேலாண்மை (Operator Desk)</p>
+                        <p style="margin: 0 0 14px 0; color: #52525b; font-size: 12.5px; font-weight: 700; text-align: center;">இ-சேவை மையம் கணக்கு — 100% இலவசம்</p>
 
-                        <!-- 1-Click Primary Google Sign-In (Prominent Top CTA; Email & Password kept cleanly below) -->
-                        <button type="button" id="btnGoogleSignInTop" onclick="handleFirebaseGoogleLogin()" style="width: 100%; height: 48px; border-radius: 12px; border: 1.5px solid #94a3b8; background: #ffffff; color: #0f172a; font-size: 14px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 11px; box-shadow: 0 4px 12px rgba(15,23,42,0.09); margin-bottom: 10px; transition: all 0.15s;">
-                            <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
-                                <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
-                                <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
-                                <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
-                                <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
-                            </svg>
-                            <span>Google மூலம் உள்நுழைக (1-Click)</span>
-                            <span style="background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 999px;">விரைவு</span>
+                        <!-- Contextual Reason Hint (shown when opened from QR Drop / Govt Services) -->
+                        <div id="authContextBanner" style="display: none; background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; border-radius: 10px; padding: 9px 12px; font-size: 12px; font-weight: 700; margin-bottom: 12px; line-height: 1.45; text-align: left;"></div>
+
+                        <!-- 1-Click Primary Google Sign-In (Single Clean Line — Never Wraps!) -->
+                        <button type="button" id="btnGoogleSignInTop" onclick="handleFirebaseGoogleLogin()" style="width: 100%; height: 50px; padding: 0 14px; border-radius: 12px; border: 1.5px solid #18181b; background: #18181b; color: #ffffff; font-size: 14px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; box-shadow: 0 6px 18px rgba(24,24,27,0.16); margin-bottom: 10px; white-space: nowrap; transition: all 0.15s;" onmouseover="this.style.background='#27272a';" onmouseout="this.style.background='#18181b';">
+                            <span style="width: 24px; height: 24px; border-radius: 50%; background: #ffffff; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                                <svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true">
+                                    <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+                                    <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+                                    <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+                                    <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+                                </svg>
+                            </span>
+                            <span>Google மூலம் உள்நுழைக</span>
+                            <span style="background: rgba(16,185,129,0.22); color: #6ee7b7; border: 1px solid rgba(52,211,153,0.45); font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 999px;">1-Click</span>
                         </button>
-                        <div id="googleDesktopAuthStatus" style="display: none; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; font-size: 11.5px; color: #1e40af; font-weight: 600; align-items: center; justify-content: space-between; gap: 8px;">
+                        <div style="font-size: 11px; color: #71717a; text-align: center; margin-bottom: 12px; font-weight: 600;">
+                            கடவுச்சொல் நினைவில் வைக்க வேண்டாம் — ஒரே கிளிக்கில் பாதுகாப்பாக உள்நுழையலாம்
+                        </div>
+                        <div id="googleDesktopAuthStatus" style="display: none; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; font-size: 11.5px; color: #065f46; font-weight: 700; align-items: center; justify-content: space-between; gap: 8px;">
                             <span><i class="fa-solid fa-spinner fa-spin"></i> 🌐 Chrome பிரவுசரில் Google கணக்கைத் தேர்ந்தெடுக்கவும்...</span>
-                            <button type="button" onclick="cancelDesktopGoogleLogin()" style="border: 1px solid #93c5fd; background: #ffffff; color: #1d4ed8; border-radius: 6px; padding: 2px 8px; font-size: 11px; font-weight: 700; cursor: pointer;">ரத்து</button>
+                            <button type="button" onclick="cancelDesktopGoogleLogin()" style="border: 1px solid #6ee7b7; background: #ffffff; color: #047857; border-radius: 6px; padding: 2px 8px; font-size: 11px; font-weight: 700; cursor: pointer;">ரத்து</button>
                         </div>
 
-                        <div style="display: flex; align-items: center; gap: 10px; margin: 10px 0 12px 0;">
-                            <div style="flex: 1; height: 1px; background: #e2e8f0;"></div>
-                            <span style="font-size: 11px; color: #64748b; font-weight: 600;">அல்லது Gmail &amp; கடவுச்சொல்</span>
-                            <div style="flex: 1; height: 1px; background: #e2e8f0;"></div>
-                        </div>
+                        <div id="authErrorMsg" style="display: none; color: #dc2626; background: #fee2e2; border: 1.5px solid #fca5a5; border-radius: 8px; padding: 10px 14px; font-size: 12px; margin-bottom: 12px; text-align: left; font-weight: 700;"></div>
 
+                        <!-- Collapsible Email / Legacy Mobile & Password Toggle (Zero clutter for 95% Google users, 100% preserved for existing Password/Phone users!) -->
+                        <button type="button" id="btnToggleLegacyAuthForm" onclick="toggleLegacyPasswordAuth()" style="width: 100%; height: 36px; border-radius: 10px; border: 1px solid #e4e4e7; background: #fafafa; color: #3f3f46; font-size: 12px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 7px; margin-bottom: 10px;">
+                            <i class="fa-solid fa-key" style="font-size: 11px; color: #71717a;"></i>
+                            <span>மின்னஞ்சல் / மொபைல் எண் &amp; கடவுச்சொல்</span>
+                            <i id="legacyAuthChevron" class="fa-solid fa-chevron-down" style="font-size: 10px; color: #71717a;"></i>
+                        </button>
+
+                        <div id="legacyPasswordAuthWrap" style="display: none; border-top: 1px solid #f4f4f5; padding-top: 12px; margin-top: 2px;">
                         <!-- Operator Auth Mode Tabs (Sign In vs Sign Up) -->
-                        <div class="auth-tabs" style="display: flex; gap: 6px; background: #f1f5f9; padding: 4px; border-radius: 12px; margin-bottom: 16px;">
-                            <button class="auth-tab-btn" id="tabBtnLogin" onclick="switchAuthTab('login')" style="flex: 1; padding: 9px 8px; border: none; border-radius: 8px; font-weight: 700; font-size: 12.5px; cursor: pointer; background: white; color: var(--primary); box-shadow: 0 1px 4px rgba(0,0,0,0.08); transition: all 0.2s;">
-                                🔑 மையம் உள்நுழைவு (Sign In)
+                        <div class="auth-tabs" style="display: flex; gap: 6px; background: #f4f4f5; padding: 4px; border-radius: 10px; margin-bottom: 14px;">
+                            <button class="auth-tab-btn" id="tabBtnLogin" onclick="switchAuthTab('login')" style="flex: 1; padding: 8px; border: none; border-radius: 8px; font-weight: 700; font-size: 12px; cursor: pointer; background: white; color: #111827; box-shadow: 0 1px 4px rgba(0,0,0,0.08); transition: all 0.2s;">
+                                உள்நுழைவு (Sign In)
                             </button>
-                            <button class="auth-tab-btn" id="tabBtnSignup" onclick="switchAuthTab('signup')" style="flex: 1; padding: 9px 8px; border: none; border-radius: 8px; font-weight: 600; font-size: 12.5px; cursor: pointer; background: transparent; color: #64748b; transition: all 0.2s;">
-                                📝 புதிய மையம் பதிவு (Sign Up)
+                            <button class="auth-tab-btn" id="tabBtnSignup" onclick="switchAuthTab('signup')" style="flex: 1; padding: 8px; border: none; border-radius: 8px; font-weight: 600; font-size: 12px; cursor: pointer; background: transparent; color: #71717a; transition: all 0.2s;">
+                                புதிய பதிவு (Sign Up)
                             </button>
                         </div>
 
@@ -634,16 +648,14 @@
                             <label id="lblRoleOperator"><input type="radio" name="signupRole" value="operator" checked></label>
                         </div>
 
-                        <div id="authErrorMsg" style="display: none; color: #dc2626; background: #fee2e2; border: 1.5px solid #fca5a5; border-radius: 8px; padding: 10px 14px; font-size: 12px; margin-bottom: 14px; text-align: left; font-weight: 700; box-shadow: 0 2px 6px rgba(220,38,38,0.15);"></div>
-
                         <!-- 1. OPERATOR SIGN IN FORM -->
                         <div id="authFormLogin">
                             <div class="auth-input-group">
-                                <label><i class="fa-solid fa-envelope"></i> மின்னஞ்சல் (Gmail):</label>
-                                <input type="email" id="loginIdentifier" placeholder="எ.கா: yourname@gmail.com" autocomplete="email" onkeypress="if(event.key==='Enter') handleFirebaseLogin()">
+                                <label><i class="fa-solid fa-envelope"></i> மின்னஞ்சல் (Gmail) அல்லது மொபைல் எண்:</label>
+                                <input type="text" id="loginIdentifier" placeholder="எ.கா: yourname@gmail.com அல்லது 10-இலக்க எண்" autocomplete="username" onkeypress="if(event.key==='Enter') handleFirebaseLogin()">
                             </div>
                             <div class="auth-input-group">
-                                <label><i class="fa-solid fa-lock"></i> ரகசியக் கடவுச்சொல் (Password):</label>
+                                <label><i class="fa-solid fa-lock"></i> கடவுச்சொல் (Password):</label>
                                 <div class="password-input-wrap">
                                     <input type="password" id="loginPassword" placeholder="••••••••" autocomplete="current-password" onkeypress="if(event.key==='Enter') handleFirebaseLogin()">
                                     <button type="button" class="btn-toggle-password" onclick="togglePasswordVisibility('loginPassword', this)" title="கடவுச்சொல்லைக் காட்டு/மறை" tabindex="-1">
@@ -651,34 +663,12 @@
                                     </button>
                                 </div>
                             </div>
-                            <div style="text-align: right; margin-top: 2px; margin-bottom: 12px;">
-                                <a href="#" onclick="event.preventDefault(); handleForgotPassword();" style="font-size: 11.5px; color: var(--primary); text-decoration: none; font-weight: 700;">கடவுச்சொல் மறந்துவிட்டதா?</a>
+                            <div style="text-align: right; margin-top: 2px; margin-bottom: 10px;">
+                                <a href="#" onclick="event.preventDefault(); handleForgotPassword();" style="font-size: 11.5px; color: #059669; text-decoration: none; font-weight: 700;">கடவுச்சொல் மறந்துவிட்டதா?</a>
                             </div>
-                            <button class="btn-auth-submit" id="btnLoginSubmit" onclick="handleFirebaseLogin()">
-                                <i class="fa-solid fa-arrow-right-to-bracket"></i> மையம் உள்நுழைவு (Sign In)
+                            <button class="btn-auth-submit" id="btnLoginSubmit" onclick="handleFirebaseLogin()" style="background: #18181b; color: #ffffff;">
+                                <i class="fa-solid fa-arrow-right-to-bracket"></i> உள்நுழைக (Sign In)
                             </button>
-
-                            <!-- DEV-ONLY QUICK LOGIN BUTTONS REMOVED -->
-
-                            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; margin-top: 14px; text-align: left; display: flex; align-items: flex-start; gap: 8px;">
-                                <i class="fa-solid fa-shield-halved" style="color: #10b981; font-size: 14px; margin-top: 2px;"></i>
-                                <span style="font-size: 11px; color: #475569; line-height: 1.45;">
-                                    <b>பாதுகாப்பான ஆபரேட்டர் மையம்:</b> உங்கள் Gmail முகவரி மற்றும் கடவுச்சொல் மூலம் உள்நுழையலாம். பாஸ்வேர்டு மறந்தால் அதே Gmail வழியாக இலவசமாக உடனே மீட்டமைக்கலாம்.
-                                </span>
-                            </div>
-
-                            <!-- Web Visitor Desktop App Download Callout (Removed in native Desktop App) -->
-                            <div class="web-only-download-card" style="margin-top: 14px; background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%); border: 1.5px solid #86efac; border-radius: 10px; padding: 12px; text-align: center;">
-                                <div style="font-size: 12px; font-weight: 800; color: #166534; margin-bottom: 4px;">
-                                    <i class="fa-brands fa-windows" style="color: #15803d;"></i> விண்டோஸ் கம்ப்யூட்டர் ஆப் பதிவிறக்குக (Desktop App)
-                                </div>
-                                <div style="font-size: 11px; color: #374151; margin-bottom: 8px;">
-                                    அரசு போர்ட்டல் ஃபார்ம் ஆட்டோமேஷனை உங்கள் கம்ப்யூட்டரில் இயக்க எங்கள் ஆப்பைப் பயன்படுத்தவும்.
-                                </div>
-                                <a href="/api/download/desktop-app" download="eSevaDraft-Desktop-Setup.exe" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 16px; background: #16a34a; color: white; border-radius: 6px; font-size: 11.5px; font-weight: 800; text-decoration: none; box-shadow: 0 2px 6px rgba(22,163,74,0.3);">
-                                    <i class="fa-solid fa-download"></i> 📥 Download Windows Setup (v1.1.78)
-                                </a>
-                            </div>
                         </div>
 
                         <!-- 2. OPERATOR SIGN UP FORM -->
@@ -719,12 +709,20 @@
                                 <i class="fa-solid fa-store"></i> புதிய மையம் பதிவு செய் (Register Operator)
                             </button>
 
-                            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; margin-top: 14px; text-align: left; display: flex; align-items: flex-start; gap: 8px;">
-                                <i class="fa-solid fa-circle-check" style="color: #10b981; font-size: 14px; margin-top: 2px;"></i>
-                                <span style="font-size: 11px; color: #475569; line-height: 1.45;">
+                            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; margin-top: 12px; text-align: left; display: flex; align-items: flex-start; gap: 8px;">
+                                <i class="fa-solid fa-circle-check" style="color: #059669; font-size: 14px; margin-top: 2px;"></i>
+                                <span style="font-size: 11px; color: #52525b; line-height: 1.45;">
                                     <b>உடனடி மையம் கணக்கு:</b> உங்கள் Gmail முகவரியே லாகின் ஐடி ஆகும். பாஸ்வேர்டு மறந்தால் அதே Gmail வழியாக இலவசமாக உடனே மீட்டமைக்கலாம்.
                                 </span>
                             </div>
+                        </div>
+                        </div><!-- /#legacyPasswordAuthWrap -->
+
+                        <!-- Zero-Friction Escape Link: Operator can always jump straight to all 7 Free Tools! -->
+                        <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid #f4f4f5; text-align: center;">
+                            <button type="button" id="btnContinueGuestTools" onclick="dismissAuthToGuestTools()" style="background: transparent; border: none; color: #059669; font-size: 12.5px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 8px;" onmouseover="this.style.background='#ecfdf5';" onmouseout="this.style.background='transparent';">
+                                <i class="fa-solid fa-arrow-left"></i> இப்போது வேண்டாம் — நேரடியாக 7 இலவச டூல்ஸ் பார்
+                            </button>
                         </div>
                     </div>
                 </div>

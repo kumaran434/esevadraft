@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "patchVersion": "1.1.77-p14431",
+  "patchVersion": "1.1.78-p52325",
   "minAppVersion": "1.1.76",
-  "publishedAt": "2026-12-29T10:20:14.435Z",
-  "releaseNotesTamil": "Tool 1 & 2: Seamless Password PDF Prompt & Unlock + QR WhatsApp Share",
+  "publishedAt": "2026-12-29T13:47:32.332Z",
+  "releaseNotesTamil": "Zero-Login-Wall 7-Tools Launch + Black & Emerald Studio Auth Portal + Password PDF Unlock",
   "liveNotice": {
     "active": false,
     "level": "info",
@@ -13,16 +13,31 @@
   "portalRules": {},
   "files": {},
   "uiFiles": {
+    "public/index.html": {
+      "sha256": "94913af74a570cc4964cf93610c0050f168629f133087223d664e08a211ebca1",
+      "sizeBytes": 471453,
+      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.78-p52325/public/index.html"
+    },
+    "public/css/studio_ultra_theme.css": {
+      "sha256": "c1cd8d5cb380e2daa8b54916211a4e10f1adbc7d1730b6bfca0bbe04b8fa7157",
+      "sizeBytes": 34387,
+      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.78-p52325/public/css/studio_ultra_theme.css"
+    },
+    "public/js/modules/auth_session.js": {
+      "sha256": "ce1ea5969e3be5ebf616190189b04fce073bcf8ed25933e3d115fed79f5cc4f9",
+      "sizeBytes": 67337,
+      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.78-p52325/public/js/modules/auth_session.js"
+    },
+    "public/js/modules/qr_drop_inbox.js": {
+      "sha256": "a63da7f896f77c5bfa73799afcce54323255e4ca2c396276dfb11da46815e706",
+      "sizeBytes": 35287,
+      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.78-p52325/public/js/modules/qr_drop_inbox.js"
+    },
     "public/js/modules/eseva_tools.js": {
       "sha256": "061f10a05b6762d4822bff64a5497de2d6d5bf33635978ed466427e4a4170de8",
       "sizeBytes": 162985,
-      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.77-p14431/public/js/modules/eseva_tools.js"
-    },
-    "public/js/modules/qr_drop_inbox.js": {
-      "sha256": "58c4ebffd0d9f7665e423cadef6533636b5a593dbfe4ac7687033d00ab86d494",
-      "sizeBytes": 34736,
-      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.77-p14431/public/js/modules/qr_drop_inbox.js"
+      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.78-p52325/public/js/modules/eseva_tools.js"
     }
   },
-  "signature": "iWncJCc8xR2GzGlXumNOLSbr9iKISPwWtsqMyV9pKKror+9D84PsCsxSRA4zW7uANlATR6BcIipw7qyYhV3uAg=="
+  "signature": "TQU41oCm9PWjRsXBjpxRae0oiMEOqTTYQ29Q28OqHiaa/VAljSWu6+uaDporLQhbaGy5S1hqoZP7WmihqlnvBw=="
 }

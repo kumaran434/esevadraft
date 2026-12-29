@@ -1,5 +1,55 @@
 // eSevaDraft Domain Module: auth_session.js
 
+        function toggleLegacyPasswordAuth(forceOpen = null) {
+            const wrap = document.getElementById('legacyPasswordAuthWrap');
+            const chev = document.getElementById('legacyAuthChevron');
+            if (!wrap) return;
+            const show = (forceOpen === true) ? true : (forceOpen === false ? false : (wrap.style.display === 'none'));
+            wrap.style.display = show ? 'block' : 'none';
+            if (chev) chev.className = show ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down';
+        }
+        window.toggleLegacyPasswordAuth = toggleLegacyPasswordAuth;
+
+        function openAuthScreenWithContext(reasonMsg = '', afterLoginAction = null) {
+            window.__pendingPostLoginAction = (typeof afterLoginAction === 'function') ? afterLoginAction : null;
+            const banner = document.getElementById('authContextBanner');
+            if (banner) {
+                if (reasonMsg) {
+                    banner.textContent = reasonMsg;
+                    banner.style.display = 'block';
+                } else {
+                    banner.style.display = 'none';
+                }
+            }
+            const screen = document.getElementById('authScreen');
+            if (screen) screen.style.display = 'flex';
+            hideAuthError();
+        }
+        window.openAuthScreenWithContext = openAuthScreenWithContext;
+
+        function dismissAuthToGuestTools() {
+            window.__pendingPostLoginAction = null;
+            const screen = document.getElementById('authScreen');
+            if (screen) screen.style.display = 'none';
+            const guestBtn = document.getElementById('btnHeaderGuestSignIn');
+            const badge = document.getElementById('authProfileBadge');
+            const isLoggedIn = Boolean(localStorage.getItem('eseva_operator_uid') || localStorage.getItem('eseva_user_mobile'));
+            if (!isLoggedIn) {
+                if (guestBtn) guestBtn.style.display = 'inline-flex';
+                if (badge) badge.style.display = 'none';
+            }
+            const qrBtn = document.getElementById('btnQrDropInbox');
+            if (qrBtn) qrBtn.style.display = 'inline-flex';
+            const navTools = document.getElementById('btnHeaderTools');
+            const navHome = document.getElementById('btnHeaderHome');
+            const navDesk = document.getElementById('btnBackToOperator');
+            if (navTools) navTools.style.display = 'inline-flex';
+            if (navHome) navHome.style.display = 'inline-flex';
+            if (navDesk) navDesk.style.display = 'inline-flex';
+            openDefaultOperatorLanding();
+        }
+        window.dismissAuthToGuestTools = dismissAuthToGuestTools;
+
         function openDefaultOperatorLanding() {
             if (typeof window.openEsevaToolsPage === 'function') {
                 window.openEsevaToolsPage();
@@ -92,14 +142,12 @@
                     return;
                 }
 
-                // 2. Anonymous visitor without stored credentials: KEEP AUTH SCREEN VISIBLE!
-                // NEVER auto-login or switch to citizen mode!
+                // 2. Zero-Friction Tools-First Launch (Option A):
+                // Open all 7 FREE offline e-Seva Tools immediately with ZERO login wall!
+                // 1-Click Google Sign-In is prompted only when opening QR Drop, Govt Services, or Operator Desk.
                 if (!citizenMobile && !activeCustMobile) {
-                    console.log('No stored session credentials found. Displaying sign-in screen.');
-                    const screen = document.getElementById('authScreen');
-                    if (screen) screen.style.display = 'flex';
-                    if (typeof updateHeaderNavigationState === 'function') updateHeaderNavigationState('auth');
-                    setTimeout(() => initGoogleOneTapIfWeb(), 600);
+                    console.log('Guest operator launch: opening 7 Free e-Seva Tools directly (Zero Login Wall).');
+                    dismissAuthToGuestTools();
                     return;
                 }
 
@@ -638,7 +686,7 @@
                 const rawInput = typeof promptFn === 'function'
                     ? await promptFn({
                         title: '🔑 கடவுச்சொல் மீட்டமைப்பு (Forgot Password)',
-                        message: 'நீங்கள் பதிவு செய்த மின்னஞ்சல் (Gmail) முகவரியை உள்ளிடவும்.\nஅந்த Gmail இன்பாக்ஸுக்கு இலவசமாக Password Reset இணைப்பு அனுப்பப்படும்:',
+                        message: 'நீங்கள் மின்னஞ்சல் & கடவுச்சொல் மூலம் பதிவு செய்திருந்தால் உங்கள் Gmail முகவரியை உள்ளிடவும்:\n\n💡 குறிப்பு: நீங்கள் "Google மூலம் உள்நுழைக" (1-Click) வழியாக இணைந்திருந்தால் கடவுச்சொல் தேவையில்லை — மேலே உள்ள Google பட்டனை கிளிக் செய்தாலே போதும்!',
                         placeholder: 'எ.கா: kumaranesevai@gmail.com',
                         defaultValue: prefill,
                         inputType: 'email',
@@ -697,7 +745,7 @@
                 }
 
                 if (isKnownRegistered) {
-                    const okMsg = `✅ ${email} முகவரிக்கு Password Reset இணைப்பு அனுப்பப்பட்டது! உங்கள் Gmail இன்பாக்ஸ் (அல்லது Spam) திறந்து Link-ஐ கிளிக் செய்து புதிய கடவுச்சொல்லை அமைக்கவும்.`;
+                    const okMsg = `✅ ${email} முகவரிக்கு Password Reset இணைப்பு அனுப்பப்பட்டது! (Gmail இன்பாக்ஸ் / Spam பார்க்கவும்). 💡 நீங்கள் Google 1-Click மூலம் இணைந்திருந்தால் கடவுச்சொல் தேவையில்லை — மேலே உள்ள "Google மூலம் உள்நுழைக" பட்டனையே கிளிக் செய்யவும்!`;
                     showAuthSuccess(okMsg);
                     if (typeof window.showInAppToast === 'function') {
                         window.showInAppToast(okMsg);
@@ -776,6 +824,8 @@
                 if (data.success) {
                     const screen = document.getElementById('authScreen');
                     if (screen) screen.style.display = 'none';
+                    const guestBtn = document.getElementById('btnHeaderGuestSignIn');
+                    if (guestBtn) guestBtn.style.display = 'none';
                     const actualRole = data.role || roleToSubmit || 'citizen';
                     localStorage.setItem('eseva_user_role', actualRole);
                     const finalName = data.displayName || displayName || 'பயனர்';
@@ -805,6 +855,11 @@
                             openDefaultOperatorLanding();
                         }
                         fetchOperatorDrafts();
+                        if (typeof window.__pendingPostLoginAction === 'function') {
+                            const fn = window.__pendingPostLoginAction;
+                            window.__pendingPostLoginAction = null;
+                            setTimeout(() => { try { fn(); } catch (_) {} }, 220);
+                        }
                     } else {
                         if (data.resumedSession) {
                             const rBanner = document.getElementById('resumeBanner');
@@ -868,6 +923,11 @@
 
             const badge = document.getElementById('authProfileBadge');
             if (badge) badge.style.display = 'none';
+            const guestBtn = document.getElementById('btnHeaderGuestSignIn');
+            if (guestBtn) guestBtn.style.display = 'none';
+            const ctxBanner = document.getElementById('authContextBanner');
+            if (ctxBanner) ctxBanner.style.display = 'none';
+            toggleLegacyPasswordAuth(false);
             const navTabs = document.getElementById('mainNavTabs');
             if (navTabs) navTabs.style.display = 'none';
             const btnNewCustomer = document.getElementById('btnNewCustomerNav');
@@ -964,6 +1024,16 @@
         }
 
         function switchTab(tabId) {
+            const isLoggedInNow = Boolean(localStorage.getItem('eseva_operator_uid') || localStorage.getItem('eseva_user_mobile'));
+            if (!isLoggedInNow && (tabId === 'operator' || tabId === 'citizen')) {
+                openAuthScreenWithContext(
+                    tabId === 'operator'
+                        ? '📋 வாடிக்கையாளர் விண்ணப்ப மையத்தைத் திறக்க Google-இல் 1-கிளிக் உள்நுழைக!'
+                        : '🏛️ அரசு சேவைகள் & தானியங்கி படிவ நிரப்பலுக்கு Google-இல் 1-கிளிக் உள்நுழைக!',
+                    () => switchTab(tabId)
+                );
+                return;
+            }
             document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
             document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active-panel'));
             
