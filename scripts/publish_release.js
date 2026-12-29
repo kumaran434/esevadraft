@@ -35,3 +35,30 @@ try {
     execFileSync('gh', ['release', 'upload', tag, ...assets, '--clobber'], { cwd: rootDir, stdio: 'inherit' });
 }
 console.log(`✅ Published GitHub release ${tag} with ${assets.map(a => path.basename(a)).join(', ')}`);
+
+// Also mirror installer to Google India CDN (Firebase Storage) for instant <1s website downloads!
+(async () => {
+    try {
+        const fc = require(path.join(rootDir, 'src', 'services', 'db', 'firestore_client'));
+        fc.ensureCloudClientsInitialized();
+        const storage = fc.getStorageInstance();
+        const bucketName = fc.STORAGE_BUCKET;
+        if (!storage || !bucketName) return;
+        const fname = path.basename(exePath);
+        const destName = `releases/${tag}/${fname}`;
+        const bucket = storage.bucket(bucketName);
+        console.log(`🚀 Mirroring ${fname} to Google CDN (gs://${bucketName}/${destName})...`);
+        await bucket.upload(exePath, {
+            destination: destName,
+            metadata: {
+                contentType: 'application/octet-stream',
+                contentDisposition: `attachment; filename="${fname}"`,
+                cacheControl: 'public, max-age=31536000'
+            }
+        });
+        await bucket.file(destName).makePublic();
+        console.log(`✅ Google CDN Mirror Live: https://storage.googleapis.com/${bucketName}/${destName}`);
+    } catch (e) {
+        console.warn('⚠️ Google CDN mirror skipped/warning:', e.message);
+    }
+})();

@@ -185,7 +185,13 @@
                             <a href="${mirrorUrl}" style="display:inline-block; margin-top:6px; padding:6px 12px; border-radius:7px; background:#059669; color:#fff; font-weight:700; text-decoration:none;">📥 மாற்று இணைப்பில் பதிவிறக்கு</a>
                         </div>
                     ` : ''}
-                    <div style="font-weight:800; color:#111827; margin-bottom:10px;">எளிதாக நிறுவ 3 சின்னப் படிகள்:</div>
+                    <div style="background:#ecfdf5; border:1.5px solid #6ee7b7; border-radius:10px; padding:10px 12px; margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+                        <div style="font-size:11.5px; color:#065f46; line-height:1.45;">
+                            <b>⭐ மிக எளிய வழி (0 எச்சரிக்கை!):</b> Microsoft Store வழியாக 1-கிளிக்கில் <b>Keep / More info</b> இல்லாமல் நிறுவுங்கள்!
+                        </div>
+                        <a href="https://apps.microsoft.com/detail/9N0DPKVZ55MB" target="_blank" rel="noopener" style="height:32px; padding:0 12px; border-radius:8px; background:#059669; color:#ffffff; font-size:11.5px; font-weight:800; text-decoration:none; display:inline-flex; align-items:center; gap:5px; white-space:nowrap;">💻 Microsoft Store</a>
+                    </div>
+                    <div style="font-weight:800; color:#111827; margin-bottom:10px;">நேரடி .exe நிறுவ 3 சின்னப் படிகள் (Google அதிவேக சர்வர் • ~109 MB):</div>
                     <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:12px;">
                         <div style="display:flex; gap:10px; align-items:flex-start; background:#fafafa; border:1px solid #f4f4f5; border-radius:10px; padding:9px 11px;">
                             <span style="min-width:22px;height:22px;border-radius:50%;background:#059669;color:#fff;font-size:11.5px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;">1</span>
@@ -201,13 +207,7 @@
                         </div>
                     </div>
                     <div style="background:#fffbeb; border:1px solid #fde68a; border-radius:10px; padding:9px 11px; margin-bottom:12px; font-size:11.5px; color:#92400e;">
-                        💡 கோப்பு முழுமையாக (<b>~163 MB</b>) பதிவிறக்கம் ஆன பின்னரே திறக்கவும். பாதியில் நின்றால் <i>"This app can't run on your PC"</i> வரும் — அப்படி வந்தால் பழைய கோப்பை நீக்கி <b>Google Chrome</b>-ல் மீண்டும் பதிவிறக்கவும்.
-                    </div>
-                    <div style="background:#ecfdf5; border:1px solid #a7f3d0; border-radius:10px; padding:10px 12px; margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
-                        <div style="font-size:11.5px; color:#065f46;">
-                            <b>💡 எச்சரிக்கை இல்லாமல் உடனே நிறுவ:</b> Microsoft Store வழியாக 1-கிளிக்கில் நிறுவுங்கள்!
-                        </div>
-                        <a href="https://apps.microsoft.com/detail/9N0DPKVZ55MB" target="_blank" rel="noopener" style="height:30px; padding:0 11px; border-radius:7px; background:#059669; color:#ffffff; font-size:11.5px; font-weight:800; text-decoration:none; display:inline-flex; align-items:center; gap:5px; white-space:nowrap;">💻 Microsoft Store</a>
+                        💡 கோப்பு முழுமையாக (<b>~109 MB</b>) பதிவிறக்கம் ஆன பின்னரே திறக்கவும். Chrome-ல் <b>Keep anyway</b> அழுத்தினால் உடனே சேமிக்கப்படும்.
                     </div>
                     <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; border-top:1px solid #f4f4f5; padding-top:12px;">
                         <button type="button" id="btnOpenInstallHelpForm" style="height:36px; padding:0 13px; border-radius:9px; border:1px solid #fecaca; background:#fef2f2; color:#b91c1c; font-size:12px; font-weight:700; cursor:pointer;">⚠️ டவுன்லோட் / இன்ஸ்டால் ஆகலையா?</button>
