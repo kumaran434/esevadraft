@@ -57,14 +57,17 @@
                 })
             }).catch(() => {});
 
-            // Smart 2-Trial -> Gentle 1-Click Google Sign-In Nudge (Canva/Adobe model):
-            // First 2 tool uses have ZERO login friction; after 2nd use completes, warmly invite 1-Click Google Login!
+            // Smart 5-Use Free Trial -> Gentle 1-Click Google Sign-In Nudge (Canva/Adobe model):
+            // First 5 real tool uses have ZERO login friction so operators fall in love with the app;
+            // on the 5th+ use (at most once per day), warmly invite 1-Click Google Login!
             if (op.isGuest && String(category || 'TOOL').toUpperCase() === 'TOOL' && !cleanAction.startsWith('TOOL_CLIPBOARD') && !cleanAction.startsWith('TOOL_DIRECT_PRINT')) {
                 try {
                     const count = (parseInt(localStorage.getItem('eseva_guest_tool_uses') || '0', 10) || 0) + 1;
                     localStorage.setItem('eseva_guest_tool_uses', String(count));
-                    if (count >= 3 && !sessionStorage.getItem('eseva_guest_nudge_shown_v1') && typeof window.openAuthScreenWithContext === 'function') {
-                        sessionStorage.setItem('eseva_guest_nudge_shown_v1', '1');
+                    const todayKey = new Date().toISOString().slice(0, 10);
+                    const lastNudgeDay = localStorage.getItem('eseva_guest_nudge_day') || '';
+                    if (count >= 5 && lastNudgeDay !== todayKey && typeof window.openAuthScreenWithContext === 'function') {
+                        localStorage.setItem('eseva_guest_nudge_day', todayKey);
                         setTimeout(() => {
                             if (!localStorage.getItem('eseva_operator_uid')) {
                                 window.openAuthScreenWithContext('🎉 eSevaDraft உங்களுக்குப் பிடிச்சிருக்கா? 7 டூல்ஸும், QR கோப்புப் பெட்டியும் 100% இலவசமாகத் தொடர்ந்து பயன்படுத்த Google-இல் 1-கிளிக் உள்நுழைக!');
