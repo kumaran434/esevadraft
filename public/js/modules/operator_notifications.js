@@ -17,7 +17,7 @@
 
     let cachedNotifications = [];
     let pollTimer = null;
-    let trayEnabled = false;
+    let trayEnabled = true;
 
     const CATEGORY_META = {
         PORTAL_STATUS: { label: 'அரசு போர்ட்டல் நிலை', icon: '🏛️', bg: '#eff6ff', border: '#bfdbfe', color: '#1d4ed8' },
@@ -323,7 +323,7 @@
                 <label style="display:flex; align-items:center; justify-content:space-between; gap:10px; cursor:pointer; user-select:none;">
                     <div>
                         <div style="font-size:11.5px; font-weight:800; color:#0f172a;">🔔 ஆப் மூடிய பிறகும் Windows அறிவிப்பு வரட்டும்</div>
-                        <div style="font-size:10.5px; color:#64748b; margin-top:1px;">System Tray-ல் அமைதியாக இயங்கி முக்கிய செய்திகளைக் காட்டும்</div>
+                        <div style="font-size:10.5px; color:#64748b; margin-top:1px;">கம்ப்யூட்டர் ஆன் ஆனதும் அமைதியாக Tray-ல் இயங்கி முக்கிய செய்திகளைக் காட்டும்</div>
                     </div>
                     <input type="checkbox" id="notifBackgroundTrayToggle" ${trayEnabled ? 'checked' : ''} onchange="window.__toggleNotifBackgroundTray(this.checked)" style="width:18px; height:18px; accent-color:#059669; cursor:pointer; flex-shrink:0;">
                 </label>
@@ -355,8 +355,8 @@
             if (stEl) {
                 stEl.style.display = 'block';
                 stEl.textContent = trayEnabled
-                    ? '✅ இயக்கம் ON — ஆப் மூடினாலும் Windows Tray-ல் இருந்து அறிவிப்பு வரும்!'
-                    : 'ℹ️ இயக்கம் OFF — ஆப் மூடும்போது முழுமையாக வெளியேறும்.';
+                    ? '✅ இயக்கம் ON — ஆப் மூடினாலும் & கம்ப்யூட்டர் ஆன் ஆனதும் அமைதியாக Tray-ல் இருந்து அறிவிப்பு வரும்!'
+                    : 'ℹ️ இயக்கம் OFF — ஆப் மூடும்போது முழுமையாக வெளியேறும் (Auto-Start நிறுத்தப்பட்டது).';
             }
         } catch (_) {}
     };

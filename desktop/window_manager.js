@@ -24,10 +24,36 @@ function getBackgroundTrayPref() {
         const p = getTrayPrefPath();
         if (fs.existsSync(p)) {
             const parsed = JSON.parse(fs.readFileSync(p, 'utf8'));
-            return Boolean(parsed && parsed.enabled === true);
+            if (parsed && typeof parsed.enabled === 'boolean') {
+                return parsed.enabled;
+            }
         }
     } catch (_) {}
-    return false;
+    // Default ON so operators receive mobile-style Windows Toast notifications even when closed!
+    // Operators can still disable anytime with 1 click inside the Notification Bell drawer.
+    return true;
+}
+
+function isSilentStartupLaunch() {
+    try {
+        return Array.isArray(process.argv) && process.argv.includes('--hidden');
+    } catch (_) {
+        return false;
+    }
+}
+
+function syncWindowsLoginAutoStart(enabled) {
+    try {
+        if (!app || typeof app.setLoginItemSettings !== 'function') return;
+        if (!app.isPackaged) return;
+        const val = Boolean(enabled);
+        app.setLoginItemSettings({
+            openAtLogin: val,
+            openAsHidden: true,
+            path: process.execPath,
+            args: ['--hidden']
+        });
+    } catch (_) {}
 }
 
 function setBackgroundTrayPref(enabled) {
@@ -36,6 +62,7 @@ function setBackgroundTrayPref(enabled) {
         const p = getTrayPrefPath();
         fs.writeFileSync(p, JSON.stringify({ enabled: val, updatedAt: new Date().toISOString() }), 'utf8');
     } catch (_) {}
+    syncWindowsLoginAutoStart(val);
     if (val) {
         ensureSystemTray();
     } else {
@@ -285,10 +312,17 @@ function createMainWindow() {
         }, 1500);
     };
 
+    const silentBoot = isSilentStartupLaunch();
     let windowRevealed = false;
     const revealOncePainted = () => {
         if (windowRevealed) return;
         windowRevealed = true;
+        if (silentBoot) {
+            // Started quietly by Windows login (--hidden): stay in System Tray with ZERO screen interruption!
+            ensureSystemTray();
+            try { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.hide(); } catch (_) {}
+            return;
+        }
         try { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.maximize(); } catch (_) {}
         forceVisibleForeground();
     };
@@ -380,8 +414,10 @@ function createMainWindow() {
         mainWindow = null;
     });
 
-    if (getBackgroundTrayPref()) {
+    const trayOn = getBackgroundTrayPref();
+    if (trayOn) {
         ensureSystemTray();
+        syncWindowsLoginAutoStart(true);
     }
 
     return mainWindow;
@@ -398,6 +434,8 @@ module.exports = {
     resolveAppIconPath,
     getBackgroundTrayPref,
     setBackgroundTrayPref,
+    syncWindowsLoginAutoStart,
+    isSilentStartupLaunch,
     ensureSystemTray,
     destroySystemTray,
     restoreMainWindowFromTray

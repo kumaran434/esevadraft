@@ -10245,6 +10245,28 @@ async function runTests() {
                 passedCount += 2;
             }
 
+            // =========================================================================
+            // TEST 128: Mobile-Style Default-ON Background Tray & Silent Windows Auto-Start (--hidden)
+            // =========================================================================
+            {
+                console.log('\n[TEST 128] 🔔 Verifying Default-ON Background Tray & Silent Windows Auto-Start (--hidden)...');
+                const wmSrc128 = fs.readFileSync(path.join(__dirname, '../desktop/window_manager.js'), 'utf8');
+                const notifUi128 = fs.readFileSync(path.join(__dirname, '../public/js/modules/operator_notifications.js'), 'utf8');
+                assert(
+                    wmSrc128.includes('function isSilentStartupLaunch()') &&
+                    wmSrc128.includes("process.argv.includes('--hidden')") &&
+                    wmSrc128.includes('function syncWindowsLoginAutoStart(enabled)') &&
+                    wmSrc128.includes('app.setLoginItemSettings') &&
+                    wmSrc128.includes("args: ['--hidden']") &&
+                    wmSrc128.includes("if (parsed && typeof parsed.enabled === 'boolean')") &&
+                    wmSrc128.includes('return true;') &&
+                    notifUi128.includes('let trayEnabled = true;') &&
+                    notifUi128.includes('Auto-Start நிறுத்தப்பட்டது'),
+                    'TEST 128.defaultOnTrayAndSilentAutoStart: Default-ON Background Tray, Silent --hidden Windows Auto-Start & 1-click OFF toggle verified'
+                );
+                passedCount += 1;
+            }
+
             passedCount += cartridgeDirs81.length + 25;
         }
 
