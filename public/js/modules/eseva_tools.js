@@ -517,6 +517,9 @@
             if (typeof showInAppToast === 'function') showInAppToast('⚠️ முதலில் மேலே உள்ள பெட்டியில் ஒரு PDF கோப்பை அப்லோட் செய்யவும்.', 'warn');
             return;
         }
+        const activeFile = tool1State.file;
+        const activeFileName = activeFile.name || 'document.pdf';
+        const activeFileSize = Math.max(1, Number(activeFile.size) || 1);
 
         const customKbVal = Number(document.getElementById('tool1CustomKbInput')?.value);
         const targetKb = customKbVal > 10 ? customKbVal : (tool1State.targetKb || 200);
@@ -531,10 +534,11 @@
             }
 
             const pageUrls = await renderAllPdfPagesToDataUrls(
-                tool1State.file,
+                activeFile,
                 targetKb <= 120 ? 1.15 : 1.45,
                 (msg) => { if (statusEl) statusEl.innerText = msg; }
             );
+            if (!tool1State.file || tool1State.file !== activeFile) return;
 
             if (statusEl) statusEl.innerText = `⚡ ${targetKb} KB அளவிற்கு PDF சுருக்கப்படுகிறது...`;
 
@@ -542,7 +546,7 @@
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    originalName: tool1State.file.name,
+                    originalName: activeFileName,
                     targetKb,
                     splitParts: 1,
                     pageDataUrls: pageUrls
@@ -550,10 +554,11 @@
             });
             const data = await res.json();
             if (!data.success) throw new Error(data.error || 'PDF சுருக்குவதில் பிழை');
+            if (!tool1State.file || tool1State.file !== activeFile) return;
 
-            const origKb = (tool1State.file.size / 1024).toFixed(1);
+            const origKb = (activeFileSize / 1024).toFixed(1);
             const newKb = data.mainFile.sizeKb;
-            const savedPct = Math.max(0, Math.round((1 - (data.mainFile.sizeBytes / tool1State.file.size)) * 100));
+            const savedPct = Math.max(0, Math.round((1 - (data.mainFile.sizeBytes / activeFileSize)) * 100));
 
             if (statusEl) {
                 statusEl.innerHTML = `<span style="color:#15803d; font-weight:800;">✅ சுருக்கப்பட்டது: ${origKb} KB ➔ ${newKb} KB (${savedPct}% குறைப்பு) — பதிவிறக்கம் தொடங்கியது!</span>`;
@@ -615,6 +620,9 @@
             if (typeof showInAppToast === 'function') showInAppToast('⚠️ முதலில் மேலே உள்ள பெட்டியில் ஒரு PDF கோப்பை அப்லோட் செய்யவும்.', 'warn');
             return;
         }
+        const activeFile = tool1State.file;
+        const activeFileName = activeFile.name || 'document.pdf';
+        const activeFileSize = Math.max(1, Number(activeFile.size) || 1);
 
         const customKbVal = Number(document.getElementById('tool1CustomKbInput')?.value);
         const targetKb = customKbVal > 10 ? customKbVal : (tool1State.targetKb || 200);
@@ -630,10 +638,11 @@
             }
 
             const pageUrls = await renderAllPdfPagesToDataUrls(
-                tool1State.file,
+                activeFile,
                 targetKb <= 120 ? 1.15 : 1.45,
                 (msg) => { if (statusEl) statusEl.innerText = msg; }
             );
+            if (!tool1State.file || tool1State.file !== activeFile) return;
 
             if (statusEl) statusEl.innerText = `⚡ ${targetKb} KB அளவிற்கு PDF சுருக்கப்பட்டு ${numParts} பாகங்களாகப் பிரிக்கப்படுகிறது...`;
 
@@ -641,7 +650,7 @@
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    originalName: tool1State.file.name,
+                    originalName: activeFileName,
                     targetKb,
                     splitParts: numParts,
                     pageDataUrls: pageUrls
@@ -649,8 +658,9 @@
             });
             const data = await res.json();
             if (!data.success) throw new Error(data.error || 'PDF சுருக்கிப் பிரிப்பதில் பிழை');
+            if (!tool1State.file || tool1State.file !== activeFile) return;
 
-            const origKb = (tool1State.file.size / 1024).toFixed(1);
+            const origKb = (activeFileSize / 1024).toFixed(1);
             const newKb = data.mainFile.sizeKb;
             const parts = data.splitOutputs || [];
 

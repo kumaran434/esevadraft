@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "patchVersion": "1.1.78-p29939",
+  "patchVersion": "1.1.79-p71622",
   "minAppVersion": "1.1.76",
-  "publishedAt": "2026-12-29T14:20:29.948Z",
-  "releaseNotesTamil": "Restore Header Notification Bell icon after logout/re-login & guest mode",
+  "publishedAt": "2026-12-30T13:57:51.647Z",
+  "releaseNotesTamil": "Fix Tool 1 null-file race condition when clearing PDF during Compress/Split",
   "liveNotice": {
     "active": false,
     "level": "info",
@@ -14,35 +14,35 @@
   "files": {},
   "uiFiles": {
     "public/index.html": {
-      "sha256": "b81f2454aad1c960cc2096df65e62560e4117e4bc1a0d7ebde2085deab63b6fa",
+      "sha256": "81a515a22ddb760f469e00ed3dbd25c36f434f830372f99b02c264e93a339343",
       "sizeBytes": 471552,
-      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.78-p29939/public/index.html"
+      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.79-p71622/public/index.html"
     },
     "public/css/studio_ultra_theme.css": {
       "sha256": "c1cd8d5cb380e2daa8b54916211a4e10f1adbc7d1730b6bfca0bbe04b8fa7157",
       "sizeBytes": 34387,
-      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.78-p29939/public/css/studio_ultra_theme.css"
+      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.79-p71622/public/css/studio_ultra_theme.css"
     },
     "public/js/modules/auth_session.js": {
       "sha256": "5a647f5c92352ae14e1e49dd0fd70608dab226d477e2d67b20c7a254c34aaa54",
       "sizeBytes": 67920,
-      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.78-p29939/public/js/modules/auth_session.js"
+      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.79-p71622/public/js/modules/auth_session.js"
     },
     "public/js/modules/qr_drop_inbox.js": {
       "sha256": "a63da7f896f77c5bfa73799afcce54323255e4ca2c396276dfb11da46815e706",
       "sizeBytes": 35287,
-      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.78-p29939/public/js/modules/qr_drop_inbox.js"
+      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.79-p71622/public/js/modules/qr_drop_inbox.js"
     },
     "public/js/modules/eseva_tools.js": {
-      "sha256": "061f10a05b6762d4822bff64a5497de2d6d5bf33635978ed466427e4a4170de8",
-      "sizeBytes": 162985,
-      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.78-p29939/public/js/modules/eseva_tools.js"
+      "sha256": "462524bd9d9ed56c1e5faac63183d7a536c39aad4cea40b6d8e53d719203e3e9",
+      "sizeBytes": 163617,
+      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.79-p71622/public/js/modules/eseva_tools.js"
     },
     "public/js/modules/eseva_print_and_usage.js": {
       "sha256": "380ae73bd3e3ec488e9d746cad3aeacd73b1da241151df8d888d90974e29410a",
       "sizeBytes": 29311,
-      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.78-p29939/public/js/modules/eseva_print_and_usage.js"
+      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.79-p71622/public/js/modules/eseva_print_and_usage.js"
     }
   },
-  "signature": "5cAPvjOcAUlLMGIVUIaI0BDh8OBAigEecl8fw3gMGfI5VAQf2xNZZXH6FvG/ZPXCFH22MXbneSlCnH1A1no0Ag=="
+  "signature": "TmmqSqG/HhNVuuS2MkHdBYq0Xzd1uqZI87Lpyy9skRf2B6+4sfGykY6mLaaS9ekn5tapJMZwK33954pittfiDg=="
 }
