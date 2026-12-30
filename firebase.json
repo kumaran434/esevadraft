@@ -34,12 +34,12 @@
       },
       {
         "source": "/api/download/desktop-app",
-        "destination": "https://storage.googleapis.com/gen-lang-client-0792225149.firebasestorage.app/releases/v1.1.78/eSevaDraft-Desktop-Setup-1.1.78.exe",
+        "destination": "https://storage.googleapis.com/gen-lang-client-0792225149.firebasestorage.app/releases/v1.1.79/eSevaDraft-Desktop-Setup-1.1.79.exe",
         "type": 302
       },
       {
         "source": "/download/desktop-app",
-        "destination": "https://storage.googleapis.com/gen-lang-client-0792225149.firebasestorage.app/releases/v1.1.78/eSevaDraft-Desktop-Setup-1.1.78.exe",
+        "destination": "https://storage.googleapis.com/gen-lang-client-0792225149.firebasestorage.app/releases/v1.1.79/eSevaDraft-Desktop-Setup-1.1.79.exe",
         "type": 302
       }
     ],
