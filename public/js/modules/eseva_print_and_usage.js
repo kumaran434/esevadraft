@@ -60,7 +60,14 @@
             // Smart 5-Use Free Trial -> Gentle 1-Click Google Sign-In Nudge (Canva/Adobe model):
             // First 5 real tool uses have ZERO login friction so operators fall in love with the app;
             // on the 5th+ use (at most once per day), warmly invite 1-Click Google Login!
-            if (op.isGuest && String(category || 'TOOL').toUpperCase() === 'TOOL' && !cleanAction.startsWith('TOOL_CLIPBOARD') && !cleanAction.startsWith('TOOL_DIRECT_PRINT')) {
+            const isRealCompletedJob = String(category || 'TOOL').toUpperCase() === 'TOOL'
+                && !cleanAction.startsWith('TOOL_CLIPBOARD')
+                && !cleanAction.startsWith('TOOL_DIRECT_PRINT')
+                && !cleanAction.startsWith('HAPPY_MOMENT_')
+                && !cleanAction.startsWith('QR_DROP_LINK_')
+                && !cleanAction.startsWith('QR_DROP_WHATSAPP_');
+
+            if (op.isGuest && isRealCompletedJob) {
                 try {
                     const count = (parseInt(localStorage.getItem('eseva_guest_tool_uses') || '0', 10) || 0) + 1;
                     localStorage.setItem('eseva_guest_tool_uses', String(count));
@@ -73,6 +80,22 @@
                                 window.openAuthScreenWithContext('🎉 eSevaDraft உங்களுக்குப் பிடிச்சிருக்கா? 7 டூல்ஸும், QR கோப்புப் பெட்டியும் 100% இலவசமாகத் தொடர்ந்து பயன்படுத்த Google-இல் 1-கிளிக் உள்நுழைக!');
                             }
                         }, 1600);
+                    }
+                } catch (_) {}
+            }
+
+            // Happy-Moment 5-Star Review + 1-Click WhatsApp Share Card:
+            // Triggers non-intrusively after 5 real completed jobs (logged-in) or 7 jobs (guest)
+            // so we collect real operator reviews & spark organic ₹0 word-of-mouth sharing!
+            if (isRealCompletedJob) {
+                try {
+                    const totalJobs = (parseInt(localStorage.getItem('eseva_total_tool_jobs_v1') || '0', 10) || 0) + 1;
+                    localStorage.setItem('eseva_total_tool_jobs_v1', String(totalJobs));
+                    const targetJobs = op.isGuest ? 7 : 5;
+                    if (totalJobs >= targetJobs && shouldShowHappyMomentCard()) {
+                        setTimeout(() => {
+                            try { showHappyMomentCard(totalJobs); } catch (_) {}
+                        }, 1800);
                     }
                 } catch (_) {}
             }
@@ -498,5 +521,213 @@
             }
         } catch (_) {}
     });
+
+    // =========================================================================
+    // 7. HAPPY-MOMENT 5-STAR REVIEW + 1-CLICK WHATSAPP SHARE CARD
+    // =========================================================================
+    const HAPPY_DONE_KEY = 'eseva_happy_review_done_v1';
+    const HAPPY_SNOOZE_KEY = 'eseva_happy_review_snooze_until_v1';
+    const HAPPY_DISMISS_COUNT_KEY = 'eseva_happy_review_dismiss_count_v1';
+    const HAPPY_WHATSAPP_SHARE_TEXT =
+        'வணக்கம் நண்பா! இ-சேவை கடைக்கு ரொம்ப யூஸ்ஃபுல்லான 100% இலவச கம்ப்யூட்டர் ஆப் — PDF சுருக்கி (<200KB), கிரீன் டிக் சைன் வேலிடேட்டர் ✅, ஆதார் முன்+பின் மெர்ஜ், கஸ்டமர் போன் QR கோப்புப் பெட்டி எல்லாமே ஒரே ஆப்ல இருக்கு.\n\nநானும் தினமும் யூஸ் பண்றேன், நீங்களும் ஃப்ரீயா டவுன்லோட் பண்ணிப் பாருங்க:\n👉 https://esevadraft.in';
+
+    let happyCardSelectedRating = 0;
+
+    function shouldShowHappyMomentCard() {
+        try {
+            if (document.getElementById('happyMomentReviewCard')) return false;
+            const authModal = document.getElementById('authModalOverlay');
+            if (authModal && authModal.style.display && authModal.style.display !== 'none') return false;
+            if (localStorage.getItem(HAPPY_DONE_KEY) === '1') return false;
+            const dismissCount = parseInt(localStorage.getItem(HAPPY_DISMISS_COUNT_KEY) || '0', 10) || 0;
+            if (dismissCount >= 2) return false;
+            const snoozeUntil = parseInt(localStorage.getItem(HAPPY_SNOOZE_KEY) || '0', 10) || 0;
+            if (snoozeUntil > Date.now()) return false;
+            return true;
+        } catch (_) {
+            return false;
+        }
+    }
+
+    function openHappyMomentWhatsAppShare() {
+        const waUrl = `https://wa.me/?text=${encodeURIComponent(HAPPY_WHATSAPP_SHARE_TEXT)}`;
+        try {
+            if (window.esevaDesktopBridge && typeof window.esevaDesktopBridge.openExternal === 'function') {
+                window.esevaDesktopBridge.openExternal(waUrl).catch(() => {});
+            } else {
+                window.open(waUrl, '_blank', 'noopener');
+            }
+        } catch (_) {
+            window.open(waUrl, '_blank', 'noopener');
+        }
+        trackEsevaUsage('HAPPY_MOMENT_WHATSAPP_SHARE', 'TOOL');
+        toastMsg('💚 WhatsApp பகிர்வு திறக்கப்பட்டது — உங்கள் ஆதரவுக்கு நன்றி!');
+    }
+    window.openHappyMomentWhatsAppShare = openHappyMomentWhatsAppShare;
+
+    function dismissHappyMomentCard(markDone = false) {
+        const el = document.getElementById('happyMomentReviewCard');
+        if (el) el.remove();
+        try {
+            if (markDone) {
+                localStorage.setItem(HAPPY_DONE_KEY, '1');
+            } else {
+                const count = (parseInt(localStorage.getItem(HAPPY_DISMISS_COUNT_KEY) || '0', 10) || 0) + 1;
+                localStorage.setItem(HAPPY_DISMISS_COUNT_KEY, String(count));
+                // Wait 14 days before ever showing again
+                localStorage.setItem(HAPPY_SNOOZE_KEY, String(Date.now() + 14 * 24 * 60 * 60 * 1000));
+            }
+        } catch (_) {}
+    }
+    window.dismissHappyMomentCard = dismissHappyMomentCard;
+
+    function setHappyMomentStars(stars) {
+        happyCardSelectedRating = Math.max(1, Math.min(5, Number(stars) || 0));
+        const btns = document.querySelectorAll('#happyMomentStarRow button[data-star]');
+        btns.forEach(btn => {
+            const val = Number(btn.getAttribute('data-star') || 0);
+            btn.style.color = val <= happyCardSelectedRating ? '#f59e0b' : '#cbd5e1';
+            btn.style.transform = val <= happyCardSelectedRating ? 'scale(1.12)' : 'scale(1)';
+        });
+        const label = document.getElementById('happyMomentStarHint');
+        const labels = ['', 'மேம்படுத்த வேண்டும்', 'சராசரி', 'நல்லது 👍', 'ரொம்ப நல்லது! 😊', 'அருமை! சூப்பர் ஆப் ⭐'];
+        if (label) label.textContent = labels[happyCardSelectedRating] || '';
+        const submitBtn = document.getElementById('happyMomentSubmitBtn');
+        if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.style.opacity = '1';
+        }
+    }
+    window.setHappyMomentStars = setHappyMomentStars;
+
+    async function submitHappyMomentReview() {
+        if (!happyCardSelectedRating) {
+            toastMsg('⭐ முதலில் 1 முதல் 5 ஸ்டார் தேர்ந்தெடுக்கவும்.', 'error');
+            return;
+        }
+        const inputEl = document.getElementById('happyMomentCommentInput');
+        const submitBtn = document.getElementById('happyMomentSubmitBtn');
+        const rawNote = inputEl ? String(inputEl.value || '').trim() : '';
+        const starsStr = '⭐'.repeat(happyCardSelectedRating);
+        const finalComment = rawNote
+            ? `${starsStr} (${happyCardSelectedRating}/5) — ${rawNote}`
+            : `${starsStr} (${happyCardSelectedRating}/5) — ஆப் ரொம்ப பயனுள்ளதாக உள்ளது!`;
+
+        if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'சேமிக்கிறது...';
+        }
+
+        const op = getOperatorMetaSafe();
+        const mobile = (localStorage.getItem('eseva_operator_mobile') || localStorage.getItem('eseva_user_mobile') || '').replace(/\D/g, '').slice(-10);
+        const payload = {
+            rating: happyCardSelectedRating,
+            category: '5-Star Review',
+            comment: finalComment,
+            operatorUid: op.uid,
+            operatorName: op.name,
+            operatorMobile: mobile,
+            appVersion: op.appVersion,
+            source: 'happy_moment_card'
+        };
+
+        let saved = false;
+        const endpoints = ['/api/feedback', 'https://esevadraft.in/api/feedback'];
+        for (const ep of endpoints) {
+            try {
+                const res = await fetch(ep, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'x-operator-uid': op.uid,
+                        'x-operator-name': op.name
+                    },
+                    body: JSON.stringify(payload)
+                });
+                if (res.ok) {
+                    saved = true;
+                    break;
+                }
+            } catch (_) {}
+        }
+
+        try { localStorage.setItem(HAPPY_DONE_KEY, '1'); } catch (_) {}
+        trackEsevaUsage('HAPPY_MOMENT_REVIEW_SUBMITTED', 'TOOL', { rating: happyCardSelectedRating, hasNote: !!rawNote, saved });
+
+        const bodyEl = document.getElementById('happyMomentCardBody');
+        if (bodyEl) {
+            bodyEl.innerHTML = `
+                <div style="text-align:center; padding:6px 2px 2px;">
+                    <div style="font-size:28px; line-height:1; margin-bottom:6px;">💚</div>
+                    <div style="font-size:14px; font-weight:800; color:#0f172a;">உங்கள் ${happyCardSelectedRating}-ஸ்டார் கருத்துக்கு மிக்க நன்றி!</div>
+                    <div style="font-size:12px; color:#475569; margin:5px 0 12px; line-height:1.45;">
+                        இந்த இலவச ஆப் உங்கள் இன்னொரு இ-சேவை நண்பருக்கும் உதவும் — ஒரே கிளிக்கில் WhatsApp-ல் பகிரலாம்!
+                    </div>
+                    <button type="button" onclick="openHappyMomentWhatsAppShare(); dismissHappyMomentCard(true);" style="width:100%; height:38px; border:none; border-radius:10px; background:#059669; color:#ffffff; font-size:12.5px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:7px; box-shadow:0 4px 12px rgba(5,150,105,0.25);">
+                        <i class="fa-brands fa-whatsapp" style="font-size:15px;"></i> இ-சேவை நண்பருக்கு WhatsApp-ல் பகிர்
+                    </button>
+                    <button type="button" onclick="dismissHappyMomentCard(true)" style="margin-top:8px; background:none; border:none; color:#64748b; font-size:11.5px; font-weight:700; cursor:pointer;">போதும், மூடு</button>
+                </div>
+            `;
+        }
+    }
+    window.submitHappyMomentReview = submitHappyMomentReview;
+
+    function showHappyMomentCard(jobCount = 5) {
+        if (document.getElementById('happyMomentReviewCard')) return;
+        happyCardSelectedRating = 0;
+
+        const card = document.createElement('div');
+        card.id = 'happyMomentReviewCard';
+        card.style.cssText = [
+            'position:fixed',
+            'right:20px',
+            'bottom:20px',
+            'width:356px',
+            'max-width:calc(100vw - 32px)',
+            'z-index:9992',
+            'background:#ffffff',
+            'border:1.5px solid #18181b',
+            'border-radius:16px',
+            'box-shadow:0 18px 46px rgba(15,23,42,0.22)',
+            'padding:14px 15px',
+            'font-family:"Nirmala UI","Segoe UI",sans-serif',
+            'color:#0f172a'
+        ].join(';');
+
+        card.innerHTML = `
+            <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px; margin-bottom:8px;">
+                <div>
+                    <span style="display:inline-block; background:#ecfdf5; color:#047857; border:1px solid #a7f3d0; font-size:10.5px; font-weight:800; padding:2px 8px; border-radius:999px; margin-bottom:5px;">
+                        🎉 ${jobCount} வேலைகள் வேகமாக முடிந்தன!
+                    </span>
+                    <div style="font-size:13.5px; font-weight:800; color:#0f172a; line-height:1.35;">eSevaDraft ஆப் உங்களுக்கு எப்படி இருக்கு?</div>
+                </div>
+                <button type="button" onclick="dismissHappyMomentCard(false)" title="பிறகு பார்க்கலாம்" style="width:26px; height:26px; border-radius:8px; border:1px solid #e2e8f0; background:#f8fafc; color:#64748b; font-size:12px; font-weight:800; cursor:pointer; flex-shrink:0;">✕</button>
+            </div>
+            <div id="happyMomentCardBody">
+                <div id="happyMomentStarRow" style="display:flex; align-items:center; justify-content:center; gap:8px; padding:4px 0 2px;">
+                    ${[1, 2, 3, 4, 5].map(s => `<button type="button" data-star="${s}" onclick="setHappyMomentStars(${s})" title="${s} ஸ்டார்" style="background:none; border:none; font-size:28px; line-height:1; color:#cbd5e1; cursor:pointer; padding:2px 3px; transition:transform 0.12s, color 0.12s;">★</button>`).join('')}
+                </div>
+                <div id="happyMomentStarHint" style="text-align:center; font-size:11.5px; font-weight:700; color:#059669; min-height:17px; margin-bottom:8px;">ஸ்டார் கிளிக் செய்து 1 நொடியில் கருத்து சொல்லுங்க</div>
+                <input id="happyMomentCommentInput" type="text" maxlength="240" placeholder="ஏதாவது புது டூல் / ஆலோசனை இருந்தா எழுதுங்க (விருப்பம்)..." style="width:100%; box-sizing:border-box; height:34px; border:1px solid #cbd5e1; border-radius:9px; padding:0 10px; font-size:12px; color:#0f172a; outline:none; margin-bottom:9px; background:#f8fafc;">
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <button id="happyMomentSubmitBtn" type="button" disabled onclick="submitHappyMomentReview()" style="flex:1; height:36px; border:none; border-radius:9px; background:#18181b; color:#ffffff; font-size:12px; font-weight:800; cursor:pointer; opacity:0.55; transition:opacity 0.15s;">
+                        ⭐ கருத்து அனுப்பு
+                    </button>
+                    <button type="button" onclick="openHappyMomentWhatsAppShare()" title="இ-சேவை நண்பருக்கு WhatsApp-ல் பகிர்" style="height:36px; padding:0 11px; border:1px solid #a7f3d0; border-radius:9px; background:#ecfdf5; color:#047857; font-size:12px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:5px; white-space:nowrap;">
+                        <i class="fa-brands fa-whatsapp" style="font-size:14px;"></i> பகிர்
+                    </button>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(card);
+    }
+    window.openHappyMomentReviewCard = function (force = false) {
+        if (force || shouldShowHappyMomentCard()) {
+            const count = parseInt(localStorage.getItem('eseva_total_tool_jobs_v1') || '5', 10) || 5;
+            showHappyMomentCard(Math.max(5, count));
+        }
+    };
 
 })(window);

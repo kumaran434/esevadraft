@@ -15,6 +15,7 @@
         items: [],
         selectedIds: new Set(),
         knownIds: new Set(),
+        initialPollDone: false,
         drawerOpen: false,
         pollTimer: null
     };
@@ -94,14 +95,17 @@
             const data = await res.json();
             if (!res.ok || !data || !Array.isArray(data.items)) return;
 
-            const prevCount = state.knownIds.size;
+            const wasInitialized = state.initialPollDone;
             let brandNewCount = 0;
+            let latestNewName = '';
             data.items.forEach(it => {
                 if (!state.knownIds.has(it.id)) {
                     state.knownIds.add(it.id);
                     brandNewCount++;
+                    if (!latestNewName && it.fileName) latestNewName = it.fileName;
                 }
             });
+            state.initialPollDone = true;
 
             // Clean removed selections
             const activeIdSet = new Set(data.items.map(i => i.id));
@@ -113,9 +117,21 @@
             updateBadge();
             if (state.drawerOpen) renderDrawerBody();
 
-            if (silent && prevCount > 0 && brandNewCount > 0) {
+            if (silent && wasInitialized && brandNewCount > 0) {
+                const msg = brandNewCount === 1 && latestNewName
+                    ? `📥 QR கோப்புப் பெட்டியில் புதிய கோப்பு வந்துள்ளது: ${latestNewName}`
+                    : `📥 QR கோப்புப் பெட்டியில் ${brandNewCount} புதிய வாடிக்கையாளர் கோப்புகள் வந்துள்ளன!`;
                 if (typeof window.showInAppToast === 'function') {
-                    window.showInAppToast(`📥 QR கோப்புப் பெட்டியில் ${brandNewCount} புதிய வாடிக்கையாளர் கோப்பு வந்துள்ளது!`);
+                    window.showInAppToast(msg);
+                }
+                if (window.esevaDesktopBridge && typeof window.esevaDesktopBridge.showNativeNotification === 'function') {
+                    window.esevaDesktopBridge.showNativeNotification({
+                        title: '📥 புதிய வாடிக்கையாளர் கோப்பு (QR Drop)',
+                        body: brandNewCount === 1 && latestNewName
+                            ? `${latestNewName} — பிரிண்ட் அல்லது டூலில் திறக்க கிளிக் செய்யவும்`
+                            : `${brandNewCount} புதிய கோப்புகள் வந்துள்ளன — உடனே திறக்க கிளிக் செய்யவும்`,
+                        tag: `qr_drop_${Date.now()}`
+                    }).catch(() => {});
                 }
             }
         } catch (_) {}

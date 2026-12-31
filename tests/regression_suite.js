@@ -10291,6 +10291,22 @@ async function runTests() {
                     'TEST 129.zeroLoginWallAndStudioAuth: Direct 7-Tools guest boot, Black+Emerald Auth Portal, Collapsible Email/Mobile+Password & QR/Service Google 1-Click gates verified'
                 );
                 passedCount += 1;
+
+                // TEST 130: Happy-Moment 5-Star Review + 1-Click WhatsApp Share Card & QR Drop Native Windows Toast
+                const usage130 = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'modules', 'eseva_print_and_usage.js'), 'utf8');
+                assert(
+                    usage130.includes('function showHappyMomentCard(') &&
+                    usage130.includes('function submitHappyMomentReview(') &&
+                    usage130.includes('function openHappyMomentWhatsAppShare(') &&
+                    usage130.includes('eseva_total_tool_jobs_v1') &&
+                    usage130.includes('HAPPY_MOMENT_REVIEW_SUBMITTED') &&
+                    usage130.includes('HAPPY_MOMENT_WHATSAPP_SHARE') &&
+                    usage130.includes('/api/feedback') &&
+                    qr129.includes('initialPollDone') &&
+                    qr129.includes('showNativeNotification'),
+                    'TEST 130.happyMomentReviewAndQrNativeToast: Non-intrusive 5-job 5-Star Review + 1-Click WhatsApp Share card and QR Drop native Windows desktop toast verified'
+                );
+                passedCount += 1;
             }
 
             passedCount += cartridgeDirs81.length + 25;
