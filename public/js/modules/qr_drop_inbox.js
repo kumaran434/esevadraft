@@ -183,6 +183,7 @@
         if (typeof window.sendHtmlToPrinter === 'function') {
             await window.sendHtmlToPrinter(html, `eSevaDraft_QR_Stand_${shop.shopCode}`, false);
         }
+        try { localStorage.setItem('eseva_qr_poster_printed_v1', '1'); } catch (_) {}
         if (typeof window.trackEsevaUsage === 'function') window.trackEsevaUsage('QR_DROP_POSTER_PRINT', 'TOOL');
     };
 

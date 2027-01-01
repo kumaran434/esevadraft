@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "patchVersion": "1.1.79-p40510",
+  "patchVersion": "1.1.79-p11816",
   "minAppVersion": "1.1.76",
-  "publishedAt": "2026-12-31T10:47:20.524Z",
-  "releaseNotesTamil": "Happy-Moment 5-Star Review + 1-Click WhatsApp Share Card & QR Drop Native Windows Toast",
+  "publishedAt": "2027-01-01T05:40:11.829Z",
+  "releaseNotesTamil": "First-Week Day-2 & Day-4 Zero-Spam Habit Reminder + Happy-Moment Review & QR Native Toast",
   "liveNotice": {
     "active": false,
     "level": "info",
@@ -16,33 +16,38 @@
     "public/index.html": {
       "sha256": "81a515a22ddb760f469e00ed3dbd25c36f434f830372f99b02c264e93a339343",
       "sizeBytes": 471552,
-      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.79-p40510/public/index.html"
+      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.79-p11816/public/index.html"
     },
     "public/css/studio_ultra_theme.css": {
       "sha256": "c1cd8d5cb380e2daa8b54916211a4e10f1adbc7d1730b6bfca0bbe04b8fa7157",
       "sizeBytes": 34387,
-      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.79-p40510/public/css/studio_ultra_theme.css"
+      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.79-p11816/public/css/studio_ultra_theme.css"
     },
     "public/js/modules/auth_session.js": {
       "sha256": "5a647f5c92352ae14e1e49dd0fd70608dab226d477e2d67b20c7a254c34aaa54",
       "sizeBytes": 67920,
-      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.79-p40510/public/js/modules/auth_session.js"
+      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.79-p11816/public/js/modules/auth_session.js"
     },
     "public/js/modules/qr_drop_inbox.js": {
-      "sha256": "d19f8f1d4b9c3118c95623996a8f5b67239673eb22f267014dc6577df94d2bf2",
-      "sizeBytes": 36642,
-      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.79-p40510/public/js/modules/qr_drop_inbox.js"
+      "sha256": "c739f6ae6940ffc035eef1d22625e374a91ea7752f7ae9f63388e60f45635a75",
+      "sizeBytes": 36728,
+      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.79-p11816/public/js/modules/qr_drop_inbox.js"
     },
     "public/js/modules/eseva_tools.js": {
       "sha256": "462524bd9d9ed56c1e5faac63183d7a536c39aad4cea40b6d8e53d719203e3e9",
       "sizeBytes": 163617,
-      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.79-p40510/public/js/modules/eseva_tools.js"
+      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.79-p11816/public/js/modules/eseva_tools.js"
     },
     "public/js/modules/eseva_print_and_usage.js": {
-      "sha256": "7ac1efe3d87bba834dd60cf17b53b1377fcadb40774b7f8ecef329cc52052e3b",
-      "sizeBytes": 44041,
-      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.79-p40510/public/js/modules/eseva_print_and_usage.js"
+      "sha256": "8590ce0f64e71f257aad1870235fbbc39945038224179bf1058b94508a59e6de",
+      "sizeBytes": 44155,
+      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.79-p11816/public/js/modules/eseva_print_and_usage.js"
+    },
+    "public/js/modules/operator_notifications.js": {
+      "sha256": "b4b96ad20563c159fb96ef90675885a42dd6053cf9e25a2c43609fc501ab462d",
+      "sizeBytes": 34387,
+      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.79-p11816/public/js/modules/operator_notifications.js"
     }
   },
-  "signature": "JAwWjGlsCYtrmtvpJQq+8tBP67jF5aPb8jXCAr53vhYaC+BL6YgmXpYE4NrOSVDk1aYcIvWcgicjVdgv0vhnCw=="
+  "signature": "lh4K5Oc0xJCZEj6nSSOmrUJa/JTfYUaQecYxEAQ2unN1tylDAXvqe47Q7Ivc1W3NkeAK7rkNL+rtk06zm6qjAg=="
 }

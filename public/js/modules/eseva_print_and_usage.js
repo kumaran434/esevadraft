@@ -89,6 +89,7 @@
             // so we collect real operator reviews & spark organic ₹0 word-of-mouth sharing!
             if (isRealCompletedJob) {
                 try {
+                    localStorage.setItem('eseva_last_tool_active_day_v1', new Date().toISOString().slice(0, 10));
                     const totalJobs = (parseInt(localStorage.getItem('eseva_total_tool_jobs_v1') || '0', 10) || 0) + 1;
                     localStorage.setItem('eseva_total_tool_jobs_v1', String(totalJobs));
                     const targetJobs = op.isGuest ? 7 : 5;

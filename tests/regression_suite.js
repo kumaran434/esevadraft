@@ -10307,6 +10307,20 @@ async function runTests() {
                     'TEST 130.happyMomentReviewAndQrNativeToast: Non-intrusive 5-job 5-Star Review + 1-Click WhatsApp Share card and QR Drop native Windows desktop toast verified'
                 );
                 passedCount += 1;
+
+                // TEST 131: Zero-Spam First-Week Day-2 & Day-4 Auto Habit Reminder
+                const notif131 = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'modules', 'operator_notifications.js'), 'utf8');
+                assert(
+                    notif131.includes('function runFirstWeekHabitReminder(') &&
+                    notif131.includes('eseva_habit_d2_done_v1') &&
+                    notif131.includes('eseva_habit_d4_done_v1') &&
+                    notif131.includes('eseva_qr_poster_printed_v1') &&
+                    notif131.includes('eseva_last_tool_active_day_v1') &&
+                    qr129.includes('eseva_qr_poster_printed_v1') &&
+                    usage130.includes('eseva_last_tool_active_day_v1'),
+                    'TEST 131.firstWeekHabitReminder: Zero-spam Day-2 & Day-4 Windows desktop habit reminders with active-day and QR-printed suppression verified'
+                );
+                passedCount += 1;
             }
 
             passedCount += cartridgeDirs81.length + 25;

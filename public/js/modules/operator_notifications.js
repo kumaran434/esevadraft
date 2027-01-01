@@ -570,9 +570,57 @@
         }
     } catch (_) {}
 
+    // Smart Zero-Spam First-Week Habit Reminder (Day 2 & Day 4 ONLY):
+    // Helps brand-new installers remember eSevaDraft during their first week when
+    // Windows Auto-Start launches the app quietly in the background System Tray.
+    // Never repeats after Day 4 and skips if operator already printed QR poster!
+    function runFirstWeekHabitReminder() {
+        try {
+            const FIRST_SEEN_KEY = 'eseva_first_seen_ts_v1';
+            const D2_KEY = 'eseva_habit_d2_done_v1';
+            const D4_KEY = 'eseva_habit_d4_done_v1';
+            const now = Date.now();
+            let firstSeen = parseInt(localStorage.getItem(FIRST_SEEN_KEY) || '0', 10) || 0;
+            if (!firstSeen) {
+                localStorage.setItem(FIRST_SEEN_KEY, String(now));
+                return;
+            }
+            if (!(window.esevaDesktopBridge && typeof window.esevaDesktopBridge.showNativeNotification === 'function')) {
+                return;
+            }
+            const ageHours = (now - firstSeen) / (1000 * 60 * 60);
+            const todayKey = new Date().toISOString().slice(0, 10);
+            if (localStorage.getItem('eseva_last_tool_active_day_v1') === todayKey) {
+                return; // Operator already used a tool today — zero interruption!
+            }
+
+            // Day 2 gentle reminder (between 20h and 72h after first run)
+            if (ageHours >= 20 && ageHours < 72 && localStorage.getItem(D2_KEY) !== '1') {
+                localStorage.setItem(D2_KEY, '1');
+                window.esevaDesktopBridge.showNativeNotification({
+                    title: '⚡ eSevaDraft ரெடி! — 7 இலவச இ-சேவை டூல்ஸ்',
+                    body: 'PDF சுருக்கி (<200KB), கிரீன் டிக் சைன் ✅ & ஆதார் மெர்ஜ் — 1 கிளிக்கில் திறக்க இங்கே கிளிக் செய்யவும்!',
+                    tag: 'eseva_habit_day2'
+                }).catch(() => {});
+                return;
+            }
+
+            // Day 4 QR Poster reminder (between 72h and 144h, ONLY if QR poster not printed yet)
+            if (ageHours >= 72 && ageHours < 144 && localStorage.getItem(D4_KEY) !== '1' && localStorage.getItem('eseva_qr_poster_printed_v1') !== '1') {
+                localStorage.setItem(D4_KEY, '1');
+                window.esevaDesktopBridge.showNativeNotification({
+                    title: '📲 கடை மேஜை A5 QR போஸ்டர் ரெடி!',
+                    body: 'கஸ்டமர் நம்பர் சேவ் செய்யாமல் போன் போட்டோ நேராக PC-க்கு வர — 1 கிளிக்கில் QR போஸ்டர் பிரிண்ட் எடுங்கள்!',
+                    tag: 'eseva_habit_day4'
+                }).catch(() => {});
+            }
+        } catch (_) {}
+    }
+
     // Initial lightweight fetch after UI first-paint + gentle 3-minute poll
     function bootstrapNotifications() {
         setTimeout(() => { refreshOperatorNotifications(true); }, 4200);
+        setTimeout(() => { runFirstWeekHabitReminder(); }, 18000);
         if (pollTimer) clearInterval(pollTimer);
         pollTimer = setInterval(() => { refreshOperatorNotifications(true); }, POLL_INTERVAL_MS);
     }
