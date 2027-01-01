@@ -53,6 +53,22 @@
         "destination": "/landing.html"
       },
       {
+        "source": "/tools/tnega-pdf-compress-200kb",
+        "destination": "/tools/tnega-pdf-compress-200kb.html"
+      },
+      {
+        "source": "/tools/pdf-green-tick-signature-validator",
+        "destination": "/tools/pdf-green-tick-signature-validator.html"
+      },
+      {
+        "source": "/tools/aadhaar-front-back-merge-print",
+        "destination": "/tools/aadhaar-front-back-merge-print.html"
+      },
+      {
+        "source": "/tools/shop-qr-drop-phone-to-pc",
+        "destination": "/tools/shop-qr-drop-phone-to-pc.html"
+      },
+      {
         "source": "/q/**",
         "destination": "/qr-drop.html"
       },
