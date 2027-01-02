@@ -259,9 +259,14 @@
                         <label style="display:block;font-size:12px;font-weight:700;color:#18181b;margin-bottom:4px;">அரசு / போர்ட்டல் செலவு (₹)</label>
                         <input type="number" id="billingModalGovtInp" min="0" step="10" value="${cur.govtCost}" style="width:100%;height:38px;padding:0 12px;border:1px solid #d4d4d8;border-radius:8px;font-size:14px;font-weight:800;color:#111827;box-sizing:border-box;">
                     </div>
-                    <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px;">
-                        <button type="button" onclick="document.getElementById('esevaDraftBillingModal').style.display='none'" style="height:35px;padding:0 14px;border-radius:8px;border:1px solid #d4d4d8;background:#fff;color:#3f3f46;font-size:12px;font-weight:700;cursor:pointer;">மூடு</button>
-                        <button type="button" id="btnSaveDraftBilling" style="height:35px;padding:0 18px;border-radius:8px;border:none;background:#059669;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">சேமி</button>
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:4px;">
+                        <button type="button" onclick="window.printCustomerBillingReceipt && window.printCustomerBillingReceipt('${String(draftKey).replace(/'/g, "\\'")}')" style="height:35px;padding:0 12px;border-radius:8px;border:1px solid #d4d4d8;background:#fafafa;color:#18181b;font-size:12px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:5px;">
+                            <i class="fa-solid fa-print" style="font-size:11px;"></i> ரசீது பிரிண்ட்
+                        </button>
+                        <div style="display:flex; gap:8px;">
+                            <button type="button" onclick="document.getElementById('esevaDraftBillingModal').style.display='none'" style="height:35px;padding:0 14px;border-radius:8px;border:1px solid #d4d4d8;background:#fff;color:#3f3f46;font-size:12px;font-weight:700;cursor:pointer;">மூடு</button>
+                            <button type="button" id="btnSaveDraftBilling" style="height:35px;padding:0 18px;border-radius:8px;border:none;background:#059669;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">சேமி</button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -363,10 +368,237 @@
         }
     }
 
+    const QUICK_WALKIN_SERVICES = [
+        { label: 'PVC Card Print', charged: 50, govt: 10 },
+        { label: 'Passport Photo', charged: 60, govt: 10 },
+        { label: 'Aadhaar / PAN Print', charged: 40, govt: 5 },
+        { label: 'Xerox / Print', charged: 20, govt: 5 },
+        { label: 'Income / Community Cert', charged: 120, govt: 60 },
+        { label: 'Ration Card Service', charged: 100, govt: 0 }
+    ];
+
+    function printCustomerBillingReceipt(draftKey) {
+        const list = window.allOperatorDrafts || [];
+        const draft = list.find(d => (d.draftId || d.mobileNumber) === draftKey);
+        if (!draft) return;
+        const bill = getEffectiveDraftBilling(draft);
+        const shopName = (document.getElementById('authProfileName')?.textContent || 'eSeva Center').trim();
+        const rawSub = String(draft.subService || '');
+        const svc = rawSub.startsWith('MANUAL:') ? rawSub.slice(7).trim() : (draft.serviceName || 'e-Seva Service');
+        const mob = /^\d{10}$/.test(String(draft.mobileNumber || '').replace(/\D/g, '')) ? String(draft.mobileNumber).replace(/\D/g, '') : '';
+        const dtStr = new Date(draft.submittedAt || draft.lastUpdated || Date.now()).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+        const win = window.open('', '_blank', 'width=420,height=560');
+        if (!win) return;
+        const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Receipt</title><style>body{font-family:system-ui,Segoe UI,sans-serif;padding:18px;color:#111827;max-width:320px;margin:0 auto}h3{margin:0;text-align:center;font-size:16px}.sub{text-align:center;font-size:11px;color:#64748b;margin-top:2px}hr{border:none;border-top:1px dashed #cbd5e1;margin:12px 0}.row{display:flex;justify-content:space-between;font-size:12.5px;margin:6px 0}.tot{font-size:16px;font-weight:800;border-top:1.5px solid #111827;padding-top:8px;margin-top:10px}@media print{button{display:none}}</style></head><body><h3>${esc(shopName)}</h3><div class="sub">Customer Receipt • ${esc(dtStr)}</div><hr><div class="row"><span>Customer</span><b>${esc(draft.name || 'Walk-in Customer')}</b></div>${mob ? `<div class="row"><span>Mobile</span><b>+91 ${esc(mob)}</b></div>` : ''}<div class="row"><span>Service</span><b>${esc(svc)}</b></div>${draft.applicationNumber ? `<div class="row"><span>Ref No</span><b>${esc(draft.applicationNumber)}</b></div>` : ''}<div class="row tot"><span>Total Paid</span><span>₹${bill.chargedAmount}</span></div><hr><div class="sub">Thank you! • Powered by eSevaDraft</div><div style="text-align:center;margin-top:14px"><button onclick="window.print()" style="padding:8px 18px;background:#111827;color:#fff;border:none;border-radius:7px;font-weight:700;cursor:pointer">Print Receipt</button></div></body></html>`);
+        win.document.close();
+        setTimeout(() => { try { win.print(); } catch (_) {} }, 250);
+    }
+
+    function openManualCustomerBillingModal() {
+        let modal = document.getElementById('esevaManualCustomerModal');
+        if (!modal) {
+            modal = document.createElement('div');
+            modal.id = 'esevaManualCustomerModal';
+            modal.style.cssText = 'display:none; position:fixed; inset:0; z-index:10017; background:rgba(15,23,42,0.52); backdrop-filter:blur(2px); align-items:center; justify-content:center; padding:16px;';
+            modal.onclick = (e) => { if (e.target === modal) modal.style.display = 'none'; };
+            document.body.appendChild(modal);
+        }
+
+        const chipsHtml = QUICK_WALKIN_SERVICES.map((s, idx) =>
+            `<button type="button" class="manual-svc-chip" data-idx="${idx}" style="height:28px;padding:0 10px;border-radius:7px;border:1px solid #e4e4e7;background:#fafafa;color:#18181b;font-size:11.5px;font-weight:700;cursor:pointer;">${s.label}</button>`
+        ).join('');
+
+        modal.innerHTML = `
+            <div style="width:100%; max-width:440px; background:#ffffff; border-radius:14px; border:1px solid #e4e4e7; overflow:hidden; box-shadow:0 18px 44px rgba(15,23,42,0.24);">
+                <div style="padding:13px 16px; border-bottom:1px solid #f4f4f5; display:flex; justify-content:space-between; align-items:center;">
+                    <div style="font-size:14px; font-weight:800; color:#111827; display:flex; align-items:center; gap:7px;">
+                        <i class="fa-solid fa-user-plus" style="color:#059669;"></i> <span>புதிய வாடிக்கையாளர் &amp; பில்</span>
+                    </div>
+                    <button type="button" onclick="document.getElementById('esevaManualCustomerModal').style.display='none'" style="width:28px;height:28px;border-radius:7px;border:1px solid #e4e4e7;background:#fff;color:#52525b;cursor:pointer;"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <div style="padding:15px 16px; display:flex; flex-direction:column; gap:11px;">
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                        <div>
+                            <label style="display:block;font-size:11.5px;font-weight:700;color:#3f3f46;margin-bottom:4px;">வாடிக்கையாளர் பெயர்</label>
+                            <input type="text" id="mcNameInp" placeholder="e.g. Rajesh K" style="width:100%;height:36px;padding:0 11px;border:1px solid #d4d4d8;border-radius:8px;font-size:13px;font-weight:700;color:#111827;box-sizing:border-box;">
+                        </div>
+                        <div>
+                            <label style="display:block;font-size:11.5px;font-weight:700;color:#3f3f46;margin-bottom:4px;">மொபைல் எண் (விருப்பம்)</label>
+                            <input type="tel" id="mcMobileInp" maxlength="10" placeholder="9876543210" style="width:100%;height:36px;padding:0 11px;border:1px solid #d4d4d8;border-radius:8px;font-size:13px;font-weight:700;color:#111827;box-sizing:border-box;">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label style="display:block;font-size:11.5px;font-weight:700;color:#3f3f46;margin-bottom:5px;">சேவை</label>
+                        <div style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:7px;">${chipsHtml}</div>
+                        <input type="text" id="mcServiceInp" value="PVC Card Print" placeholder="PVC Card / Passport Photo / Income Cert..." style="width:100%;height:36px;padding:0 11px;border:1px solid #d4d4d8;border-radius:8px;font-size:12.5px;font-weight:700;color:#111827;box-sizing:border-box;">
+                    </div>
+
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                        <div>
+                            <label style="display:block;font-size:11.5px;font-weight:700;color:#3f3f46;margin-bottom:4px;">வாங்கிய கட்டணம் (₹)</label>
+                            <input type="number" id="mcChargedInp" min="0" step="10" value="50" style="width:100%;height:36px;padding:0 11px;border:1px solid #d4d4d8;border-radius:8px;font-size:14px;font-weight:800;color:#111827;box-sizing:border-box;">
+                        </div>
+                        <div>
+                            <label style="display:block;font-size:11.5px;font-weight:700;color:#3f3f46;margin-bottom:4px;">செலவு (₹)</label>
+                            <input type="number" id="mcCostInp" min="0" step="5" value="10" style="width:100%;height:36px;padding:0 11px;border:1px solid #d4d4d8;border-radius:8px;font-size:14px;font-weight:800;color:#52525b;box-sizing:border-box;">
+                        </div>
+                    </div>
+
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; align-items:end;">
+                        <div>
+                            <label style="display:block;font-size:11.5px;font-weight:700;color:#3f3f46;margin-bottom:4px;">நிலை</label>
+                            <div style="display:inline-flex; background:#f4f4f5; padding:3px; border-radius:8px; border:1px solid #e4e4e7; width:100%; box-sizing:border-box;">
+                                <button type="button" id="mcStatusCompletedBtn" style="flex:1;height:28px;border:none;border-radius:6px;background:#18181b;color:#fff;font-size:11.5px;font-weight:700;cursor:pointer;">முடிந்தது</button>
+                                <button type="button" id="mcStatusPendingBtn" style="flex:1;height:28px;border:none;border-radius:6px;background:transparent;color:#52525b;font-size:11.5px;font-weight:700;cursor:pointer;">நிலுவையில்</button>
+                            </div>
+                        </div>
+                        <div>
+                            <label style="display:block;font-size:11.5px;font-weight:700;color:#3f3f46;margin-bottom:4px;">குறிப்பு / பதிவு எண் (விருப்பம்)</label>
+                            <input type="text" id="mcRefInp" placeholder="Ref No" style="width:100%;height:34px;padding:0 10px;border:1px solid #d4d4d8;border-radius:8px;font-size:12px;font-weight:600;color:#111827;box-sizing:border-box;">
+                        </div>
+                    </div>
+
+                    <div style="display:flex; justify-content:space-between; align-items:center; padding:9px 12px; background:#ecfdf5; border:1px solid #d1fae5; border-radius:9px;">
+                        <span style="font-size:12px; font-weight:700; color:#047857;">நிகர வருமானம்</span>
+                        <span id="mcProfitPreview" style="font-size:16px; font-weight:800; color:#059669;">₹40</span>
+                    </div>
+
+                    <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:2px;">
+                        <button type="button" onclick="document.getElementById('esevaManualCustomerModal').style.display='none'" style="height:36px;padding:0 14px;border-radius:8px;border:1px solid #d4d4d8;background:#fff;color:#3f3f46;font-size:12px;font-weight:700;cursor:pointer;">மூடு</button>
+                        <button type="button" id="btnSaveManualCustomer" style="height:36px;padding:0 20px;border-radius:8px;border:none;background:#059669;color:#fff;font-size:12.5px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
+                            <i class="fa-solid fa-check"></i> <span>சேமி</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        `;
+
+        let chosenStatus = 'COMPLETED';
+        const chargedEl = modal.querySelector('#mcChargedInp');
+        const costEl = modal.querySelector('#mcCostInp');
+        const profitEl = modal.querySelector('#mcProfitPreview');
+        const svcEl = modal.querySelector('#mcServiceInp');
+        const compBtn = modal.querySelector('#mcStatusCompletedBtn');
+        const pendBtn = modal.querySelector('#mcStatusPendingBtn');
+
+        const updateProfit = () => {
+            const c = Math.max(0, Number(chargedEl.value) || 0);
+            const g = Math.max(0, Number(costEl.value) || 0);
+            profitEl.textContent = formatInr(Math.max(0, c - g));
+        };
+        chargedEl.oninput = updateProfit;
+        costEl.oninput = updateProfit;
+
+        modal.querySelectorAll('.manual-svc-chip').forEach(btn => {
+            btn.onclick = () => {
+                const item = QUICK_WALKIN_SERVICES[Number(btn.getAttribute('data-idx'))];
+                if (!item) return;
+                svcEl.value = item.label;
+                chargedEl.value = item.charged;
+                costEl.value = item.govt;
+                updateProfit();
+                modal.querySelectorAll('.manual-svc-chip').forEach(b => {
+                    b.style.background = '#fafafa';
+                    b.style.color = '#18181b';
+                    b.style.borderColor = '#e4e4e7';
+                });
+                btn.style.background = '#18181b';
+                btn.style.color = '#ffffff';
+                btn.style.borderColor = '#18181b';
+            };
+        });
+
+        compBtn.onclick = () => {
+            chosenStatus = 'COMPLETED';
+            compBtn.style.background = '#18181b'; compBtn.style.color = '#fff';
+            pendBtn.style.background = 'transparent'; pendBtn.style.color = '#52525b';
+        };
+        pendBtn.onclick = () => {
+            chosenStatus = 'SUBMITTED';
+            pendBtn.style.background = '#18181b'; pendBtn.style.color = '#fff';
+            compBtn.style.background = 'transparent'; compBtn.style.color = '#52525b';
+        };
+
+        const saveBtn = modal.querySelector('#btnSaveManualCustomer');
+        saveBtn.onclick = async () => {
+            const nameVal = (modal.querySelector('#mcNameInp')?.value || '').trim();
+            if (!nameVal) {
+                modal.querySelector('#mcNameInp')?.focus();
+                if (typeof showInAppToast === 'function') showInAppToast('Customer name is required / வாடிக்கையாளர் பெயரை உள்ளிடவும்', true);
+                return;
+            }
+            const rawMob = (modal.querySelector('#mcMobileInp')?.value || '').replace(/\D/g, '').slice(-10);
+            const svcLabel = (svcEl.value || '').trim() || 'Walk-in Service';
+            const charged = Math.max(0, Number(chargedEl.value) || 0);
+            const govt = Math.max(0, Number(costEl.value) || 0);
+            const refNo = (modal.querySelector('#mcRefInp')?.value || '').trim();
+            const ts = Date.now();
+            const draftId = `manual_${ts}`;
+            const mobileKey = rawMob.length === 10 ? rawMob : `walkin_${ts}`;
+            const opUid = localStorage.getItem('eseva_operator_uid') || '';
+            const headers = {
+                'Content-Type': 'application/json',
+                ...(opUid ? { 'x-operator-uid': opUid } : {})
+            };
+
+            saveBtn.disabled = true;
+            try {
+                const saveRes = await fetch('/api/drafts/save', {
+                    method: 'POST',
+                    headers,
+                    body: JSON.stringify({
+                        draftId,
+                        mobileNumber: mobileKey,
+                        operatorUid: opUid || undefined,
+                        subService: `MANUAL:${svcLabel}`,
+                        applicationNumber: refNo || undefined,
+                        intakeState: chosenStatus,
+                        step: chosenStatus.toLowerCase(),
+                        citizenProfile: {
+                            fullNameEng: nameVal,
+                            fullNameTam: nameVal,
+                            mobileNumber: rawMob.length === 10 ? rawMob : '',
+                            subService: `MANUAL:${svcLabel}`
+                        }
+                    })
+                });
+                const saveData = await saveRes.json();
+                if (!saveRes.ok || !saveData.success) throw new Error(saveData.error || 'Save failed');
+
+                await fetch(`/api/drafts/${encodeURIComponent(saveData.draftId || draftId)}/desk-update`, {
+                    method: 'POST',
+                    headers,
+                    body: JSON.stringify({
+                        status: chosenStatus,
+                        billing: { chargedAmount: charged, govtCost: govt },
+                        operatorUid: opUid || undefined
+                    })
+                });
+
+                modal.style.display = 'none';
+                if (typeof fetchOperatorDrafts === 'function') await fetchOperatorDrafts();
+                if (typeof showInAppToast === 'function') {
+                    showInAppToast(`✅ ${nameVal} (${formatInr(charged)}) சேமிக்கப்பட்டது!`);
+                }
+            } catch (err) {
+                if (typeof showInAppToast === 'function') showInAppToast(`❌ ${err.message}`, true);
+            } finally {
+                saveBtn.disabled = false;
+            }
+        };
+
+        modal.style.display = 'flex';
+        setTimeout(() => modal.querySelector('#mcNameInp')?.focus(), 50);
+    }
+
     window.setOperatorAccountsPeriod = setAccountsPeriod;
     window.renderOperatorAccountsBar = renderOperatorAccountsBar;
     window.getEffectiveDraftBilling = getEffectiveDraftBilling;
     window.markCustomerDraftCompleted = markCustomerDraftCompleted;
     window.openDraftBillingModal = openDraftBillingModal;
     window.openServiceFeeDefaultsModal = openServiceFeeDefaultsModal;
+    window.openManualCustomerBillingModal = openManualCustomerBillingModal;
+    window.printCustomerBillingReceipt = printCustomerBillingReceipt;
 })();

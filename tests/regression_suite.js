@@ -10343,6 +10343,31 @@ async function runTests() {
                     'TEST 132.pvcAutoCutAndPassportBgRemover: 1-Click e-Aadhaar/e-PAN/Voter PDF Auto PVC Cut, 1-5 Card A4 Print Studio & AI Passport Background Remover verified'
                 );
                 passedCount += 1;
+
+                // TEST 133: 6-Language UI Switcher (TA/EN/HI/ML/TE/KN) & + New Customer Walk-In Simple Billing
+                const i18n133 = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'modules', 'ui_i18n.js'), 'utf8');
+                const acct133 = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'modules', 'operator_accounts.js'), 'utf8');
+                const drafts133 = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'modules', 'operator_drafts.js'), 'utf8');
+                const store133 = fs.readFileSync(path.join(__dirname, '..', 'src', 'services', 'app_store.js'), 'utf8');
+                assert(
+                    idx129.includes('id="headerLangMenuWrap"') &&
+                    idx129.includes('id="btnHeaderLangSwitcher"') &&
+                    idx129.includes('data-lang="en"') &&
+                    idx129.includes('data-lang="hi"') &&
+                    idx129.includes('data-lang="ml"') &&
+                    idx129.includes('data-lang="te"') &&
+                    idx129.includes('data-lang="kn"') &&
+                    idx129.includes('js/modules/ui_i18n.js') &&
+                    idx129.includes('id="btnDeskAddManualCustomer"') &&
+                    i18n133.includes('window.setEsevaUiLanguage') &&
+                    i18n133.includes('SUPPORTED_LANGS') &&
+                    acct133.includes('openManualCustomerBillingModal') &&
+                    acct133.includes('printCustomerBillingReceipt') &&
+                    drafts133.includes("startsWith('MANUAL:')") &&
+                    store133.includes("startsWith('MANUAL:')"),
+                    'TEST 133.sixLanguageUiAndManualCustomerBilling: 6-Language Header Switcher (TA/EN/HI/ML/TE/KN) & + New Customer Walk-In Billing + Receipt Print verified'
+                );
+                passedCount += 1;
             }
 
             passedCount += cartridgeDirs81.length + 25;

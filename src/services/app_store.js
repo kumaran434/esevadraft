@@ -689,6 +689,8 @@ function extractServiceLabel(d) {
     const sub = String(prof.subService || d?.subService || prof.subServiceData?.subService || '').toUpperCase();
     const st = String(d?.intakeState || prof.intakeState || '').toUpperCase();
     const docs = d?.documents || prof.documents || {};
+    const rawSubOrig = String(d?.subService || prof.subService || '').trim();
+    if (rawSubOrig.toUpperCase().startsWith('MANUAL:')) return rawSubOrig.slice(7).trim() || 'நேரடி சேவை';
     if (sub === 'NEW_CARD' || sub === 'NEW_RATION_CARD' || sub === 'NEW_SMART_CARD') return 'புதிய குடும்ப அட்டை';
     if (sub === 'ADD_MEMBER' || st.includes('ADD_MEMBER') || (!sub && Boolean(docs.memberAadhaar))) return 'குடும்ப உறுப்பினர் சேர்க்கை';
     if (sub === 'REMOVE_MEMBER' || st.includes('REMOVE_MEMBER') || (!sub && Boolean(docs.removeProof))) return 'குடும்ப உறுப்பினர் நீக்கம்';

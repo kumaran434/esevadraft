@@ -408,6 +408,35 @@
                     <span id="operatorNotifBadge" style="display: none; position: absolute; top: -4px; right: -4px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px; background: #ef4444; color: #ffffff; font-size: 9.5px; font-weight: 900; align-items: center; justify-content: center; border: 2px solid #ffffff; box-shadow: 0 2px 5px rgba(239,68,68,0.45);">0</span>
                 </button>
 
+                <!-- 6-LANGUAGE UI SWITCHER PILL (Compact 34px Studio Dropdown) -->
+                <div id="headerLangMenuWrap" data-no-i18n="1" style="position: relative; display: inline-flex; align-items: center;">
+                    <button id="btnHeaderLangSwitcher" type="button" class="nav-icon-btn" onclick="toggleHeaderLangMenu(event)" title="Language / மொழி" style="height: 34px; width: auto; padding: 0 10px; border-radius: 8px; display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 700; white-space: nowrap;">
+                        <i class="fa-solid fa-globe" style="font-size: 12px; color: #52525b;"></i>
+                        <span id="headerLangCurrentLabel">தமிழ்</span>
+                        <i class="fa-solid fa-chevron-down" style="font-size: 8.5px; opacity: 0.6;"></i>
+                    </button>
+                    <div id="headerLangDropdown" style="display: none; position: absolute; top: 40px; right: 0; min-width: 150px; background: #ffffff; border: 1px solid #e4e4e7; border-radius: 12px; box-shadow: 0 14px 36px rgba(15,23,42,0.16); padding: 5px; z-index: 100026; flex-direction: column; gap: 2px;">
+                        <button type="button" class="header-lang-opt" data-lang="ta" onclick="setEsevaUiLanguage('ta')" style="width: 100%; height: 32px; padding: 0 10px; border: none; border-radius: 7px; background: #f4f4f5; color: #111827; font-size: 12px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: space-between;">
+                            <span>தமிழ்</span><i class="fa-solid fa-check lang-check-mark" style="font-size: 10.5px; color: #059669; opacity: 1;"></i>
+                        </button>
+                        <button type="button" class="header-lang-opt" data-lang="en" onclick="setEsevaUiLanguage('en')" style="width: 100%; height: 32px; padding: 0 10px; border: none; border-radius: 7px; background: transparent; color: #3f3f46; font-size: 12px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: space-between;">
+                            <span>English</span><i class="fa-solid fa-check lang-check-mark" style="font-size: 10.5px; color: #059669; opacity: 0;"></i>
+                        </button>
+                        <button type="button" class="header-lang-opt" data-lang="hi" onclick="setEsevaUiLanguage('hi')" style="width: 100%; height: 32px; padding: 0 10px; border: none; border-radius: 7px; background: transparent; color: #3f3f46; font-size: 12px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: space-between;">
+                            <span>हिन्दी</span><i class="fa-solid fa-check lang-check-mark" style="font-size: 10.5px; color: #059669; opacity: 0;"></i>
+                        </button>
+                        <button type="button" class="header-lang-opt" data-lang="ml" onclick="setEsevaUiLanguage('ml')" style="width: 100%; height: 32px; padding: 0 10px; border: none; border-radius: 7px; background: transparent; color: #3f3f46; font-size: 12px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: space-between;">
+                            <span>മലയാളം</span><i class="fa-solid fa-check lang-check-mark" style="font-size: 10.5px; color: #059669; opacity: 0;"></i>
+                        </button>
+                        <button type="button" class="header-lang-opt" data-lang="te" onclick="setEsevaUiLanguage('te')" style="width: 100%; height: 32px; padding: 0 10px; border: none; border-radius: 7px; background: transparent; color: #3f3f46; font-size: 12px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: space-between;">
+                            <span>తెలుగు</span><i class="fa-solid fa-check lang-check-mark" style="font-size: 10.5px; color: #059669; opacity: 0;"></i>
+                        </button>
+                        <button type="button" class="header-lang-opt" data-lang="kn" onclick="setEsevaUiLanguage('kn')" style="width: 100%; height: 32px; padding: 0 10px; border: none; border-radius: 7px; background: transparent; color: #3f3f46; font-size: 12px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: space-between;">
+                            <span>ಕನ್ನಡ</span><i class="fa-solid fa-check lang-check-mark" style="font-size: 10.5px; color: #059669; opacity: 0;"></i>
+                        </button>
+                    </div>
+                </div>
+
                 <div id="headerProfileMenuWrap" style="position: relative; display: inline-flex; align-items: center;">
                     <button id="btnHeaderGuestSignIn" type="button" onclick="openAuthScreenWithContext('✨ உங்கள் கடைக்கான நிரந்தர QR கோடு மற்றும் அரசு சேவை சேமிப்பிற்கு Google-இல் உள்நுழைக!')" title="Google மூலம் 1-கிளிக் உள்நுழைக" style="display: none; height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid #d4d4d8; background: #18181b; color: #ffffff; font-size: 12px; font-weight: 800; cursor: pointer; align-items: center; gap: 6px; white-space: nowrap; margin-left: 4px;">
                         <i class="fa-brands fa-google" style="color: #34d399; font-size: 12px;"></i> உள்நுழைக
@@ -1520,13 +1549,16 @@
                                 <i class="fa-solid fa-store" style="color: #059669;"></i> வாடிக்கையாளர் மேலாண்மை (Customer Desk)
                             </h2>
                             <p style="margin: 2px 0 0 0; font-size: 11.5px; color: #71717a;">
-                                ரேஷன் கார்டு விண்ணப்பங்கள் மற்றும் வரைவுகள்
+                                விண்ணப்பங்கள், சேவைகள் மற்றும் தினசரி கணக்கு
                             </p>
                         </div>
                         <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
                             <!-- Hidden elements for backward compatibility -->
                             <button id="btnDirectApplyDesk" onclick="startDirectApplyService()" style="display: none;"></button>
                             <button id="btnDemoTestKumaran" onclick="resumeCustomerSession('9790170026')" style="display: none;"></button>
+                            <button id="btnDeskAddManualCustomer" type="button" onclick="window.openManualCustomerBillingModal && window.openManualCustomerBillingModal()" style="height: 34px; padding: 0 13px; background: #059669; border: none; border-radius: 8px; font-size: 12px; font-weight: 800; color: #ffffff; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 1px 4px rgba(5,150,105,0.28);">
+                                <i class="fa-solid fa-plus"></i><span>புது வாடிக்கையாளர்</span>
+                            </button>
                             <div class="desk-view-toggle" role="group" aria-label="பார்வை முறை (View Mode)">
                                 <button type="button" class="desk-view-btn active" data-desk-view="list" onclick="setOperatorDeskViewMode('list')" title="வரிசையாகக் காட்டு (Compact List View)">
                                     <i class="fa-solid fa-list"></i> பட்டியல்
@@ -4195,6 +4227,7 @@
     <script src="js/modules/share_and_feedback.js?v=1168e"></script>
     <script src="js/modules/download_assistant.js?v=1174c"></script>
     <script src="js/modules/operator_notifications.js?v=1172g"></script>
+    <script src="js/modules/ui_i18n.js?v=1202a"></script>
 
     <!-- Founder-Only Admin Radar Modal -->
     <div id="adminRadarModal" onclick="if(event.target===this) closeAdminRadarModal();" style="display:none; position:fixed; inset:0; z-index:9998; background:rgba(15,23,42,0.68); backdrop-filter:blur(4px); align-items:center; justify-content:center; padding:18px;">

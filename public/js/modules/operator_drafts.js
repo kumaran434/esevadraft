@@ -264,16 +264,24 @@
                         </button>
                     `;
 
+                    const isManualWalkin = String(d.subService || '').toUpperCase().startsWith('MANUAL:') || String(d.draftId || '').startsWith('manual_');
                     if (isCompleted) {
                         statusBadge = `<span style="background: #ecfdf5; color: #047857; border: 1px solid #d1fae5; padding: 3px 8px; border-radius: 7px; font-size: 11px; font-weight: 700;">முடிந்தது</span>`;
-                        actionBtn = `
+                        actionBtn = isManualWalkin ? `
+                            ${feePillBtn}
+                            <button onclick="window.printCustomerBillingReceipt && window.printCustomerBillingReceipt('${safeCardKey}')" title="ரசீது பிரிண்ட் (Print Receipt)" style="height: 34px; padding: 0 11px; background: #111827; color: #ffffff; border: none; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;"><i class="fa-solid fa-print"></i> ரசீது பிரிண்ட்</button>
+                        ` : `
                             ${unifiedOpenBtn}
                             ${feePillBtn}
                             <button onclick="downloadCustomerApplicationForm('${safeCardKey}', '${d.applicationNumber || ''}')" title="📥 சேமித்த சான்றிதழ் / இறுதி விண்ணப்ப PDF பதிவிறக்கு" style="height: 34px; padding: 0 12px; background: #111827; color: #ffffff; border: none; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px;"><i class="fa-solid fa-download"></i> சான்றிதழ்</button>
                         `;
                     } else if (d.status === 'SUBMITTED' || d.applicationNumber) {
-                        statusBadge = `<span style="background: #ecfdf5; color: #047857; border: 1px solid #d1fae5; padding: 3px 8px; border-radius: 7px; font-size: 11px; font-weight: 700;">சமர்ப்பிக்கப்பட்டது</span>`;
-                        actionBtn = `
+                        statusBadge = `<span style="background: #ecfdf5; color: #047857; border: 1px solid #d1fae5; padding: 3px 8px; border-radius: 7px; font-size: 11px; font-weight: 700;">${isManualWalkin ? 'நிலுவையில்' : 'சமர்ப்பிக்கப்பட்டது'}</span>`;
+                        actionBtn = isManualWalkin ? `
+                            ${feePillBtn}
+                            <button onclick="window.markCustomerDraftCompleted && window.markCustomerDraftCompleted('${safeCardKey}', '${(d.name || 'வாடிக்கையாளர்').replace(/'/g, "\\'")}')" title="முடிந்தது எனக் குறிக்கவும்" style="height: 34px; padding: 0 10px; background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;"><i class="fa-solid fa-check"></i> முடிந்தது</button>
+                            <button onclick="window.printCustomerBillingReceipt && window.printCustomerBillingReceipt('${safeCardKey}')" title="ரசீது பிரிண்ட் (Print Receipt)" style="height: 34px; padding: 0 11px; background: #111827; color: #ffffff; border: none; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;"><i class="fa-solid fa-print"></i> ரசீது பிரிண்ட்</button>
+                        ` : `
                             ${unifiedOpenBtn}
                             ${feePillBtn}
                             <button onclick="window.markCustomerDraftCompleted && window.markCustomerDraftCompleted('${safeCardKey}', '${(d.name || 'வாடிக்கையாளர்').replace(/'/g, "\\'")}')" title="✅ கார்டு / சான்றிதழ் வந்ததும் 'முடிந்தது' எனக் குறிக்கவும்" style="height: 34px; padding: 0 10px; background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;" onmouseover="this.style.background='#d1fae5';" onmouseout="this.style.background='#ecfdf5';"><i class="fa-solid fa-check"></i> முடிந்தது</button>
@@ -300,8 +308,11 @@
                 const timeStr = d.lastUpdated ? new Date(d.lastUpdated).toLocaleDateString('ta-IN', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
                 
                 let serviceTitle = d.serviceName || '';
-                const subCode = String(d.subService || '').toUpperCase();
-                if (subCode === 'ADD_MEMBER' || d.serviceName === 'குடும்ப உறுப்பினர் சேர்க்கை') {
+                const rawSubStr = String(d.subService || '');
+                const subCode = rawSubStr.toUpperCase();
+                if (subCode.startsWith('MANUAL:')) {
+                    serviceTitle = '🧾 ' + (rawSubStr.slice(7).trim() || 'நேரடி சேவை');
+                } else if (subCode === 'ADD_MEMBER' || d.serviceName === 'குடும்ப உறுப்பினர் சேர்க்கை') {
                     serviceTitle = '👤+ குடும்ப உறுப்பினர் சேர்க்கை';
                 } else if (subCode === 'CHANGE_ADDRESS' || subCode === 'ADDRESS_CHANGE' || d.serviceName === 'முகவரி மாற்றம்') {
                     serviceTitle = '🏠 குடும்ப அட்டை முகவரி மாற்றம்';
@@ -357,11 +368,16 @@
                     </button>
                 ` : '';
 
+                const cleanMobDigits = String(d.mobileNumber || '').replace(/\D/g, '');
+                const hasRealPhone = cleanMobDigits.length === 10 && /^[6-9]/.test(cleanMobDigits);
+                const phoneDisplayHtml = hasRealPhone ? `<span class="desk-customer-phone">📱 +91 ${cleanMobDigits}</span>` : '';
+                const isManualEntry = subCode.startsWith('MANUAL:') || String(d.draftId || '').startsWith('manual_');
+
                 if (currentDeskViewMode === 'list') {
-                    const locLabel = [d.taluk, d.district].filter(Boolean).join(', ');
+                    const locLabel = [d.taluk, d.district].filter(v => v && v !== '—').join(', ');
                     const metaBits = [
                         d.headAadhaar ? `<span>🪪 ${d.headAadhaar.replace(/(\d{4})/g, '$1 ').trim()}</span>` : '',
-                        `<span>👥 ${d.membersCount || 1} நபர்</span>`,
+                        !isManualEntry ? `<span>👥 ${d.membersCount || 1} நபர்</span>` : '',
                         locLabel ? `<span>🏛️ ${locLabel}</span>` : '',
                         d.canNumber ? `<span style="background:#ecfeff;color:#0e7490;padding:1px 6px;border-radius:5px;font-weight:700;border:1px solid #a5f3fc;">CAN: ${d.canNumber}</span>` : '',
                         d.applicationNumber ? `<span style="color:#166534;font-weight:700;">#${d.applicationNumber}</span>` : ''
@@ -372,9 +388,9 @@
                             <div class="desk-col-customer">
                                 <div class="desk-customer-top">
                                     <h4 title="${d.name}">${d.name}</h4>
-                                    <span class="desk-customer-phone">📱 +91 ${d.mobileNumber}</span>
+                                    ${phoneDisplayHtml}
                                 </div>
-                                <div class="desk-customer-meta">${metaBits}</div>
+                                ${metaBits ? `<div class="desk-customer-meta">${metaBits}</div>` : ''}
                             </div>
                             <div class="desk-col-service">
                                 <span style="display: inline-flex; align-items: center; gap: 4px; ${badgeStyle} padding: 3px 8px; border-radius: 6px; font-weight: 700; font-size: 11px;">${serviceTitle}</span>
@@ -402,10 +418,10 @@
                                 <span style="display: inline-flex; align-items: center; gap: 4px; ${badgeStyle} padding: 2px 7px; border-radius: 6px; font-weight: 700; font-size: 10.5px;">${serviceTitle}</span>
                             </div>
                             <div style="font-size: 11.5px; color: #64748b; line-height: 1.6;">
-                                <div>📱 <b>+91 ${d.mobileNumber}</b></div>
+                                ${hasRealPhone ? `<div>📱 <b>+91 ${cleanMobDigits}</b></div>` : ''}
                                 ${d.headAadhaar ? `<div>🪪 ஆதார்: <b>${d.headAadhaar.replace(/(\d{4})/g, '$1 ').trim()}</b></div>` : ''}
-                                <div>👥 உறுப்பினர்கள்: <b>${d.membersCount} நபர்(கள்)</b></div>
-                                <div>🏛️ ${d.taluk ? d.taluk + ', ' : ''}${d.district || '—'}</div>
+                                ${!isManualEntry ? `<div>👥 உறுப்பினர்கள்: <b>${d.membersCount} நபர்(கள்)</b></div>` : ''}
+                                ${(!isManualEntry && (d.taluk || (d.district && d.district !== '—'))) ? `<div>🏛️ ${d.taluk && d.taluk !== '—' ? d.taluk + ', ' : ''}${d.district || '—'}</div>` : ''}
                                 ${d.canNumber ? `<div style="margin-top: 5px; display: inline-flex; align-items: center; gap: 4px; background: #ecfeff; color: #0e7490; padding: 2px 7px; border-radius: 6px; font-weight: 800; font-size: 11px; border: 1px solid #a5f3fc;"><i class="fa-solid fa-address-card" style="font-size: 10px;"></i> 🌟 CAN: ${d.canNumber}</div>` : ''}
                                 ${d.applicationNumber ? `<div style="margin-top: 4px; color: #166534; font-weight: 700;">பதிவு எண்: ${d.applicationNumber}</div>` : ''}
                             </div>
