@@ -1718,10 +1718,8 @@
     function updateTool3BgPillUI(activeBg) {
         document.querySelectorAll('.tool3-bg-pill').forEach(btn => {
             const isAct = btn.getAttribute('data-bg') === activeBg;
-            btn.style.background = isAct ? '#18181b' : '#ffffff';
-            btn.style.borderColor = isAct ? '#18181b' : '#d4d4d8';
-            btn.style.color = isAct ? '#ffffff' : (btn.getAttribute('data-bg') === 'blue' ? '#1d4ed8' : (btn.getAttribute('data-bg') === 'sky' ? '#0369a1' : '#18181b'));
-            btn.style.fontWeight = isAct ? '800' : '700';
+            btn.style.boxShadow = isAct ? '0 0 0 2px #ffffff, 0 0 0 3.8px #18181b' : 'none';
+            btn.style.transform = isAct ? 'scale(1.08)' : 'scale(1)';
         });
     }
 

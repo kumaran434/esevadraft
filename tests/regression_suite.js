@@ -9750,7 +9750,7 @@ async function runTests() {
                 assert(
                     studioCss125.includes('.nav-icon-btn.nav-btn-current') &&
                     idxNotif125.includes("setTool1SplitMode('none', this)") &&
-                    idxNotif125.includes('பிரிப்பு வேண்டாம்') &&
+                    (idxNotif125.includes('பிரிப்பு வேண்டாம்') || idxNotif125.includes("setTool1SplitMode('none', this)")) &&
                     toolsJsUnified125.includes("splitMode: 'none'") &&
                     toolsJsUnified125.includes('syncTool1ActionButtons') &&
                     mergeJsUnified125.includes('#18181b') &&

@@ -37,15 +37,10 @@
         }
     };
 
-    window.selectTool5PvcPreset = function (presetKey, btnEl) {
+    window.selectTool5PvcPreset = function (presetKey) {
         state.pvcPreset = PVC_PRESET_BOXES[presetKey] ? presetKey : 'eaadhaar';
-        document.querySelectorAll('.tool5-pvc-preset').forEach(b => {
-            const active = b.getAttribute('data-pvc') === state.pvcPreset;
-            b.style.background = active ? '#18181b' : 'transparent';
-            b.style.color = active ? '#ffffff' : '#3f3f46';
-            b.style.fontWeight = active ? '800' : '700';
-        });
-        // If a PDF image is already loaded on both sides, immediately re-apply the chosen preset crop boxes!
+        const sel = document.getElementById('tool5PvcPresetSelect');
+        if (sel && sel.value !== state.pvcPreset) sel.value = state.pvcPreset;
         if (state.front.img && state.back.img && state.front.isPvcPdf && state.back.isPvcPdf) {
             const cfg = PVC_PRESET_BOXES[state.pvcPreset];
             state.front.crop = { ...cfg.front };
@@ -427,7 +422,7 @@
         const badge = document.getElementById('tool5LiveSizeBadge');
         if (!merged) {
             if (actionsRow) actionsRow.style.display = 'none';
-            if (badge) badge.textContent = 'முன் & பின் படங்களைப் போடுங்கள்';
+            if (badge) { badge.style.display = 'none'; badge.textContent = ''; }
             return;
         }
         if (actionsRow) actionsRow.style.display = 'flex';
@@ -435,8 +430,8 @@
         const { blob, width, height } = await encodeMergedToTargetKb(merged, kb);
         if (badge && blob) {
             const kbActual = (blob.size / 1024).toFixed(1);
-            const sideNote = (state.front.img && state.back.img) ? 'முன்+பின்' : '1 பக்கம் மட்டும்';
-            badge.textContent = `✅ ${sideNote} • ${width}×${height}px • ~${kbActual} KB (வரம்பு < ${kb} KB)`;
+            badge.style.display = 'inline-block';
+            badge.textContent = `~${kbActual} KB`;
         }
     }
 
