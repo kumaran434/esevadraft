@@ -13,7 +13,7 @@
         layout: 'horizontal',
         targetKb: 200,
         pvcPreset: 'eaadhaar',
-        mode: 'pvc',
+        mode: 'manual',
         pvcFileName: '',
         bound: false,
         drag: null,
