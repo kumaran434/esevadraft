@@ -10321,6 +10321,28 @@ async function runTests() {
                     'TEST 131.firstWeekHabitReminder: Zero-spam Day-2 & Day-4 Windows desktop habit reminders with active-day and QR-printed suppression verified'
                 );
                 passedCount += 1;
+
+                // TEST 132: 1-Click PDF Auto PVC Card Cut + Multi-Card A4 Print Studio (Tool #5) & AI Passport BG Remover (Tool #3)
+                const merge132 = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'modules', 'eseva_merge_tool.js'), 'utf8');
+                const bg132 = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'modules', 'passport_bg_remover.js'), 'utf8');
+                const tools132 = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'modules', 'eseva_tools.js'), 'utf8');
+                assert(
+                    idx129.includes('id="tool5PvcQuickBar"') &&
+                    idx129.includes('id="tool5PvcPdfInput"') &&
+                    idx129.includes('id="btnTool5DirectPvcPrint"') &&
+                    idx129.includes('class="tool3-bg-pill"') &&
+                    idx129.includes('js/modules/passport_bg_remover.js') &&
+                    merge132.includes('handleTool5PvcPdfUpload') &&
+                    merge132.includes('openPdfDocWithPasswordPrompt') &&
+                    merge132.includes('PVC_PRESET_BOXES') &&
+                    usage130.includes('buildPvcA4PrintHtml') &&
+                    usage130.includes('queueCurrentPvcCardForMore') &&
+                    bg132.includes('replacePassportBackground') &&
+                    bg132.includes('selfie_segmenter.tflite') &&
+                    tools132.includes('window.setTool3PhotoBackground'),
+                    'TEST 132.pvcAutoCutAndPassportBgRemover: 1-Click e-Aadhaar/e-PAN/Voter PDF Auto PVC Cut, 1-5 Card A4 Print Studio & AI Passport Background Remover verified'
+                );
+                passedCount += 1;
             }
 
             passedCount += cartridgeDirs81.length + 25;

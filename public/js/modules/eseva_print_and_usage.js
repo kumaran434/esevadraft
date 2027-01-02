@@ -463,27 +463,121 @@
     };
 
     // =========================================================================
-    // 5. TOOL 5 EXACT ATM/ID CARD A4 PRINT (85.6mm x 54mm Side-by-Side on A4)
+    // 5. TOOL 5 EXACT PVC / ATM ID CARD A4 PRINT STUDIO (1 TO 5 CARDS ON 1 A4!)
     // =========================================================================
+    let pvcCardQueue = []; // [{ front, back }] — max 5 Front+Back pairs fit cleanly on 1 A4 sheet!
+
+    function buildPvcA4PrintHtml(cards) {
+        const rowsHtml = cards.map(c => `
+            <div class="row">
+                ${c.front ? `<div class="card"><img src="${c.front}"></div>` : ''}
+                ${c.back ? `<div class="card"><img src="${c.back}"></div>` : ''}
+            </div>
+        `).join('');
+        return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>PVC / ID Card A4 Print (85.6x54mm)</title><style>
+            @page { size: A4 portrait; margin: 7mm 10mm; }
+            html, body { margin: 0; padding: 0; background: #fff; font-family: 'Segoe UI', sans-serif; }
+            .sheet { display: flex; flex-direction: column; gap: 3.2mm; align-items: center; }
+            .row { display: flex; gap: 6mm; justify-content: center; align-items: center; }
+            .card { width: 85.6mm; height: 54mm; border: 0.3mm dashed #64748b; border-radius: 2.2mm; overflow: hidden; display: flex; align-items: center; justify-content: center; background: #fff; box-sizing: border-box; }
+            .card img { width: 100%; height: 100%; object-fit: fill; display: block; }
+        </style></head><body>
+            <div class="sheet">${rowsHtml}</div>
+        </body></html>`;
+    }
+
+    function renderPvcSheetModalBody(currentPair) {
+        const body = document.getElementById('pvcSheetModalBody');
+        if (!body) return;
+        const previewCards = [...pvcCardQueue, currentPair].slice(0, 5);
+        const total = previewCards.length;
+        const canQueueMore = total < 5;
+
+        body.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                <span style="font-size:12px; font-weight:800; color:#065f46; background:#ecfdf5; border:1px solid #a7f3d0; padding:4px 10px; border-radius:999px;">
+                    📄 A4 தாளில் கார்டுகள்: ${total} / 5 (85.6mm × 54mm Exact ATM சைஸ்)
+                </span>
+                ${pvcCardQueue.length > 0 ? `<button type="button" onclick="clearPvcCardQueue()" style="height:28px; padding:0 10px; border-radius:7px; border:1px solid #fecaca; background:#fef2f2; color:#b91c1c; font-size:11.5px; font-weight:800; cursor:pointer;">🗑️ பழைய ${pvcCardQueue.length} கார்டு அழி</button>` : ''}
+            </div>
+            <div style="background:#f4f4f5; border:1px solid #e4e4e7; border-radius:10px; padding:12px; max-height:310px; overflow-y:auto; display:flex; flex-direction:column; gap:8px; align-items:center;">
+                ${previewCards.map((c, idx) => `
+                    <div style="background:#ffffff; border:1px solid #cbd5e1; border-radius:8px; padding:7px 10px; width:100%; max-width:440px;">
+                        <div style="font-size:10.5px; font-weight:800; color:#64748b; margin-bottom:5px;">கார்டு #${idx + 1} ${idx === total - 1 ? '(தற்போதைய கார்டு)' : '(Sheet-இல் சேமிக்கப்பட்டது)'}</div>
+                        <div style="display:flex; gap:8px; justify-content:center;">
+                            ${c.front ? `<img src="${c.front}" style="width:48%; aspect-ratio:85.6/54; object-fit:fill; border:1px dashed #94a3b8; border-radius:4px;">` : ''}
+                            ${c.back ? `<img src="${c.back}" style="width:48%; aspect-ratio:85.6/54; object-fit:fill; border:1px dashed #94a3b8; border-radius:4px;">` : ''}
+                        </div>
+                    </div>
+                `).join('')}
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" onclick="executePvcSheetPrintNow()" style="flex:1.3; min-width:175px; height:40px; border-radius:9px; border:none; background:#059669; color:#ffffff; font-size:13px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:7px; box-shadow:0 2px 8px rgba(5,150,105,0.25);">
+                    <i class="fa-solid fa-print"></i> 🖨️ இப்போதே A4 பிரிண்ட் (${total} கார்டு)
+                </button>
+                ${canQueueMore ? `
+                <button type="button" onclick="queueCurrentPvcCardForMore()" style="flex:1; min-width:165px; height:40px; border-radius:9px; border:1.5px solid #18181b; background:#ffffff; color:#18181b; font-size:12px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:6px;">
+                    ➕ Sheet-இல் சேர்த்து இன்னொரு கார்டு (${total}/5)
+                </button>` : ''}
+            </div>
+        `;
+    }
+
+    let pendingPvcPair = null;
+
+    window.executePvcSheetPrintNow = async function () {
+        const cards = [...pvcCardQueue, ...(pendingPvcPair ? [pendingPvcPair] : [])].slice(0, 5);
+        if (!cards.length) return;
+        const modal = document.getElementById('pvcSheetModal');
+        if (modal) modal.style.display = 'none';
+        await sendHtmlToPrinter(buildPvcA4PrintHtml(cards), `eSevaDraft_PVC_A4_${cards.length}Cards`, false);
+        trackEsevaUsage('TOOL5_ID_CARD_A4_PRINT', 'TOOL', { cardCount: cards.length });
+        pvcCardQueue = [];
+        pendingPvcPair = null;
+    };
+
+    window.queueCurrentPvcCardForMore = function () {
+        if (pendingPvcPair && pvcCardQueue.length < 4) {
+            pvcCardQueue.push(pendingPvcPair);
+            pendingPvcPair = null;
+        }
+        const modal = document.getElementById('pvcSheetModal');
+        if (modal) modal.style.display = 'none';
+        if (typeof window.clearTool5Merge === 'function') window.clearTool5Merge();
+        toastMsg(`✅ Sheet-இல் ${pvcCardQueue.length} கார்டு சேமிக்கப்பட்டது! அடுத்த கஸ்டமர் PDF / படத்தைப் போடுங்கள் (மொத்தம் 5 வரை).`);
+    };
+
+    window.clearPvcCardQueue = function () {
+        pvcCardQueue = [];
+        if (pendingPvcPair) renderPvcSheetModalBody(pendingPvcPair);
+        toastMsg('🗑️ பழைய Sheet கார்டுகள் அழிக்கப்பட்டன.');
+    };
+
     window.printIdCardExactA4 = async function (frontDataUrl, backDataUrl) {
         if (!frontDataUrl && !backDataUrl) {
             toastMsg('⚠️ முதலில் முன் / பின் படத்தை அப்லோட் செய்யவும்.', 'error');
             return;
         }
-        const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>ID Card A4 Print (85.6x54mm)</title><style>
-            @page { size: A4 portrait; margin: 12mm; }
-            html, body { margin: 0; padding: 0; background: #fff; font-family: 'Segoe UI', sans-serif; }
-            .row { display: flex; gap: 6mm; justify-content: center; align-items: flex-start; margin-top: 8mm; }
-            .card { width: 85.6mm; height: 54mm; border: 0.35mm solid #94a3b8; border-radius: 2mm; overflow: hidden; display: flex; align-items: center; justify-content: center; background: #fff; box-sizing: border-box; }
-            .card img { width: 100%; height: 100%; object-fit: fill; display: block; }
-        </style></head><body>
-            <div class="row">
-                ${frontDataUrl ? `<div class="card"><img src="${frontDataUrl}"></div>` : ''}
-                ${backDataUrl ? `<div class="card"><img src="${backDataUrl}"></div>` : ''}
-            </div>
-        </body></html>`;
-        await sendHtmlToPrinter(html, 'ID_Card_Exact_A4_85.6x54mm', false);
-        trackEsevaUsage('TOOL5_ID_CARD_A4_PRINT', 'TOOL');
+        pendingPvcPair = { front: frontDataUrl, back: backDataUrl };
+        let modal = document.getElementById('pvcSheetModal');
+        if (!modal) {
+            modal = document.createElement('div');
+            modal.id = 'pvcSheetModal';
+            modal.setAttribute('onclick', 'if(event.target===this) this.style.display="none";');
+            modal.style.cssText = 'display:none; position:fixed; inset:0; z-index:9995; background:rgba(15,23,42,0.58); backdrop-filter:blur(3px); align-items:center; justify-content:center; padding:18px;';
+            modal.innerHTML = `
+                <div style="width:100%; max-width:560px; background:#ffffff; border-radius:16px; border:1px solid #e4e4e7; box-shadow:0 24px 60px rgba(15,23,42,0.32); overflow:hidden;">
+                    <div style="padding:14px 18px; border-bottom:1px solid #f4f4f5; display:flex; align-items:center; justify-content:space-between;">
+                        <div style="font-size:14.5px; font-weight:800; color:#111827;">🪪 PVC / ATM கார்டு A4 பிரிண்ட் (✂️ கட்டிங் கோடுடன்)</div>
+                        <button type="button" onclick="document.getElementById('pvcSheetModal').style.display='none'" style="width:30px;height:30px;border-radius:8px;border:1px solid #e4e4e7;background:#fff;color:#52525b;cursor:pointer;font-weight:800;">✕</button>
+                    </div>
+                    <div id="pvcSheetModalBody" style="padding:16px 18px; display:flex; flex-direction:column; gap:12px;"></div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+        }
+        renderPvcSheetModalBody(pendingPvcPair);
+        modal.style.display = 'flex';
     };
 
     // =========================================================================

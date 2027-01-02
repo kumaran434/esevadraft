@@ -12,10 +12,86 @@
         back: { img: null, rot: 0, zoom: 1, crop: { x: 0.04, y: 0.04, w: 0.92, h: 0.92 }, name: '', drawInfo: null },
         layout: 'horizontal',
         targetKb: 200,
+        pvcPreset: 'eaadhaar',
         bound: false,
         drag: null,
         previewTimer: null
     };
+
+    // Official Indian Govt A4 PDF PVC Card Coordinates (Fine-tunable with crop handles!)
+    const PVC_PRESET_BOXES = {
+        eaadhaar: {
+            label: 'e-Aadhaar',
+            front: { x: 0.056, y: 0.676, w: 0.432, h: 0.256 },
+            back: { x: 0.512, y: 0.676, w: 0.432, h: 0.256 }
+        },
+        epan: {
+            label: 'e-PAN',
+            front: { x: 0.066, y: 0.692, w: 0.418, h: 0.246 },
+            back: { x: 0.516, y: 0.692, w: 0.418, h: 0.246 }
+        },
+        voter2p: {
+            label: 'Voter / 2-பக்க PDF',
+            front: { x: 0.04, y: 0.04, w: 0.92, h: 0.44 },
+            back: { x: 0.04, y: 0.52, w: 0.92, h: 0.44 }
+        }
+    };
+
+    window.selectTool5PvcPreset = function (presetKey, btnEl) {
+        state.pvcPreset = PVC_PRESET_BOXES[presetKey] ? presetKey : 'eaadhaar';
+        document.querySelectorAll('.tool5-pvc-preset').forEach(b => {
+            const active = b.getAttribute('data-pvc') === state.pvcPreset;
+            b.style.background = active ? '#18181b' : 'transparent';
+            b.style.color = active ? '#ffffff' : '#3f3f46';
+            b.style.fontWeight = active ? '800' : '700';
+        });
+        // If a PDF image is already loaded on both sides, immediately re-apply the chosen preset crop boxes!
+        if (state.front.img && state.back.img && state.front.isPvcPdf && state.back.isPvcPdf) {
+            const cfg = PVC_PRESET_BOXES[state.pvcPreset];
+            state.front.crop = { ...cfg.front };
+            state.back.crop = { ...cfg.back };
+            drawSideCanvas('front');
+            drawSideCanvas('back');
+            scheduleLivePreview();
+        }
+    };
+
+    async function openPdfDocWithPasswordPrompt(arrayBuf) {
+        const pdfjs = await ensurePdfJs();
+        let password = '';
+        for (let attempt = 0; attempt < 4; attempt++) {
+            try {
+                const params = { data: new Uint8Array(arrayBuf.slice(0)) };
+                if (password) params.password = password;
+                return await pdfjs.getDocument(params).promise;
+            } catch (err) {
+                const isPwdErr = err && (err.name === 'PasswordException' || /password/i.test(String(err.message || '')));
+                if (!isPwdErr) throw err;
+                const promptText = attempt === 0
+                    ? '🔒 இந்த PDF பாஸ்வேர்ட் பூட்டப்பட்டுள்ளது!\n\nபாஸ்வேர்டை உள்ளிடவும் (உதா: e-Aadhaar என்றால் பெயர் முதல் 4 எழுத்து CAPITAL + பிறந்த ஆண்டு: KUMR1995):'
+                    : '❌ பாஸ்வேர்ட் தவறானது — மீண்டும் சரியான PDF பாஸ்வேர்டை உள்ளிடவும்:';
+                const entered = window.prompt(promptText, '');
+                if (!entered) throw new Error('பாஸ்வேர்ட் உள்ளிடப்படவில்லை — செயல்பாடு ரத்து செய்யப்பட்டது.');
+                password = String(entered).trim();
+            }
+        }
+        throw new Error('PDF பாஸ்வேர்ட் தவறானது.');
+    }
+
+    async function renderPdfPageToImage(pdfDoc, pageNum, scale = 2.6) {
+        const page = await pdfDoc.getPage(pageNum);
+        const vp = page.getViewport({ scale });
+        const c = document.createElement('canvas');
+        c.width = Math.round(vp.width);
+        c.height = Math.round(vp.height);
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, c.width, c.height);
+        await page.render({ canvasContext: ctx, viewport: vp }).promise;
+        const img = new Image();
+        await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = c.toDataURL('image/png'); });
+        return img;
+    }
 
     function updateTool5ZoomLabel(side) {
         const lbl = document.getElementById(side === 'front' ? 'tool5FrontZoomLabel' : 'tool5BackZoomLabel');
@@ -380,18 +456,9 @@
     async function loadFileIntoImage(file) {
         if (!file) return null;
         if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name || '')) {
-            const pdfjs = await ensurePdfJs();
             const buf = await file.arrayBuffer();
-            const pdf = await pdfjs.getDocument({ data: buf }).promise;
-            const page = await pdf.getPage(1);
-            const vp = page.getViewport({ scale: 2.0 });
-            const c = document.createElement('canvas');
-            c.width = vp.width;
-            c.height = vp.height;
-            await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
-            const img = new Image();
-            await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = c.toDataURL('image/png'); });
-            return img;
+            const pdf = await openPdfDocWithPasswordPrompt(buf);
+            return await renderPdfPageToImage(pdf, 1, 2.2);
         }
         const url = URL.createObjectURL(file);
         const img = new Image();
@@ -402,6 +469,73 @@
             URL.revokeObjectURL(url);
         }
     }
+
+    window.handleTool5PvcPdfUpload = async function (inputOrFile) {
+        const file = inputOrFile instanceof File ? inputOrFile : (inputOrFile?.files?.[0] || null);
+        if (!file) return;
+        const btn = document.getElementById('btnTool5PvcPdfUpload');
+        const resBox = document.getElementById('tool5ResultBox');
+        const origHtml = btn ? btn.innerHTML : '';
+        if (resBox) resBox.innerHTML = '';
+        if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> கட் ஆகிறது...'; }
+
+        try {
+            const buf = await file.arrayBuffer();
+            const pdf = await openPdfDocWithPasswordPrompt(buf);
+            const numPages = pdf.numPages || 1;
+            const presetKey = state.pvcPreset || 'eaadhaar';
+            const cfg = PVC_PRESET_BOXES[presetKey] || PVC_PRESET_BOXES.eaadhaar;
+
+            const page1Img = await renderPdfPageToImage(pdf, 1, 2.8);
+            let page2Img = page1Img;
+            let useTwoPageAutoCrop = false;
+            if (presetKey === 'voter2p' && numPages >= 2) {
+                page2Img = await renderPdfPageToImage(pdf, 2, 2.8);
+                useTwoPageAutoCrop = true;
+            }
+
+            state.front.img = page1Img;
+            state.front.rot = 0;
+            state.front.zoom = useTwoPageAutoCrop ? 1 : 1.75;
+            state.front.name = `${file.name}_front`;
+            state.front.isPvcPdf = !useTwoPageAutoCrop;
+
+            state.back.img = page2Img;
+            state.back.rot = 0;
+            state.back.zoom = useTwoPageAutoCrop ? 1 : 1.75;
+            state.back.name = `${file.name}_back`;
+            state.back.isPvcPdf = !useTwoPageAutoCrop;
+
+            if (useTwoPageAutoCrop) {
+                applySmartAutoCropSide('front');
+                applySmartAutoCropSide('back');
+            } else {
+                state.front.crop = { ...cfg.front };
+                state.back.crop = { ...cfg.back };
+            }
+
+            ['front', 'back'].forEach(side => {
+                updateTool5ZoomLabel(side);
+                const emptyEl = document.getElementById(side === 'front' ? 'tool5FrontEmpty' : 'tool5BackEmpty');
+                const stageEl = document.getElementById(side === 'front' ? 'tool5FrontStage' : 'tool5BackStage');
+                if (emptyEl) emptyEl.style.display = 'none';
+                if (stageEl) stageEl.style.display = 'flex';
+                bindCanvasEvents(side);
+                drawSideCanvas(side);
+            });
+            scheduleLivePreview();
+
+            if (typeof window.trackEsevaUsage === 'function') window.trackEsevaUsage('TOOL5_PVC_AUTO_CUT', 'TOOL', { preset: presetKey });
+            if (typeof window.showInAppToast === 'function') {
+                window.showInAppToast(`✅ ${cfg.label} தானாக முன்+பின் கட் ஆனது! தேவைப்பட்டால் ஓரத்தை நகர்த்தி "🪪 PVC / A4 பிரிண்ட்" அழுத்தவும்.`);
+            }
+        } catch (err) {
+            if (resBox) resBox.innerHTML = `<div style="color:#dc2626;font-size:12px;font-weight:700;">⚠️ ${err.message || 'PDF கட் செய்ய முடியவில்லை'}</div>`;
+        } finally {
+            if (btn) { btn.disabled = false; btn.innerHTML = origHtml; }
+            if (inputOrFile && inputOrFile.value !== undefined) inputOrFile.value = '';
+        }
+    };
 
     function applySmartAutoCropSide(side) {
         const s = state[side];

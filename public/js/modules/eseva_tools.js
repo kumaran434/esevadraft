@@ -1698,7 +1698,11 @@
             img.onload = () => {
                 if (emptyPrompt) emptyPrompt.style.display = 'none';
                 if (stageWrap) stageWrap.style.display = 'flex';
+                tool3State.originalImgElement = img;
                 tool3State.imgElement = img;
+                tool3State.bgMode = 'original';
+                if (window.PassportBgRemover) window.PassportBgRemover.clearCache();
+                updateTool3BgPillUI('original');
                 tool3State.rotation = 0;
                 tool3State.zoom = 1;
                 tool3State._zoomFocus = { x: 0.5, y: 0.5 };
@@ -1709,6 +1713,55 @@
             img.src = e.target.result;
         };
         reader.readAsDataURL(file);
+    };
+
+    function updateTool3BgPillUI(activeBg) {
+        document.querySelectorAll('.tool3-bg-pill').forEach(btn => {
+            const isAct = btn.getAttribute('data-bg') === activeBg;
+            btn.style.background = isAct ? '#18181b' : '#ffffff';
+            btn.style.borderColor = isAct ? '#18181b' : '#d4d4d8';
+            btn.style.color = isAct ? '#ffffff' : (btn.getAttribute('data-bg') === 'blue' ? '#1d4ed8' : (btn.getAttribute('data-bg') === 'sky' ? '#0369a1' : '#18181b'));
+            btn.style.fontWeight = isAct ? '800' : '700';
+        });
+    }
+
+    window.setTool3PhotoBackground = async function (bgMode, btnEl) {
+        const baseImg = tool3State.originalImgElement || tool3State.imgElement;
+        if (!baseImg) {
+            if (typeof showInAppToast === 'function') showInAppToast('⚠️ முதலில் புகைப்படத்தை அப்லோட் செய்யவும்.', 'warn');
+            return;
+        }
+        const hint = document.getElementById('tool3BgStatusHint');
+        if (bgMode === 'original') {
+            tool3State.imgElement = baseImg;
+            tool3State.bgMode = 'original';
+            updateTool3BgPillUI('original');
+            if (hint) hint.textContent = '';
+            drawTool3CropStage();
+            return;
+        }
+        if (!window.PassportBgRemover || typeof window.PassportBgRemover.replacePassportBackground !== 'function') {
+            if (typeof showInAppToast === 'function') showInAppToast('⚠️ AI பின்னணி மாற்றி ஏற்றப்படவில்லை.', 'error');
+            return;
+        }
+        const allBtns = document.querySelectorAll('.tool3-bg-pill');
+        allBtns.forEach(b => { b.disabled = true; b.style.opacity = '0.6'; });
+        if (hint) hint.textContent = '⏳ AI மாற்றுகிறது...';
+        try {
+            const processedImg = await window.PassportBgRemover.replacePassportBackground(baseImg, bgMode);
+            tool3State.imgElement = processedImg;
+            tool3State.bgMode = bgMode;
+            updateTool3BgPillUI(bgMode);
+            if (hint) hint.textContent = '✅ தயார்';
+            drawTool3CropStage();
+            if (typeof window.trackEsevaUsage === 'function') window.trackEsevaUsage('TOOL3_AI_BG_REMOVE', 'TOOL', { bg: bgMode });
+        } catch (err) {
+            if (hint) hint.textContent = '';
+            updateTool3BgPillUI(tool3State.bgMode || 'original');
+            if (typeof showInAppToast === 'function') showInAppToast('⚠️ பின்னணி மாற்ற முடியவில்லை: ' + (err.message || 'இணைய இணைப்பைச் சரிபார்க்கவும்'), 'error');
+        } finally {
+            allBtns.forEach(b => { b.disabled = false; b.style.opacity = '1'; });
+        }
     };
 
     async function applySmartAutoCropTool3Internal(showToast = false) {
@@ -1794,7 +1847,13 @@
     };
 
     window.clearTool3Photo = function () {
+        tool3State.originalImgElement = null;
         tool3State.imgElement = null;
+        tool3State.bgMode = 'original';
+        if (window.PassportBgRemover) window.PassportBgRemover.clearCache();
+        updateTool3BgPillUI('original');
+        const bgHint = document.getElementById('tool3BgStatusHint');
+        if (bgHint) bgHint.textContent = '';
         tool3State.rotation = 0;
         tool3State.zoom = 1;
         tool3State._zoomFocus = { x: 0.5, y: 0.5 };
