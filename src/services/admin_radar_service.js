@@ -141,17 +141,20 @@ function getAppVersionSafe() {
 }
 
 function normalizeFingerprint(entry = {}) {
-    const svc = String(entry.serviceName || 'GENERAL').trim().toUpperCase().slice(0, 40);
-    const errType = String(entry.errorType || 'AUTOMATION_ERROR').trim().toUpperCase().slice(0, 40);
-    const step = String(entry.step || 'UNKNOWN_STEP').trim().toUpperCase().replace(/\d+/g, '#').slice(0, 48);
-    const msgKey = String(entry.errorMessage || '')
-        .toLowerCase()
-        .replace(/\b\d{4,}\b/g, '#')
-        .replace(/[^a-z\u0B80-\u0BFF\s]/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim()
-        .slice(0, 72);
-    return `${svc}|${errType}|${step}|${msgKey}`;
+    const cleanSlice = (s, maxLen) => String(s || '').slice(0, maxLen).replace(/[\uD800-\uDBFF]$/, '').trim();
+    const svc = cleanSlice(String(entry.serviceName || 'GENERAL').trim().toUpperCase(), 40);
+    const errType = cleanSlice(String(entry.errorType || 'AUTOMATION_ERROR').trim().toUpperCase(), 40);
+    const step = cleanSlice(String(entry.step || 'UNKNOWN_STEP').trim().toUpperCase().replace(/\d+/g, '#'), 48);
+    const msgKey = cleanSlice(
+        String(entry.errorMessage || '')
+            .toLowerCase()
+            .replace(/\b\d{4,}\b/g, '#')
+            .replace(/[^a-z\u0B80-\u0BFF\s]/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim(),
+        72
+    );
+    return `${svc}|${errType}|${step}|${msgKey}`.trim();
 }
 
 function isSilentErrorEntry(entry = {}) {
@@ -205,7 +208,7 @@ function groupRadarEntries(entries = [], resolvedMap = {}, dismissedMap = {}) {
         if (!item || typeof item !== 'object') continue;
         const fp = normalizeFingerprint(item);
         const ts = item.timestamp || new Date().toISOString();
-        const dismissedAt = dismissedMap[fp] || null;
+        const dismissedAt = dismissedMap[fp] || dismissedMap[fp.trim()] || null;
         // Skip historical entries already deleted by Admin (new occurrences strictly AFTER deletion still appear!)
         if (dismissedAt && String(ts) <= String(dismissedAt)) continue;
         const opName = String(item.operatorName || item.operatorKey || 'Operator').trim();
@@ -259,7 +262,7 @@ function groupRadarEntries(entries = [], resolvedMap = {}, dismissedMap = {}) {
     }
 
     const groups = Array.from(map.values()).map(g => {
-        const resolvedAt = resolvedMap[g.fingerprint] || null;
+        const resolvedAt = resolvedMap[g.fingerprint] || resolvedMap[String(g.fingerprint || '').trim()] || null;
         // Re-open automatically if a NEW occurrence arrived strictly AFTER the Founder resolved it!
         const isResolved = Boolean(resolvedAt && String(g.lastSeenAt) <= String(resolvedAt));
         return {
