@@ -2086,181 +2086,181 @@
                     </div>
 
                     <!-- ================================================================== -->
-                    <!-- TOOL 4 PANE: DIGITAL SIGNATURE (DRAW, TYPE, OR PHOTO UPLOAD)       -->
+                    <!-- TOOL 4 PANE: DIGITAL SIGNATURE (APPLE-CLEAN 2-STEP STUDIO)         -->
                     <!-- ================================================================== -->
-                    <div id="toolPane-digital-sign" style="display: none; background: #ffffff; border-radius: 14px; padding: 18px; border: 1px solid #e4e4e7;">
-                        
-                        <!-- 3 Signature Mode Selector Tabs (Unified Monochrome Black Active) + Quick Document Upload -->
-                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 10px;">
-                            <div style="display: inline-flex; background: #f4f4f5; padding: 4px; border-radius: 10px; gap: 4px; flex-wrap: wrap; border: 1px solid #e4e4e7;">
-                                <button type="button" id="btnTool4ModeDraw" onclick="switchTool4SigMode('draw')" style="height: 34px; padding: 0 14px; border: none; border-radius: 8px; background: #18181b; color: #ffffff; font-size: 12px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
-                                    <i class="fa-solid fa-pen-nib"></i> 1. வரைக (Draw)
-                                </button>
-                                <button type="button" id="btnTool4ModeType" onclick="switchTool4SigMode('type')" style="height: 34px; padding: 0 14px; border: none; border-radius: 8px; background: transparent; color: #3f3f46; font-size: 12px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
-                                    <i class="fa-solid fa-keyboard"></i> 2. டைப் செய்க (Type)
-                                </button>
-                                <button type="button" id="btnTool4ModeUpload" onclick="switchTool4SigMode('upload')" style="height: 34px; padding: 0 14px; border: none; border-radius: 8px; background: transparent; color: #3f3f46; font-size: 12px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
-                                    <i class="fa-solid fa-camera"></i> 3. கையொப்பப் போட்டோ
-                                </button>
-                                <button type="button" onclick="document.getElementById('tool4DocSignInput').click()" style="height: 34px; padding: 0 14px; border: 1px solid #d4d4d8; border-radius: 8px; background: #ffffff; color: #18181b; font-size: 12px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
-                                    <i class="fa-solid fa-file-arrow-up" style="color: #059669;"></i> 📄 ஆவணம் அப்லோட் (Sign Document)
-                                </button>
-                            </div>
+                    <div id="toolPane-digital-sign" style="display: none; background: transparent;">
 
-                            <!-- Ink Color Circles + Clear Icon -->
-                            <div style="display: flex; gap: 8px; align-items: center;">
-                                <button type="button" class="tool4-pen-btn" onclick="setTool4PenColor('#0f2996', this)" title="Blue Ink" style="width: 26px; height: 26px; border-radius: 50%; background: #0f2996; border: 2px solid white; cursor: pointer; outline: 3px solid #10b981;"></button>
-                                <button type="button" class="tool4-pen-btn" onclick="setTool4PenColor('#0f172a', this)" title="Black Ink" style="width: 26px; height: 26px; border-radius: 50%; background: #0f172a; border: 2px solid white; cursor: pointer;"></button>
-                                <button type="button" class="tool4-pen-btn" onclick="setTool4PenColor('#15803d', this)" title="Green Ink" style="width: 26px; height: 26px; border-radius: 50%; background: #15803d; border: 2px solid white; cursor: pointer;"></button>
-                                <button type="button" onclick="clearTool4SignaturePad()" title="அழி (Clear)" style="width: 32px; height: 32px; background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; border-radius: 8px; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;">
-                                    <i class="fa-solid fa-eraser"></i>
-                                </button>
-                            </div>
-                        </div>
+                        <!-- STEP 1 CARD: CREATE SIGNATURE (DRAW / TYPE / PHOTO) -->
+                        <div style="background: #ffffff; border: 1px solid #e4e4e7; border-radius: 14px; padding: 16px; margin-bottom: 12px;">
+                            <!-- Header Row: Clean 3-Mode Segmented Control + Ink Color Circles & Clear -->
+                            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
+                                <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                                    <span style="width: 22px; height: 22px; border-radius: 50%; background: #18181b; color: #ffffff; font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center;">1</span>
+                                    <div style="display: inline-flex; background: #f4f4f5; padding: 3px; border-radius: 9px; gap: 2px; border: 1px solid #e4e4e7;">
+                                        <button type="button" id="btnTool4ModeDraw" onclick="switchTool4SigMode('draw')" style="height: 30px; padding: 0 13px; border: none; border-radius: 7px; background: #18181b; color: #ffffff; font-size: 12px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
+                                            <i class="fa-solid fa-pen-nib" style="font-size: 11px;"></i> வரைக
+                                        </button>
+                                        <button type="button" id="btnTool4ModeType" onclick="switchTool4SigMode('type')" style="height: 30px; padding: 0 13px; border: none; border-radius: 7px; background: transparent; color: #3f3f46; font-size: 12px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
+                                            <i class="fa-solid fa-keyboard" style="font-size: 11px;"></i> டைப்
+                                        </button>
+                                        <button type="button" id="btnTool4ModeUpload" onclick="switchTool4SigMode('upload')" style="height: 30px; padding: 0 13px; border: none; border-radius: 7px; background: transparent; color: #3f3f46; font-size: 12px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
+                                            <i class="fa-solid fa-camera" style="font-size: 11px;"></i> போட்டோ
+                                        </button>
+                                    </div>
+                                </div>
 
-                        <!-- MODE A: DRAW SIGNATURE BOX -->
-                        <div id="tool4PaneDraw" style="display: block; margin-bottom: 10px;">
-                            <div style="border: 1.5px dashed #10b981; background: #ffffff; border-radius: 12px; padding: 6px; text-align: center;">
-                                <canvas id="tool4SigDrawCanvas" width="700" height="145" style="width: 100%; height: 140px; background: #ffffff; border-radius: 8px; cursor: crosshair; touch-action: none;"></canvas>
-                            </div>
-                        </div>
-
-                        <!-- MODE B: TYPE SIGNATURE BOX (NEW!) -->
-                        <div id="tool4PaneType" style="display: none; margin-bottom: 14px;">
-                            <div style="border: 1.5px dashed #10b981; background: #fafafa; border-radius: 12px; padding: 16px;">
-                                <input type="text" id="tool4TypeSigInput" placeholder="உங்கள் பெயரை இங்கே டைப் செய்யவும் (எ.கா: Kumaran K)" oninput="renderTypedSignatures(this.value)" style="width: 100%; height: 42px; padding: 0 14px; border: 1.5px solid #059669; border-radius: 8px; font-size: 15px; font-weight: 700; box-sizing: border-box; margin-bottom: 12px; outline: none; background: white;">
-                                <div id="tool4TypedStylesGrid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px;"></div>
-                            </div>
-                        </div>
-
-                        <!-- MODE C: UPLOAD SIGNATURE PHOTO BOX -->
-                        <div id="tool4PaneUpload" style="display: none; margin-bottom: 14px;">
-                            <input type="file" id="tool4WhitePaperSigInput" accept="image/*" style="display: none;" onchange="handleTool4WhitePaperSigUpload(this)">
-                            <div onclick="document.getElementById('tool4WhitePaperSigInput').click()" style="border: 1.5px dashed #10b981; background: #ecfdf5; border-radius: 12px; padding: 24px 16px; text-align: center; cursor: pointer;">
-                                <i class="fa-solid fa-camera" style="font-size: 28px; color: #059669; margin-bottom: 6px; display: block;"></i>
-                                <div style="font-size: 14.5px; font-weight: 800; color: #111827;">வெள்ளைத் தாளில் போட்ட கையொப்பப் போட்டோவை அப்லோட் செய்க</div>
-                                <div style="font-size: 11.5px; color: #047857; margin-top: 2px;">வெள்ளை பின்னணி தானாகவே நீக்கப்பட்டு தெளிவான கையொப்பமாக மாறும்</div>
-                            </div>
-                            <div style="display: flex; align-items: center; gap: 10px; margin-top: 10px; background: #fafafa; padding: 8px 12px; border-radius: 8px; border: 1px solid #e4e4e7;">
-                                <span style="font-size: 11.5px; font-weight: 700; color: #3f3f46;">துல்லியம்:</span>
-                                <input type="range" id="tool4CleanThresholdRange" min="110" max="230" value="180" onchange="handleTool4WhitePaperSigUpload()" style="flex: 1;">
-                                <select id="tool4CleanInkSelect" onchange="handleTool4WhitePaperSigUpload()" style="height: 30px; padding: 0 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 11.5px; font-weight: 700;">
-                                    <option value="blue">Blue Ink</option>
-                                    <option value="black">Black Ink</option>
-                                    <option value="original">Original</option>
-                                </select>
-                            </div>
-                            <div id="tool4CleanSigStatus" style="font-size: 11.5px; color: #475569; margin-top: 6px;"></div>
-                        </div>
-
-                        <!-- STEP 1 ACTIVE SIGNATURE PREVIEW & STANDALONE DOWNLOAD BAR -->
-                        <div style="background: repeating-conic-gradient(#f1f5f9 0% 25%, #ffffff 0% 50%) 50% / 16px 16px; border: 1px solid #e4e4e7; border-radius: 12px; padding: 8px 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
-                            <div style="display: flex; align-items: center; gap: 12px; flex: 1; min-width: 200px; min-height: 48px;">
-                                <span style="background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; padding: 4px 10px; border-radius: 6px; font-size: 11.5px; font-weight: 800; white-space: nowrap;">
-                                    படி 1: தயாரான கையொப்பம்
-                                </span>
-                                <div style="flex: 1; display: flex; align-items: center; justify-content: center;">
-                                    <img id="tool4ActiveSigPreviewImg" src="" style="max-height: 48px; max-width: 220px; object-fit: contain; display: none;">
-                                    <span id="tool4ActiveSigEmptyHint" style="font-size: 12px; color: #94a3b8; font-weight: 700;">✍️ மேலே கையொப்பம் வரையவும் / டைப் செய்யவும் / அப்லோட் செய்யவும்</span>
+                                <!-- Ink Color Circles + Clear Icon -->
+                                <div style="display: flex; gap: 8px; align-items: center;">
+                                    <button type="button" class="tool4-pen-btn" onclick="setTool4PenColor('#0f2996', this)" title="நீல மை" style="width: 22px; height: 22px; border-radius: 50%; background: #0f2996; border: 2px solid #ffffff; cursor: pointer; outline: 2px solid #18181b; outline-offset: 1px;"></button>
+                                    <button type="button" class="tool4-pen-btn" onclick="setTool4PenColor('#0f172a', this)" title="கருப்பு மை" style="width: 22px; height: 22px; border-radius: 50%; background: #0f172a; border: 2px solid #ffffff; cursor: pointer;"></button>
+                                    <button type="button" class="tool4-pen-btn" onclick="setTool4PenColor('#15803d', this)" title="பச்சை மை" style="width: 22px; height: 22px; border-radius: 50%; background: #15803d; border: 2px solid #ffffff; cursor: pointer;"></button>
+                                    <div style="width: 1px; height: 18px; background: #e4e4e7; margin: 0 2px;"></div>
+                                    <button type="button" onclick="clearTool4SignaturePad()" title="அழி (Clear)" style="width: 30px; height: 30px; background: #ffffff; color: #71717a; border: 1px solid #e4e4e7; border-radius: 8px; font-size: 12px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;">
+                                        <i class="fa-solid fa-eraser"></i>
+                                    </button>
                                 </div>
                             </div>
-                            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                                <button type="button" onclick="downloadActiveTransparentSignature()" title="வெறும் கையொப்பம் மட்டும் PNG ஆக" style="height: 34px; padding: 0 12px; background: #ffffff; color: #18181b; border: 1px solid #d4d4d8; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
-                                    <i class="fa-solid fa-download"></i> கையொப்பம் PNG
-                                </button>
-                                <button type="button" onclick="downloadActiveSignatureAsGovtJpg()" title="வெறும் கையொப்பம் மட்டும் <20KB JPG ஆக" style="height: 34px; padding: 0 12px; background: #18181b; color: #ffffff; border: none; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
-                                    <i class="fa-solid fa-file-image"></i> கையொப்பம் JPG (&lt;20 KB)
-                                </button>
+
+                            <!-- MODE A: DRAW SIGNATURE PAD -->
+                            <div id="tool4PaneDraw" style="display: block; margin-bottom: 12px;">
+                                <div style="position: relative; border: 1px solid #e4e4e7; background: #fafafa; border-radius: 12px; padding: 6px; text-align: center;">
+                                    <canvas id="tool4SigDrawCanvas" width="700" height="145" style="width: 100%; height: 138px; background: #ffffff; border-radius: 8px; cursor: crosshair; touch-action: none; display: block;"></canvas>
+                                    <div style="position: absolute; bottom: 26px; left: 28px; right: 28px; border-bottom: 1px dashed #e4e4e7; pointer-events: none;"></div>
+                                </div>
+                            </div>
+
+                            <!-- MODE B: TYPE SIGNATURE -->
+                            <div id="tool4PaneType" style="display: none; margin-bottom: 12px;">
+                                <div style="border: 1px solid #e4e4e7; background: #fafafa; border-radius: 12px; padding: 14px;">
+                                    <input type="text" id="tool4TypeSigInput" placeholder="பெயரை டைப் செய்க (எ.கா: Kumaran K)" oninput="renderTypedSignatures(this.value)" style="width: 100%; height: 40px; padding: 0 14px; border: 1px solid #d4d4d8; border-radius: 8px; font-size: 14px; font-weight: 700; box-sizing: border-box; margin-bottom: 12px; outline: none; background: #ffffff; color: #0f172a;">
+                                    <div id="tool4TypedStylesGrid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px;"></div>
+                                </div>
+                            </div>
+
+                            <!-- MODE C: UPLOAD SIGNATURE PHOTO -->
+                            <div id="tool4PaneUpload" style="display: none; margin-bottom: 12px;">
+                                <input type="file" id="tool4WhitePaperSigInput" accept="image/*" style="display: none;" onchange="handleTool4WhitePaperSigUpload(this)">
+                                <div onclick="document.getElementById('tool4WhitePaperSigInput').click()" style="border: 1.5px dashed #d4d4d8; background: #fafafa; border-radius: 12px; padding: 22px 16px; text-align: center; cursor: pointer;">
+                                    <i class="fa-solid fa-camera" style="font-size: 22px; color: #18181b; margin-bottom: 6px; display: block;"></i>
+                                    <div style="font-size: 13.5px; font-weight: 800; color: #18181b;">கையொப்பப் போட்டோ அப்லோட்</div>
+                                    <div style="font-size: 11.5px; color: #71717a; margin-top: 2px;">வெள்ளை பின்னணி தானாக நீங்கும்</div>
+                                </div>
+                                <div style="display: flex; align-items: center; gap: 10px; margin-top: 8px; background: #fafafa; padding: 7px 12px; border-radius: 8px; border: 1px solid #e4e4e7;">
+                                    <span style="font-size: 11.5px; font-weight: 700; color: #52525b;">துல்லியம்</span>
+                                    <input type="range" id="tool4CleanThresholdRange" min="110" max="230" value="180" onchange="handleTool4WhitePaperSigUpload()" style="flex: 1;">
+                                    <select id="tool4CleanInkSelect" onchange="handleTool4WhitePaperSigUpload()" style="height: 28px; padding: 0 8px; border: 1px solid #d4d4d8; border-radius: 6px; font-size: 11.5px; font-weight: 700; background: #ffffff;">
+                                        <option value="blue">Blue Ink</option>
+                                        <option value="black">Black Ink</option>
+                                        <option value="original">Original</option>
+                                    </select>
+                                </div>
+                                <div id="tool4CleanSigStatus" style="font-size: 11.5px; color: #52525b; margin-top: 5px;"></div>
+                            </div>
+
+                            <!-- INTEGRATED CLEAN PREVIEW & STANDALONE SAVE FOOTER -->
+                            <div style="background: #fafafa; border: 1px solid #f1f5f9; border-radius: 10px; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                                <div style="display: flex; align-items: center; gap: 10px; flex: 1; min-width: 180px; min-height: 38px;">
+                                    <span style="font-size: 11px; font-weight: 700; color: #71717a; white-space: nowrap;">முன்னோட்டம்</span>
+                                    <div style="flex: 1; display: flex; align-items: center; justify-content: flex-start;">
+                                        <img id="tool4ActiveSigPreviewImg" src="" style="max-height: 38px; max-width: 180px; object-fit: contain; display: none;">
+                                        <span id="tool4ActiveSigEmptyHint" style="font-size: 11.5px; color: #a1a1aa; font-weight: 600;">கையொப்பம் இங்கே தெரியும்</span>
+                                    </div>
+                                </div>
+                                <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                                    <button type="button" onclick="downloadActiveTransparentSignature()" title="வெறும் கையொப்பம் PNG" style="height: 32px; padding: 0 12px; background: #ffffff; color: #18181b; border: 1px solid #d4d4d8; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
+                                        <i class="fa-solid fa-download" style="font-size: 10.5px;"></i> PNG
+                                    </button>
+                                    <button type="button" onclick="downloadActiveSignatureAsGovtJpg()" title="வெறும் கையொப்பம் <20KB JPG" style="height: 32px; padding: 0 12px; background: #18181b; color: #ffffff; border: none; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
+                                        <i class="fa-solid fa-file-image" style="font-size: 10.5px;"></i> JPG (&lt;20 KB)
+                                    </button>
+                                </div>
                             </div>
                         </div>
 
-                        <!-- ========================================================================= -->
-                        <!-- STEP 2 & 3: UPLOAD DOCUMENT -> PLACE SIGNATURE -> DOWNLOAD FULL DOCUMENT  -->
-                        <!-- ========================================================================= -->
-                        <div style="border: 1.5px solid #a7f3d0; background: #fafafa; border-radius: 14px; padding: 16px;">
+                        <!-- STEP 2 CARD: PLACE SIGNATURE ON DOCUMENT -->
+                        <div style="background: #ffffff; border: 1px solid #e4e4e7; border-radius: 14px; padding: 16px;">
                             <input type="file" id="tool4DocSignInput" accept="image/*,.pdf,application/pdf,.jpg,.jpeg,.png,.webp" style="display: none;" onchange="handleTool4DocSignSelected(this)">
 
                             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">
                                 <div style="display: flex; align-items: center; gap: 8px;">
-                                    <span style="background: #059669; color: white; padding: 4px 10px; border-radius: 6px; font-size: 11.5px; font-weight: 800;">
-                                        படி 2 &amp; 3: ஆவணத்தில் கையொப்பம் இட்டு முழு ஆவணத்தையும் பதிவிறக்குக
-                                    </span>
+                                    <span style="width: 22px; height: 22px; border-radius: 50%; background: #18181b; color: #ffffff; font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center;">2</span>
+                                    <span style="font-size: 13.5px; font-weight: 800; color: #18181b;">ஆவணத்தில் கையொப்பம் இடு</span>
                                 </div>
                                 <div style="display: flex; align-items: center; gap: 6px;">
-                                    <button type="button" id="btnTool4ChangeDoc" onclick="document.getElementById('tool4DocSignInput').click()" style="display: none; height: 30px; padding: 0 12px; background: white; color: #065f46; border: 1px solid #a7f3d0; border-radius: 6px; font-size: 11.5px; font-weight: 800; cursor: pointer; align-items: center; gap: 5px;">
-                                        <i class="fa-solid fa-folder-open"></i> வேறு ஆவணம் மாற்று
+                                    <button type="button" id="btnTool4ChangeDoc" onclick="document.getElementById('tool4DocSignInput').click()" style="display: none; height: 30px; padding: 0 11px; background: #ffffff; color: #18181b; border: 1px solid #d4d4d8; border-radius: 7px; font-size: 11.5px; font-weight: 700; cursor: pointer; align-items: center; gap: 5px;">
+                                        <i class="fa-solid fa-folder-open"></i> மாற்று
                                     </button>
-                                    <button type="button" id="btnTool4RemoveDoc" onclick="clearTool4UploadedDoc()" style="display: none; height: 30px; padding: 0 11px; background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; border-radius: 6px; font-size: 11.5px; font-weight: 800; cursor: pointer; align-items: center; gap: 5px;">
-                                        <i class="fa-solid fa-trash-can"></i> ஆவணத்தை நீக்கு
+                                    <button type="button" id="btnTool4RemoveDoc" onclick="clearTool4UploadedDoc()" style="display: none; height: 30px; padding: 0 11px; background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; border-radius: 7px; font-size: 11.5px; font-weight: 700; cursor: pointer; align-items: center; gap: 5px;">
+                                        <i class="fa-solid fa-trash-can"></i> நீக்கு
                                     </button>
                                 </div>
                             </div>
 
-                            <!-- Empty Upload Prompt for Document -->
-                            <div id="tool4DocEmptyPrompt" onclick="document.getElementById('tool4DocSignInput').click()" ondragover="event.preventDefault(); this.style.borderColor='#059669';" ondragleave="this.style.borderColor='#d4d4d8';" ondrop="event.preventDefault(); if(event.dataTransfer.files.length) handleTool4DocSignSelected(event.dataTransfer.files[0]);" style="border: 1.5px dashed #d4d4d8; background: white; border-radius: 12px; padding: 26px 16px; text-align: center; cursor: pointer;">
-                                <div style="width: 48px; height: 48px; border-radius: 12px; background: #ecfdf5; border: 1px solid #d1fae5; color: #059669; display: inline-flex; align-items: center; justify-content: center; font-size: 21px; margin-bottom: 10px;">
+                            <!-- Clean Minimal Document Upload Prompt -->
+                            <div id="tool4DocEmptyPrompt" onclick="document.getElementById('tool4DocSignInput').click()" ondragover="event.preventDefault(); this.style.borderColor='#18181b';" ondragleave="this.style.borderColor='#d4d4d8';" ondrop="event.preventDefault(); if(event.dataTransfer.files.length) handleTool4DocSignSelected(event.dataTransfer.files[0]);" style="border: 1.5px dashed #d4d4d8; background: #fafafa; border-radius: 12px; padding: 24px 16px; text-align: center; cursor: pointer; transition: border-color 0.15s;">
+                                <div style="width: 42px; height: 42px; border-radius: 10px; background: #ffffff; border: 1px solid #e4e4e7; color: #18181b; display: inline-flex; align-items: center; justify-content: center; font-size: 18px; margin-bottom: 8px;">
                                     <i class="fa-solid fa-file-signature"></i>
                                 </div>
-                                <div style="font-size: 15px; font-weight: 800; color: #0f172a; margin-bottom: 4px;">
-                                    📄 கையொப்பமிட வேண்டிய ஆவணத்தை அப்லோட் செய்க (PDF / JPG / PNG)
+                                <div style="font-size: 14px; font-weight: 800; color: #18181b; margin-bottom: 2px;">
+                                    ஆவணம் அப்லோட் (PDF / JPG / PNG)
                                 </div>
-                                <div style="font-size: 11.5px; color: #64748b;">
-                                    ஆவணத்தை அப்லோட் செய்து, மேலே உள்ள கையொப்பத்தை மவுஸால் இழுத்துச் சரியான இடத்தில் வைத்து, கையொப்பமிட்ட முழு ஆவணத்தையும் பதிவிறக்கலாம்!
+                                <div style="font-size: 11.5px; color: #71717a;">
+                                    கிளிக் அல்லது இழுத்துப் போடவும்
                                 </div>
                             </div>
                             <div id="tool4DocLoadStatus" style="display: none; margin-top: 10px;"></div>
 
                             <!-- Interactive Document + Draggable Signature Stage -->
-                            <div id="tool4DocSignStageWrap" style="display: none; flex-direction: column; gap: 12px;">
-                                <!-- Top Bar: Page Pills (for Multi-Page PDF) + Signature Controls -->
-                                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; background: white; padding: 10px 12px; border-radius: 10px; border: 1px solid #d1fae5;">
+                            <div id="tool4DocSignStageWrap" style="display: none; flex-direction: column; gap: 10px;">
+                                <!-- Clean Neutral Toolbar: Page Pills + Signature Controls -->
+                                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; background: #fafafa; padding: 8px 12px; border-radius: 10px; border: 1px solid #e4e4e7;">
                                     <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                                        <span id="tool4DocFileNameBadge" style="font-size: 12px; font-weight: 800; color: #065f46;">document.pdf</span>
+                                        <span id="tool4DocFileNameBadge" style="font-size: 12px; font-weight: 700; color: #18181b;">document.pdf</span>
                                         <div id="tool4DocPagePills" style="display: flex; gap: 4px; flex-wrap: wrap;"></div>
                                     </div>
-                                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                                        <div style="display: flex; align-items: center; gap: 5px; background: #f8fafc; padding: 4px 10px; border-radius: 7px; border: 1px solid #cbd5e1;">
-                                            <span style="font-size: 11px; font-weight: 800; color: #475569;">கையொப்ப அளவு:</span>
-                                            <input type="range" id="tool4SigScaleSlider" min="40" max="360" value="150" oninput="resizeTool4PlacedSignature(this.value)" style="width: 95px; cursor: pointer;">
+                                    <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                                        <div style="display: flex; align-items: center; gap: 5px; background: #ffffff; padding: 3px 9px; border-radius: 7px; border: 1px solid #e4e4e7;">
+                                            <span style="font-size: 11px; font-weight: 700; color: #52525b;">அளவு</span>
+                                            <input type="range" id="tool4SigScaleSlider" min="40" max="360" value="150" oninput="resizeTool4PlacedSignature(this.value)" style="width: 85px; cursor: pointer;">
                                         </div>
-                                        <button type="button" id="btnTool4CopySigAllPages" onclick="applyTool4SignatureToAllPages()" style="display: none; height: 30px; padding: 0 10px; background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; border-radius: 6px; font-size: 11px; font-weight: 800; cursor: pointer;">
-                                            📌 அனைத்துப் பக்கங்களிலும் இடு
+                                        <button type="button" id="btnTool4CopySigAllPages" onclick="applyTool4SignatureToAllPages()" style="display: none; height: 28px; padding: 0 9px; background: #ffffff; color: #18181b; border: 1px solid #d4d4d8; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer;">
+                                            அனைத்துப் பக்கமும்
                                         </button>
-                                        <button type="button" onclick="addAnotherTool4SignatureOnPage()" title="இதே பக்கத்தில் மேலும் ஒரு கையொப்பம் சேர்" style="height: 30px; padding: 0 10px; background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; border-radius: 6px; font-size: 11px; font-weight: 800; cursor: pointer;">
-                                            + மேலும் 1 கையொப்பம்
+                                        <button type="button" onclick="addAnotherTool4SignatureOnPage()" title="மேலும் 1 கையொப்பம்" style="height: 28px; padding: 0 9px; background: #ffffff; color: #047857; border: 1px solid #a7f3d0; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer;">
+                                            + கையொப்பம்
                                         </button>
-                                        <button type="button" onclick="removeSelectedTool4SignatureFromPage()" title="தேர்ந்தெடுத்த கையொப்பத்தை நீக்கு" style="height: 30px; padding: 0 10px; background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; border-radius: 6px; font-size: 11px; font-weight: 800; cursor: pointer;">
-                                            🗑️ கையொப்பம் நீக்கு
+                                        <button type="button" onclick="removeSelectedTool4SignatureFromPage()" title="தேர்ந்தெடுத்த கையொப்பத்தை நீக்கு" style="height: 28px; padding: 0 9px; background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer;">
+                                            <i class="fa-solid fa-trash-can"></i>
                                         </button>
                                     </div>
                                 </div>
 
-                                <!-- Live Document Canvas where operator drags/resizes signature -->
-                                <div style="display: flex; flex-direction: column; align-items: center; background: #0f172a; border-radius: 12px; padding: 12px; border: 2px solid #334155; overflow: auto; max-height: 540px;">
-                                    <canvas id="tool4DocSignCanvas" width="640" height="860" style="max-width: 100%; height: auto; background: white; border-radius: 6px; box-shadow: 0 10px 25px rgba(0,0,0,0.35); touch-action: none; cursor: move;"></canvas>
+                                <!-- Live Document Canvas -->
+                                <div style="display: flex; flex-direction: column; align-items: center; background: #18181b; border-radius: 10px; padding: 12px; border: 1px solid #27272a; overflow: auto; max-height: 540px;">
+                                    <canvas id="tool4DocSignCanvas" width="640" height="860" style="max-width: 100%; height: auto; background: #ffffff; border-radius: 6px; box-shadow: 0 8px 22px rgba(0,0,0,0.35); touch-action: none; cursor: move;"></canvas>
                                 </div>
-                                <div style="font-size: 11.5px; color: #047857; font-weight: 700; text-align: center;">
-                                    🖱️ <b>மவுஸால் கையொப்பத்தை இழுத்து (Drag)</b> ஆவணத்தில் எந்த இடத்தில் வேண்டுமானாலும் வைக்கலாம். மூலைகளை இழுத்து (Resize) அளவை மாற்றலாம்!
+                                <div style="font-size: 11.5px; color: #71717a; font-weight: 600; text-align: center;">
+                                    கையொப்பத்தை இழுத்து சரியான இடத்தில் வைக்கவும்
                                 </div>
 
-                                <!-- Bottom Action Bar: Download Full Signed Document (PDF or JPG) -->
-                                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; background: white; padding: 12px 14px; border-radius: 10px; border: 1px solid #d1fae5;">
+                                <!-- Bottom Action Bar: Download Full Signed Document -->
+                                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; background: #fafafa; padding: 10px 12px; border-radius: 10px; border: 1px solid #e4e4e7;">
                                     <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                                        <span style="font-size: 12px; font-weight: 800; color: #334155;">PDF அளவு:</span>
-                                        <select id="tool4SignedDocKbSelect" style="height: 36px; padding: 0 10px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 12px; font-weight: 700; background: #f8fafc;">
-                                            <option value="200" selected>&lt; 200 KB (TNeGA போர்ட்டல்)</option>
-                                            <option value="100">&lt; 100 KB (TNPDS போர்ட்டல்)</option>
+                                        <span style="font-size: 11.5px; font-weight: 700; color: #52525b;">PDF அளவு</span>
+                                        <select id="tool4SignedDocKbSelect" style="height: 34px; padding: 0 10px; border: 1px solid #d4d4d8; border-radius: 8px; font-size: 12px; font-weight: 700; background: #ffffff; color: #18181b;">
+                                            <option value="200" selected>&lt; 200 KB (TNeGA)</option>
+                                            <option value="100">&lt; 100 KB (TNPDS)</option>
                                             <option value="300">&lt; 300 KB</option>
                                             <option value="500">&lt; 500 KB</option>
-                                            <option value="0">அசல் தரம் (High Quality)</option>
+                                            <option value="0">அசல் தரம்</option>
                                         </select>
                                     </div>
                                     <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                                        <button type="button" id="btnTool4DownloadSignedJpg" onclick="downloadTool4SignedDocumentJpg()" style="height: 38px; padding: 0 16px; background: #18181b; color: #ffffff; border: none; border-radius: 8px; font-size: 12.5px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
-                                            <i class="fa-solid fa-file-image"></i> 🖼️ கையொப்பமிட்ட ஆவணம் (JPG) பதிவிறக்கு
+                                        <button type="button" id="btnTool4DownloadSignedJpg" onclick="downloadTool4SignedDocumentJpg()" style="height: 36px; padding: 0 14px; background: #18181b; color: #ffffff; border: none; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
+                                            <i class="fa-solid fa-file-image"></i> JPG பதிவிறக்கு
                                         </button>
-                                        <button type="button" id="btnTool4DownloadSignedPdf" onclick="downloadTool4SignedDocumentPdf()" style="height: 38px; padding: 0 20px; background: #059669; color: #ffffff; border: none; border-radius: 8px; font-size: 13px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 2px 8px rgba(5,150,105,0.28);">
-                                            <i class="fa-solid fa-file-pdf"></i> 📥 கையொப்பமிட்ட முழு ஆவணம் (PDF) பதிவிறக்கு
+                                        <button type="button" id="btnTool4DownloadSignedPdf" onclick="downloadTool4SignedDocumentPdf()" style="height: 36px; padding: 0 18px; background: #059669; color: #ffffff; border: none; border-radius: 8px; font-size: 12.5px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
+                                            <i class="fa-solid fa-file-pdf"></i> PDF பதிவிறக்கு
                                         </button>
                                     </div>
                                 </div>

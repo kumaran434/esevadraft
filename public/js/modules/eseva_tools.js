@@ -2499,8 +2499,9 @@
             b.style.transform = 'scale(1)';
         });
         if (btnEl) {
-            btnEl.style.outline = '3px solid #10b981';
-            btnEl.style.transform = 'scale(1.1)';
+            btnEl.style.outline = '2px solid #18181b';
+            btnEl.style.outlineOffset = '1px';
+            btnEl.style.transform = 'scale(1.08)';
         }
         if (tool4State.mode === 'type') {
             const input = document.getElementById('tool4TypeSigInput');
