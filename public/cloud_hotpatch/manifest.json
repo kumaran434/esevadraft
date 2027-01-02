@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "patchVersion": "1.1.79-p82526",
+  "patchVersion": "1.1.79-p23847",
   "minAppVersion": "1.1.76",
-  "publishedAt": "2027-01-02T11:28:02.545Z",
-  "releaseNotesTamil": "6-Language UI Switcher (Tamil/English/Hindi/Malayalam/Telugu/Kannada) + New Customer & Simple Billing + PVC Auto-Cut + AI Passport BG Remover",
+  "publishedAt": "2027-01-02T15:57:03.865Z",
+  "releaseNotesTamil": "2-Mode Single PVC PDF Auto-Cut Studio + Complete English Govt Services & 6-Language UI + Walk-In Billing",
   "liveNotice": {
     "active": false,
     "level": "info",
@@ -14,65 +14,65 @@
   "files": {},
   "uiFiles": {
     "public/index.html": {
-      "sha256": "5400802abf7ce7a3a3af2a4c5df484fd33d5372230e9ea13f6dea8919405b4ad",
-      "sizeBytes": 478546,
-      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.79-p82526/public/index.html"
+      "sha256": "3724208a392e3de16eae8a8c4c108b7dfe5f78b1798adb4954403664a48eea93",
+      "sizeBytes": 486096,
+      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.79-p23847/public/index.html"
     },
     "public/css/studio_ultra_theme.css": {
       "sha256": "88cfbde27ae8b695f25f0b79d8f2ebbd04d29ff2745de391568f2838369ba672",
       "sizeBytes": 35214,
-      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.79-p82526/public/css/studio_ultra_theme.css"
+      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.79-p23847/public/css/studio_ultra_theme.css"
     },
     "public/js/modules/auth_session.js": {
       "sha256": "5a647f5c92352ae14e1e49dd0fd70608dab226d477e2d67b20c7a254c34aaa54",
       "sizeBytes": 67920,
-      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.79-p82526/public/js/modules/auth_session.js"
+      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.79-p23847/public/js/modules/auth_session.js"
     },
     "public/js/modules/qr_drop_inbox.js": {
       "sha256": "c739f6ae6940ffc035eef1d22625e374a91ea7752f7ae9f63388e60f45635a75",
       "sizeBytes": 36728,
-      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.79-p82526/public/js/modules/qr_drop_inbox.js"
+      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.79-p23847/public/js/modules/qr_drop_inbox.js"
     },
     "public/js/modules/eseva_tools.js": {
       "sha256": "1ab0a529000c8e968d49a4c819a26dbe56311eb7f2617fa397830498d07748ed",
       "sizeBytes": 166893,
-      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.79-p82526/public/js/modules/eseva_tools.js"
+      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.79-p23847/public/js/modules/eseva_tools.js"
     },
     "public/js/modules/eseva_merge_tool.js": {
-      "sha256": "a2a65cab73fc45d9e2826e9fc172ab2b27ecd9c6708b614f221b9958625a6e0f",
-      "sizeBytes": 44528,
-      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.79-p82526/public/js/modules/eseva_merge_tool.js"
+      "sha256": "7289431030feecf0699f9b9ebd671648e79e49c563b2291dfda9cf9ccb265b30",
+      "sizeBytes": 47759,
+      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.79-p23847/public/js/modules/eseva_merge_tool.js"
     },
     "public/js/modules/eseva_print_and_usage.js": {
       "sha256": "cd8515f10acb179887e3e88d7b5472f8b17358d846687c35ade17c1ab60b53bb",
       "sizeBytes": 51116,
-      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.79-p82526/public/js/modules/eseva_print_and_usage.js"
+      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.79-p23847/public/js/modules/eseva_print_and_usage.js"
     },
     "public/js/modules/operator_notifications.js": {
       "sha256": "b4b96ad20563c159fb96ef90675885a42dd6053cf9e25a2c43609fc501ab462d",
       "sizeBytes": 34387,
-      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.79-p82526/public/js/modules/operator_notifications.js"
+      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.79-p23847/public/js/modules/operator_notifications.js"
     },
     "public/js/modules/passport_bg_remover.js": {
       "sha256": "092bc1b34a44a3cf784b5c261e1662313f6c5c79ed5711b51ba7b44998ae8053",
       "sizeBytes": 8012,
-      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.79-p82526/public/js/modules/passport_bg_remover.js"
+      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.79-p23847/public/js/modules/passport_bg_remover.js"
     },
     "public/js/modules/operator_accounts.js": {
       "sha256": "4127828607e432d9dc2928f9a3979783c90f3bbbe6a9f6a6f607db3df9cf5623",
       "sizeBytes": 41653,
-      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.79-p82526/public/js/modules/operator_accounts.js"
+      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.79-p23847/public/js/modules/operator_accounts.js"
     },
     "public/js/modules/operator_drafts.js": {
       "sha256": "295d24bb36d8d467c21cf492d57a96bcda581ba22fe79cdabe9ecf40f66cf399",
       "sizeBytes": 79754,
-      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.79-p82526/public/js/modules/operator_drafts.js"
+      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.79-p23847/public/js/modules/operator_drafts.js"
     },
     "public/js/modules/ui_i18n.js": {
-      "sha256": "ca7913d2eafdbc115a172a37d3f956c45490b4ab5c8ebe1506c93f63c8171a7f",
-      "sizeBytes": 53616,
-      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.79-p82526/public/js/modules/ui_i18n.js"
+      "sha256": "e42bad3b9408d9c3123dc5356c2bf41c03cd068af14d10ac1dd838376018f7a7",
+      "sizeBytes": 60001,
+      "url": "https://gen-lang-client-0792225149.web.app/cloud_hotpatch/files/1.1.79-p23847/public/js/modules/ui_i18n.js"
     }
   },
-  "signature": "g/S5dwohX/AGhxO5pgN2ff0u06JTmjGkbhR9PEk3bvgM5Y8TFDsfO7Zr/U15yGEK3rFT0Nxvpb7VYEBYnnjsBw=="
+  "signature": "M15rqFBoOjP5lhH+KOjZ1dJvi1rKbTdTPwUFf1rsFJa0yQrzDe9H+G9J7C7eu8PRwEVTzZKj4eRLukdZhtYFCg=="
 }
