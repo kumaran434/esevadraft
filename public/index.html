@@ -1710,7 +1710,7 @@
                                 <i class="fa-solid fa-signature"></i> 4. டிஜிட்டல் கையொப்பம்
                             </button>
                             <button type="button" id="toolTabBtn-front-back-merge" onclick="switchEsevaToolSubTab('front-back-merge')" style="flex: 1; height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid #e4e4e7; background: #ffffff; color: #3f3f46; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; font-weight: 700; white-space: nowrap;">
-                                <i class="fa-solid fa-object-group"></i> 5. முன்+பின் மெர்ஜ்
+                                <i class="fa-solid fa-id-card"></i> 5. PVC / முன்+பின்
                             </button>
                             <button type="button" id="toolTabBtn-pdf-merge-unlock" onclick="switchEsevaToolSubTab('pdf-merge-unlock')" style="flex: 1; height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid #e4e4e7; background: #ffffff; color: #3f3f46; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; font-weight: 700; white-space: nowrap;">
                                 <i class="fa-solid fa-unlock-keyhole"></i> 6. PDF இணை / Unlock
@@ -2302,26 +2302,84 @@
                     </div>
 
                     <!-- ================================================================== -->
-                    <!-- TOOL 5 PANE: FRONT + BACK INTERACTIVE CROP, MERGE & SIZE STUDIO    -->
+                    <!-- TOOL 5 PANE: 2-MODE STUDIO (1. SINGLE PVC PDF CUT | 2. FRONT+BACK) -->
                     <!-- ================================================================== -->
                     <div id="toolPane-front-back-merge" style="display: none; background: #ffffff; border-radius: 14px; padding: 18px; border: 1px solid #e4e4e7;">
                         <input type="file" id="tool5FrontInput" accept="image/*,application/pdf" style="display: none;" onchange="handleTool5SideFile('front', this)">
                         <input type="file" id="tool5BackInput" accept="image/*,application/pdf" style="display: none;" onchange="handleTool5SideFile('back', this)">
                         <input type="file" id="tool5PvcPdfInput" accept="application/pdf" style="display: none;" onchange="handleTool5PvcPdfUpload(this)">
 
-                        <!-- ULTRA-CLEAN 1-LINE PVC AUTO-CUT BAR (Compact Dropdown + 1 Button — Zero Clutter!) -->
-                        <div id="tool5PvcQuickBar" style="display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-bottom: 10px; flex-wrap: wrap;">
-                            <span style="font-size: 11.5px; font-weight: 700; color: #64748b;">e-Aadhaar / e-PAN PDF:</span>
-                            <select id="tool5PvcPresetSelect" onchange="selectTool5PvcPreset(this.value)" style="height: 30px; padding: 0 8px; border-radius: 7px; border: 1px solid #d4d4d8; background: #ffffff; color: #18181b; font-size: 11.5px; font-weight: 700; cursor: pointer;">
+                        <!-- CLEAN 2-MODE SWITCHER (Matches Tool #2 & Tool #6 Studio Pattern) -->
+                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
+                            <div style="display: inline-flex; background: #f4f4f5; padding: 3px; border-radius: 9px; gap: 3px; border: 1px solid #e4e4e7;">
+                                <button type="button" id="btnTool5ModePvc" onclick="switchTool5Mode('pvc')" style="height: 32px; padding: 0 14px; border: none; border-radius: 7px; background: #18181b; color: #ffffff; font-size: 12px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
+                                    <i class="fa-solid fa-id-card"></i> PVC கார்டு கட் (PDF)
+                                </button>
+                                <button type="button" id="btnTool5ModeManual" onclick="switchTool5Mode('manual')" style="height: 32px; padding: 0 14px; border: none; border-radius: 7px; background: transparent; color: #3f3f46; font-size: 12px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
+                                    <i class="fa-solid fa-object-group"></i> முன் + பின் படங்கள்
+                                </button>
+                            </div>
+                            <!-- Hidden synced preset select for backward compatibility -->
+                            <select id="tool5PvcPresetSelect" onchange="selectTool5PvcPreset(this.value)" style="display: none;">
                                 <option value="eaadhaar">e-Aadhaar</option>
                                 <option value="epan">e-PAN</option>
                                 <option value="voter2p">Voter PDF</option>
                             </select>
-                            <button type="button" id="btnTool5PvcPdfUpload" onclick="document.getElementById('tool5PvcPdfInput').click()" style="height: 30px; padding: 0 12px; border-radius: 7px; border: none; background: #18181b; color: #ffffff; font-size: 11.5px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
-                                <i class="fa-solid fa-scissors"></i> Auto PVC கட்
-                            </button>
                         </div>
 
+                        <!-- MODE 1 (DEFAULT): SINGLE CLEAN PVC CARD AUTO-CUT STUDIO -->
+                        <div id="tool5PvcQuickBar" style="display: block; margin-bottom: 12px;">
+                            <!-- Clean 3 Card-Type Pills -->
+                            <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 12px; flex-wrap: wrap;">
+                                <button type="button" class="tool5-pvc-pill" data-preset="eaadhaar" onclick="selectTool5PvcPreset('eaadhaar')" style="height: 30px; padding: 0 12px; border-radius: 7px; border: 1px solid #18181b; background: #18181b; color: #ffffff; font-size: 11.5px; font-weight: 800; cursor: pointer;">e-Aadhaar</button>
+                                <button type="button" class="tool5-pvc-pill" data-preset="epan" onclick="selectTool5PvcPreset('epan')" style="height: 30px; padding: 0 12px; border-radius: 7px; border: 1px solid #e4e4e7; background: #ffffff; color: #3f3f46; font-size: 11.5px; font-weight: 700; cursor: pointer;">e-PAN</button>
+                                <button type="button" class="tool5-pvc-pill" data-preset="voter2p" onclick="selectTool5PvcPreset('voter2p')" style="height: 30px; padding: 0 12px; border-radius: 7px; border: 1px solid #e4e4e7; background: #ffffff; color: #3f3f46; font-size: 11.5px; font-weight: 700; cursor: pointer;">Voter PDF</button>
+                            </div>
+
+                            <!-- Single Clean PDF Upload & Live Cut Preview Box -->
+                            <div id="tool5PvcSingleBox" ondragover="event.preventDefault(); this.style.borderColor='#18181b';" ondragleave="this.style.borderColor='#d4d4d8';" ondrop="event.preventDefault(); if(event.dataTransfer.files.length) handleTool5PvcPdfUpload(event.dataTransfer.files[0]);" style="border: 1.5px dashed #d4d4d8; background: #fafafa; border-radius: 12px; padding: 18px; min-height: 210px; display: flex; flex-direction: column; justify-content: center; transition: border-color 0.15s;">
+                                <!-- Empty Upload Prompt -->
+                                <div id="tool5PvcEmptyState" onclick="document.getElementById('tool5PvcPdfInput').click()" style="text-align: center; cursor: pointer; padding: 24px 12px;">
+                                    <div style="width: 48px; height: 48px; border-radius: 12px; background: #ffffff; border: 1px solid #e4e4e7; color: #18181b; display: inline-flex; align-items: center; justify-content: center; font-size: 21px; margin-bottom: 10px;">
+                                        <i class="fa-solid fa-id-card"></i>
+                                    </div>
+                                    <div id="btnTool5PvcPdfUpload" style="font-size: 14.5px; font-weight: 800; color: #111827; margin-bottom: 3px;">ஆதார் / PAN / வாக்காளர் PDF அப்லோட்</div>
+                                    <div style="font-size: 11.5px; color: #71717a;">கிளிக் அல்லது இழுத்துப் போடவும் — தானாக PVC கட் ஆகும்</div>
+                                </div>
+
+                                <!-- Live Cut PVC Preview (Shown immediately after PDF upload!) -->
+                                <div id="tool5PvcReadyPreview" style="display: none; flex-direction: column; gap: 12px;">
+                                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; background: #ffffff; padding: 8px 12px; border-radius: 9px; border: 1px solid #e4e4e7;">
+                                        <div style="display: flex; align-items: center; gap: 8px;">
+                                            <i class="fa-solid fa-circle-check" style="color: #059669; font-size: 15px;"></i>
+                                            <span id="tool5PvcFileNameLabel" style="font-size: 12.5px; font-weight: 800; color: #111827;">card.pdf</span>
+                                        </div>
+                                        <div style="display: flex; gap: 6px; align-items: center;">
+                                            <button type="button" onclick="switchTool5Mode('manual')" style="height: 30px; padding: 0 10px; border-radius: 7px; border: 1px solid #d4d4d8; background: #ffffff; color: #18181b; font-size: 11.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
+                                                <i class="fa-solid fa-crop-simple"></i> கட் சரிசெய்
+                                            </button>
+                                            <button type="button" onclick="document.getElementById('tool5PvcPdfInput').click()" style="height: 30px; padding: 0 10px; border-radius: 7px; border: 1px solid #d4d4d8; background: #ffffff; color: #18181b; font-size: 11.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
+                                                <i class="fa-solid fa-folder-open"></i> மாற்று
+                                            </button>
+                                            <button type="button" onclick="clearTool5Merge()" style="height: 30px; padding: 0 10px; border-radius: 7px; border: 1px solid #fecaca; background: #fef2f2; color: #dc2626; font-size: 11.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
+                                                <i class="fa-solid fa-trash-can"></i> நீக்கு
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; align-items: center;">
+                                        <div style="background: #ffffff; border: 1px solid #e4e4e7; border-radius: 10px; padding: 8px; text-align: center;">
+                                            <img id="tool5PvcPreviewFrontImg" src="" alt="Front PVC" style="width: 100%; max-height: 210px; object-fit: contain; border-radius: 6px; display: block; margin: 0 auto;">
+                                        </div>
+                                        <div style="background: #ffffff; border: 1px solid #e4e4e7; border-radius: 10px; padding: 8px; text-align: center;">
+                                            <img id="tool5PvcPreviewBackImg" src="" alt="Back PVC" style="width: 100%; max-height: 210px; object-fit: contain; border-radius: 6px; display: block; margin: 0 auto;">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- MODE 2: MANUAL FRONT + BACK PHOTO MERGE & CROP ADJUST STUDIO -->
+                        <div id="tool5ManualGridWrap" style="display: none;">
                         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; margin-bottom: 12px;">
                             <!-- FRONT SIDE CARD -->
                             <div ondragover="event.preventDefault(); this.style.borderColor='#059669';" ondragleave="this.style.borderColor='#d4d4d8';" ondrop="event.preventDefault(); if(event.dataTransfer.files.length) handleTool5SideFile('front', event.dataTransfer.files[0]);" style="border: 1.5px dashed #d4d4d8; background: #fafafa; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 230px;">
@@ -2410,6 +2468,7 @@
                                 <span id="tool5LiveSizeBadge" style="display: none; font-size: 11px; font-weight: 800; color: #059669; background: #ecfdf5; border: 1px solid #a7f3d0; padding: 3px 9px; border-radius: 999px;"></span>
                             </div>
                         </div>
+                        </div><!-- /#tool5ManualGridWrap -->
 
                         <!-- UNIFORM PRIMARY ACTION BUTTONS (JPG, PDF, and 1-Click PVC / ATM Card A4 Print!) -->
                         <div id="tool5ActionButtonsRow" style="display: none; gap: 10px; flex-wrap: wrap;">

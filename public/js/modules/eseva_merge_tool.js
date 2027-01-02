@@ -13,6 +13,8 @@
         layout: 'horizontal',
         targetKb: 200,
         pvcPreset: 'eaadhaar',
+        mode: 'pvc',
+        pvcFileName: '',
         bound: false,
         drag: null,
         previewTimer: null
@@ -37,16 +39,75 @@
         }
     };
 
+    window.switchTool5Mode = function (mode) {
+        state.mode = mode === 'manual' ? 'manual' : 'pvc';
+        const pvcWrap = document.getElementById('tool5PvcQuickBar');
+        const manualWrap = document.getElementById('tool5ManualGridWrap');
+        const btnPvc = document.getElementById('btnTool5ModePvc');
+        const btnManual = document.getElementById('btnTool5ModeManual');
+
+        if (pvcWrap) pvcWrap.style.display = state.mode === 'pvc' ? 'block' : 'none';
+        if (manualWrap) manualWrap.style.display = state.mode === 'manual' ? 'block' : 'none';
+
+        if (btnPvc) {
+            btnPvc.style.background = state.mode === 'pvc' ? '#18181b' : 'transparent';
+            btnPvc.style.color = state.mode === 'pvc' ? '#ffffff' : '#3f3f46';
+            btnPvc.style.fontWeight = state.mode === 'pvc' ? '800' : '700';
+        }
+        if (btnManual) {
+            btnManual.style.background = state.mode === 'manual' ? '#18181b' : 'transparent';
+            btnManual.style.color = state.mode === 'manual' ? '#ffffff' : '#3f3f46';
+            btnManual.style.fontWeight = state.mode === 'manual' ? '800' : '700';
+        }
+
+        if (state.mode === 'manual') {
+            if (state.front.img) drawSideCanvas('front');
+            if (state.back.img) drawSideCanvas('back');
+        } else if (state.front.img && state.back.img) {
+            refreshTool5PvcPreview();
+        }
+    };
+
+    function refreshTool5PvcPreview() {
+        const emptyEl = document.getElementById('tool5PvcEmptyState');
+        const readyEl = document.getElementById('tool5PvcReadyPreview');
+        const frontImgEl = document.getElementById('tool5PvcPreviewFrontImg');
+        const backImgEl = document.getElementById('tool5PvcPreviewBackImg');
+        const nameLbl = document.getElementById('tool5PvcFileNameLabel');
+        if (!emptyEl || !readyEl) return;
+
+        if (!state.front.img && !state.back.img) {
+            emptyEl.style.display = 'block';
+            readyEl.style.display = 'none';
+            return;
+        }
+        const fCan = buildCroppedCanvas('front');
+        const bCan = buildCroppedCanvas('back');
+        if (frontImgEl && fCan) frontImgEl.src = fCan.toDataURL('image/jpeg', 0.92);
+        if (backImgEl && bCan) backImgEl.src = bCan.toDataURL('image/jpeg', 0.92);
+        if (nameLbl) nameLbl.textContent = state.pvcFileName || 'PVC_Card.pdf';
+        emptyEl.style.display = 'none';
+        readyEl.style.display = 'flex';
+    }
+
     window.selectTool5PvcPreset = function (presetKey) {
         state.pvcPreset = PVC_PRESET_BOXES[presetKey] ? presetKey : 'eaadhaar';
         const sel = document.getElementById('tool5PvcPresetSelect');
         if (sel && sel.value !== state.pvcPreset) sel.value = state.pvcPreset;
+        document.querySelectorAll('.tool5-pvc-pill').forEach(btn => {
+            const active = btn.getAttribute('data-preset') === state.pvcPreset;
+            btn.style.borderColor = active ? '#18181b' : '#e4e4e7';
+            btn.style.background = active ? '#18181b' : '#ffffff';
+            btn.style.color = active ? '#ffffff' : '#3f3f46';
+            btn.style.fontWeight = active ? '800' : '700';
+        });
         if (state.front.img && state.back.img && state.front.isPvcPdf && state.back.isPvcPdf) {
             const cfg = PVC_PRESET_BOXES[state.pvcPreset];
             state.front.crop = { ...cfg.front };
             state.back.crop = { ...cfg.back };
             drawSideCanvas('front');
             drawSideCanvas('back');
+            refreshTool5PvcPreview();
             scheduleLivePreview();
         }
     };
@@ -509,6 +570,7 @@
                 state.back.crop = { ...cfg.back };
             }
 
+            state.pvcFileName = file.name || `${cfg.label}.pdf`;
             ['front', 'back'].forEach(side => {
                 updateTool5ZoomLabel(side);
                 const emptyEl = document.getElementById(side === 'front' ? 'tool5FrontEmpty' : 'tool5BackEmpty');
@@ -518,6 +580,7 @@
                 bindCanvasEvents(side);
                 drawSideCanvas(side);
             });
+            refreshTool5PvcPreview();
             scheduleLivePreview();
 
             if (typeof window.trackEsevaUsage === 'function') window.trackEsevaUsage('TOOL5_PVC_AUTO_CUT', 'TOOL', { preset: presetKey });
@@ -548,6 +611,7 @@
     }
 
     async function setSideFile(side, file) {
+        if (state.mode !== 'manual') window.switchTool5Mode('manual');
         const resBox = document.getElementById('tool5ResultBox');
         if (resBox) resBox.innerHTML = '';
         const img = await loadFileIntoImage(file);
@@ -701,14 +765,16 @@
     };
 
     window.clearTool5Merge = function () {
-        state.front = { img: null, rot: 0, crop: { x: 0.04, y: 0.04, w: 0.92, h: 0.92 }, name: '', drawInfo: null };
-        state.back = { img: null, rot: 0, crop: { x: 0.04, y: 0.04, w: 0.92, h: 0.92 }, name: '', drawInfo: null };
+        state.front = { img: null, rot: 0, zoom: 1, crop: { x: 0.04, y: 0.04, w: 0.92, h: 0.92 }, name: '', drawInfo: null };
+        state.back = { img: null, rot: 0, zoom: 1, crop: { x: 0.04, y: 0.04, w: 0.92, h: 0.92 }, name: '', drawInfo: null };
+        state.pvcFileName = '';
         ['Front', 'Back'].forEach(p => {
             const e = document.getElementById(`tool5${p}Empty`);
             const s = document.getElementById(`tool5${p}Stage`);
             if (e) e.style.display = 'block';
             if (s) s.style.display = 'none';
         });
+        refreshTool5PvcPreview();
         const resBox = document.getElementById('tool5ResultBox');
         if (resBox) resBox.innerHTML = '';
         scheduleLivePreview();
